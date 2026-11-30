@@ -1,0 +1,1616 @@
+/* Asterism — platform pages. One script for Exhibition, Spaces, Works and Check (body[data-page]).
+   The project is kept in the browser (localStorage), so moving between pages keeps what you filled in.
+   "Choose from your computer" simulates Asterism reading the files: it fills the sections with the case study data (js/data.js). */
+(() => {
+const D = window.AST_DATA;
+const PAGE = document.body.dataset.page;
+const KEY = 'asterism-project-v2'; // v2: the Sala 2 works
+const clone = o => JSON.parse(JSON.stringify(o));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const blank = () => ({
+  ex: { files: [], details: { title: '', curated: '', institution: '', venues: '', dates: '' }, concept: '', theme: '', cores: [] },
+  sp: { files: [], venues: [{ name: '', rooms: [], plan: '' }] },
+  wo: { files: [], works: [] },
+  checked: false,
+  open: { exhibition: 1, spaces: 1, works: 1 }
+});
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
+if (new URLSearchParams(location.search).has('new')) { S = blank(); history.replaceState(null, '', location.pathname); }
+// the visitor's page never writes: on a visitor's phone there is no project, so it reads the published one (here, the case study)
+if (PAGE === 'visit' && !(S.wo && S.wo.works && S.wo.works.length)) S.wo = { files: [], works: clone(D.works.list) };
+/* simulated "why is it here" and "artist's thought" for the case study (js/sim-texts.js): fill only empty fields, once, and mark them as simulated */
+(() => { const SIM = window.AST_SIM || {}; const fill = w => { const t = SIM[w.artist]; if (!t) return; w.sim = w.sim || {};
+  ['why', 'thought'].forEach(k => { if (!(w[k] || '').trim() && t[k]) { w[k] = t[k]; w.sim[k] = 1; } }); };
+  (D.works.list || []).forEach(fill);
+  if (S.wo && S.wo.works && !S.simV) { S.wo.works.forEach(fill); S.simV = 1; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} } })();
+const save = () => { if (PAGE === 'visit') return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+/* language: interface strings are swapped by js/i18n.js; the content picks its Italian field (_it) here */
+const ITL = (window.ASTI18N || {}).lang === 'it';
+const X = (en, it) => ITL ? it : en;
+const srcW = w => D.works.list.find(x => x.artist === w.artist) || {};
+const L = (o, f, fb) => ITL ? (o[f + '_it'] || (fb || {})[f + '_it'] || o[f] || '') : (o[f] || '');
+const Lw = (w, f) => L(w, f, srcW(w));
+const coreName = c => ITL ? ((D.coresIt || {})[c] || c) : c;
+const det = () => ITL && S.ex.details_it ? Object.assign({}, S.ex.details, S.ex.details_it) : S.ex.details;
+// projects saved before the two languages: the base fields become English, the Italian ones move to _it
+(function migrate() {
+  S.wo.works.forEach(w => { const s = srcW(w); if (!s.artist) return;
+    ['catalogue', 'cap'].forEach(f => { if (s[f + '_it'] && w[f] === s[f + '_it']) w[f] = s[f]; });
+    // cores from the alberatura: a work saved without cores takes them; the old name of one core is renamed
+    w.cores = (w.cores || []).map(c => c === 'Between the everyday, the natural and the cosmic' ? 'Gap between the everyday, the natural and the cosmic' : c);
+    if (!w.cores.length && (s.cores || []).length) w.cores = [...s.cores];
+    // the artist's site or portfolio: added later, so saved works take it from the data
+    if (!w.link && s.link) w.link = { ...s.link };
+    // new photos: replace the old image and caption, unless the curator changed them
+    if (s.imgOld && w.img === s.imgOld) w.img = s.img;
+    if (w.cap === s.capOld || w.cap === s.capOld_it) { w.cap = s.cap; w.cap_it = s.cap_it; }
+    ['work', 'medium', 'short', 'desc', 'cap', 'catalogue'].forEach(f => { if (s[f + '_it'] !== undefined && w[f + '_it'] === undefined) w[f + '_it'] = s[f + '_it']; }); });
+  const e = D.exhibition;
+  if (S.ex.cores.length && S.ex.cores.every(c => e.cores.includes(c) || c === 'Between the everyday, the natural and the cosmic')) S.ex.cores = [...e.cores];
+  ['concept', 'theme'].forEach(f => { if (e[f + '_it'] && S.ex[f] === e[f + '_it']) { S.ex[f] = e[f]; S.ex[f + '_it'] = e[f + '_it']; } });
+  if (S.ex.details.title === e.details.title && !S.ex.details_it) S.ex.details_it = clone(e.details_it);
+})();
+save();
+
+/* ---------- derived state ---------- */
+const short = v => (v || '').split('·').pop().trim();
+const venueByName = n => S.sp.venues.find(v => v.name === n);
+const planOf = name => (venueByName(name) || {}).plan || (D.spaces.venues.find(v => v.name === name) || {}).plan || '';
+const roomLabel = ([v, r]) => `${short(v)} · Room ${r}`;
+const roomsText = rs => {
+  // "Corderie · Rooms 6 and 7" style, grouped by venue
+  const g = {}; rs.forEach(([v, r]) => (g[v] = g[v] || []).push(r));
+  return Object.entries(g).map(([v, a]) => `${short(v)} · ${a.length > 1 ? X('Rooms ', 'Sale ') + a.slice(0, -1).join(', ') + X(' and ', ' e ') + a.at(-1) : X('Room ', 'Sala ') + a[0]}`).join('  /  ');
+};
+const done = {
+  exhibition: () => [S.ex.files.length > 0, Object.values(S.ex.details).every(v => v.trim()), !!(S.ex.concept.trim() && S.ex.theme.trim()), S.ex.cores.length > 0],
+  spaces: () => [S.sp.files.length > 0, S.sp.venues.some(v => v.name.trim()), S.sp.venues.length > 0 && S.sp.venues.every(v => v.name.trim() && v.rooms.length)],
+  works: () => [S.wo.files.length > 0, S.wo.works.length > 0, S.wo.works.length > 0 && S.wo.works.every(w => w.rooms.length)],
+  check: () => [S.checked],
+  map: () => [!!(S.links && S.links.length), mapOk()],
+  style: () => [!!(S.style && S.style.ok)],
+  download: () => [!!S.dl],
+  publish: () => [!!(S.pub && S.pub.at)]
+};
+const doneCount = () => Object.values(done).reduce((n, f) => n + f().filter(Boolean).length, 0);
+const doneTotal = () => Object.values(done).reduce((n, f) => n + f().length, 0);
+// the asterism in the grid grows with what is done; on the last step, Publish, it is complete.
+// Insights is not a step: it comes after the opening, from the account
+
+/* ---------- shared pieces ---------- */
+// editing from Check: you go back to one step, the others are switched off (and kept as they are) until you are done
+const FROMCHECK = (() => { const q = new URLSearchParams(location.search).get('from') === 'check' && ['exhibition', 'spaces', 'works'].includes(PAGE);
+  try { if (q) sessionStorage.setItem('ast-fromcheck', PAGE); else if (sessionStorage.getItem('ast-fromcheck') !== PAGE) sessionStorage.removeItem('ast-fromcheck'); return q || sessionStorage.getItem('ast-fromcheck') === PAGE; } catch (e) { return q; } })();
+if (FROMCHECK) document.body.classList.add('editing');
+const STEPS = ['Exhibition', 'Spaces', 'Works', 'Check', 'Map', 'Style', 'Download', 'Publish'];
+const LINKS = { 1: 'exhibition.html', 2: 'spaces.html', 3: 'works.html', 4: 'check.html', 5: 'map.html', 6: 'style.html', 7: 'download.html', 8: 'publish.html' };
+const CUR = { exhibition: 1, spaces: 2, works: 3, check: 4, map: 5, style: 6, download: 7, publish: 8 }[PAGE];
+const AST = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 1h2v6.27l5.43-3.14 1 1.73L12 9l5.43 3.14-1 1.73L11 10.73V19H9v-8.27l-5.43 3.14-1-1.73L8 9 2.57 5.86l1-1.73L9 7.27z"/></svg>';
+const BIN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.6 6.5v4.5M9.4 6.5v4.5"/></svg>';
+const PEN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M10.5 2.5l3 3L5.5 13.5H2.5v-3z M9 4l3 3"/></svg>';
+const UP = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>';
+const ARROW_L = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.57 5.93 3.5 12l6.07 6.07M20.5 12H3.67" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// + and ×: drawn, so they sit exactly in the centre (the type glyphs do not)
+const PLUS = '<svg class="ico" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0v10M0 5h10" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>';
+const CROSS = '<svg class="ico" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>';
+const ARROW_R = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.43 5.93 20.5 12l-6.07 6.07M3.5 12h16.83" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function chrome() {
+  const steps = STEPS.map((s, i) => {
+    const n = String(i + 1).padStart(2, '0') + '&nbsp;&nbsp;' + s;
+    // completed steps stay lit; the step you are on is also underlined
+    const key = ['exhibition', 'spaces', 'works', 'check', 'map', 'style', 'download', 'publish'][i], ok = key && done[key]().every(Boolean);
+    const cls = [i + 1 === CUR ? 'cur' : '', ok ? 'done' : ''].join(' ').trim();
+    return (LINKS[i + 1] ? `<a class="${cls}" href="${LINKS[i + 1]}">${n}</a>` : `<span class="s ${cls}">${n}</span>`) + (i < STEPS.length - 1 ? '<span class="sep">*</span>' : '');
+  }).join('');
+  document.querySelector('.top').innerHTML = `
+    <div class="bar">
+      <a class="home" href="index.html">Asterism</a>
+      <a class="mark" href="#" role="button" aria-label="Switch black on white / white on black"><svg id="spin" viewBox="0 0 60 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"><path class="ring"/><path class="arms"/></svg></a>
+      <span class="right"><a class="acc ${PAGE === 'account' ? 'cur' : ''}" href="${ACC && ACC.on ? 'account.html' : 'login.html'}">${ACC && ACC.on ? esc((ACC.name || 'Account').split(' ')[0]) : X('Log in', 'Accedi')}</a>${window.ASTI18N ? ASTI18N.sw() : ''}</span>
+    </div>
+    <nav class="steps" aria-label="Steps">${steps}</nav>`;
+  spin();
+}
+
+function head(title, text) {
+  const n = doneCount(), shown = n >= doneTotal() || PAGE === 'publish' || PAGE === 'login' || PAGE === 'insights' ? ORD().length : Math.round(n / doneTotal() * ORD().length);
+  const cells = ORD().slice(0, shown).map(([x, y]) => `<i style="left:${x * 16}px;top:${y * 16}px"></i>`).join('');
+  const t = PAGE === 'login' ? 'Asterism' : PAGE === 'account' && ACC && ACC.on ? ACC.name : det().title || 'New exhibition';
+  const inst = PAGE === 'login' ? X('Curatorial mapping platform', 'Piattaforma di mappatura curatoriale') : PAGE === 'account' && ACC && ACC.on ? (ACC.inst || '') : (det().institution.split('·')[1] || '').trim();
+  document.querySelector('.head').innerHTML = `
+    <h1 class="t-display">${esc(title)}</h1>
+    <p class="explain t-body-l">${esc(text)}</p>
+    <div class="pmap" role="img" aria-label="${n} sections completed">${cells}</div>
+    <p class="meta t-body">${esc(t)}${inst ? '<br>' + esc(inst) : ''}${FROMCHECK ? `<br><span class="edit-tag">${X('Editing from Check', 'In modifica dalla Verifica')}</span>` : CUR ? `<br>Step ${String(CUR).padStart(2, '0')} / ${String(STEPS.length).padStart(2, '0')}` : ''}</p>
+    <div class="rule"></div>
+    <div class="ticks"><i style="left:0"></i><i style="left:6.6%"></i><i style="left:40.4%"></i><i style="left:70.2%"></i><i style="right:0"></i></div>`;
+}
+/* side bars: fixed on the left and right edges; they move to a new place for every step and every open section */
+function sideBars() {
+  let box = document.querySelector('.sbars');
+  if (!box) { box = document.createElement('div'); box.className = 'sbars'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<i class="sbar"></i><i class="sbar"></i><i class="sbar"></i>'; document.body.appendChild(box); }
+  let seed = (CUR * 131 + (S.open[PAGE] || 0) * 977 + 7) % 2147483647;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const H = innerHeight, top0 = 100, bottom0 = H - 80;
+  const [a, b, c] = box.children;
+  const place = (el, side, from, to) => { const h = Math.round(48 + rnd() * 92), y = Math.round(from + rnd() * Math.max(0, to - from - h));
+    el.style.left = side === 'l' ? '0' : 'auto'; el.style.right = side === 'r' ? '0' : 'auto'; el.style.top = y + 'px'; el.style.height = h + 'px'; };
+  // one bar on one side, two on the other (which side alternates)
+  const s1 = rnd() < .5 ? 'l' : 'r', s2 = s1 === 'l' ? 'r' : 'l';
+  place(a, s1, top0, bottom0); place(b, s2, top0, top0 + (bottom0 - top0) / 2); place(c, s2, top0 + (bottom0 - top0) / 2 + 24, bottom0);
+}
+addEventListener('resize', () => sideBars());
+
+// progress map: 9x9 asterisk, centred in the 15x9 grid (3 empty columns each side), drawn stroke by stroke
+/* the asterisms: each account chooses its own, drawn on the 15 × 9 grid of the header. It is the profile picture,
+   and it is the drawing that completes itself as the steps are done: the cells are listed in the order they are drawn, arm by arm. */
+const AST_SHAPES = (() => {
+  const mk = arms => { const o = [], seen = new Set(); arms.forEach(([x0, y0, x1, y1]) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+    for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n), k = x + ',' + y; if (!seen.has(k)) { seen.add(k); o.push([x, y]); } } }); return o; };
+  const C = [7, 4], from = (x, y) => [C[0], C[1], x, y];
+  const ring = (() => { const o = []; for (let a = 0; a < 360; a += 15) { const x = Math.round(7 + Math.cos(a * Math.PI / 180) * 2.4), y = Math.round(4 + Math.sin(a * Math.PI / 180) * 2.4); o.push([x, y, x, y]); } return o; })();
+  // typographic asterisms, drawn in the large squares of the 15 × 9 grid: thin strokes from one centre (never a blot),
+  // different in the number of arms, their direction, their length and how they end
+  const glyph = ({ n = 6, rot = 0, kind = 'thin', len = 4.4, jit = null, sx = 1.5 }) => { const cx = 7, cy = 4, arms = [];
+    for (let i = 0; i < n; i++) { const a = rot + i * 2 * Math.PI / n + (jit ? jit[i][0] : 0), L = jit ? len * jit[i][1] : len, ux = Math.sin(a) * sx, uy = -Math.cos(a), cells = [], seen = new Set();
+      const put = (x, y) => { const X = Math.round(x), Y = Math.round(y), k = X + ',' + Y; if (X < 0 || X > 14 || Y < 0 || Y > 8 || seen.has(k)) return; seen.add(k); cells.push([X, Y, Math.hypot(X - cx, Y - cy)]); };
+      // one square per step, like a line set in type: never two squares side by side across the stroke
+      const ex = Math.round(cx + ux * L), ey = Math.round(cy + uy * L), t0 = kind === 'hollow' ? .4 : 0, sx0 = cx + (ex - cx) * t0, sy0 = cy + (ey - cy) * t0, st = Math.max(Math.abs(ex - sx0), Math.abs(ey - sy0)) || 1;
+      for (let j = 0; j <= st; j++) put(sx0 + (ex - sx0) * j / st, sy0 + (ey - sy0) * j / st);
+      if (kind === 'slab') { const h = Math.abs(ey - cy) >= Math.abs(ex - cx) / sx; [-1, 1].forEach(d => put(ex + (h ? d : 0), ey + (h ? 0 : d))); }
+      cells.sort((p, q) => p[2] - q[2]); arms.push(kind === 'dotted' ? cells.filter((c, j) => j % 2 === 0) : cells); }
+    // drawn arm by arm, from the centre outwards; a cell shared by two arms counts once
+    const o = [], s2 = new Set(); if (kind === 'hollow') { o.push([cx, cy]); s2.add(cx + ',' + cy); }
+    arms.forEach(c => c.forEach(([x, y]) => { const k = x + ',' + y; if (!s2.has(k)) { s2.add(k); o.push([x, y]); } })); return o; };
+  const R = Math.PI;
+  return {
+    eight: glyph({ n: 8, sx: 1 }),
+    six: glyph({ n: 6 }),
+    sixh: glyph({ n: 6, rot: R / 6 }),
+    five: glyph({ n: 5 }),
+    tall: glyph({ n: 6, jit: [[0, 1], [0, .55], [0, .55], [0, 1], [0, .55], [0, .55]] }),
+    open6: glyph({ n: 6, kind: 'hollow', rot: R / 6 }),
+    open8: glyph({ n: 8, kind: 'hollow' }),
+    turn: glyph({ n: 6, rot: R / 12, sx: 1.7 })
+  };
+})();
+const myShape = () => { let a = null; try { a = JSON.parse(localStorage.getItem('asterism-account')); } catch (e) {} return (a && AST_SHAPES[a.shape]) ? a.shape : 'eight'; };
+const ORD = (k = myShape()) => AST_SHAPES[k];
+// the asterism as a small picture: all its cells (or the first `upto`), on a faint grid if asked
+const astIcon = (k = myShape(), cell = 4, o = {}) => { const C = ORD(k), n = o.upto == null ? C.length : o.upto, g = o.grid ? Array.from({ length: 16 }, (_, i) => `<path d="M${i} 0V9" />`).join('') + Array.from({ length: 10 }, (_, i) => `<path d="M0 ${i}H15" />`).join('') : '';
+  return `<svg class="asti" viewBox="0 0 15 9" width="${15 * cell}" height="${9 * cell}" aria-hidden="true">${g ? `<g stroke="currentColor" stroke-opacity=".35" stroke-width=".05" fill="none">${g}</g>` : ''}<g fill="currentColor">${C.slice(0, n).map(([x, y]) => `<rect x="${x}" y="${y}" width="1" height="1"/>`).join('')}</g></svg>`; };
+
+function stepnav(back, next) {
+  const nav = document.querySelector('.stepnav');
+  nav.innerHTML = `<a href="${back.href}">${ARROW_L}<span>${back.label}</span></a><span class="div"></span>` +
+    (!next ? '<span></span>' : next.end ? `<a class="next end" href="${next.href}"><span>${next.label}</span></a>` : next.href ? `<a class="next" href="${next.href}"><span>${next.label}</span>${ARROW_R}</a>` : `<button class="next" id="next-btn"><span>${next.label}</span>${ARROW_R}</button>`);
+}
+
+function section(no, title, isDone, body) {
+  const open = S.open[PAGE] === no;
+  return `<section class="sec ${open ? 'open' : ''}" data-sec="${no}">
+    <button class="sec-row" data-toggle="${no}" aria-expanded="${open}"><span class="no">${String(no).padStart(2, '0')}/</span><span class="tt">${title}</span><span class="badge ${isDone ? 'done' : ''}" title="${isDone ? 'Completed' : 'To complete'}">${AST}</span></button>
+    <div class="sec-body">${body}</div></section>`;
+}
+
+function dropzone(formats) {
+  return `<div class="drop" data-drop>
+    <div class="idle" style="display:flex;flex-direction:column;align-items:center;gap:12px">
+      <span class="up">${UP}</span><span class="big">Drag your files here</span>
+      <button class="btn" data-choose>or choose from your computer</button>
+      <span class="t-body">${formats}</span></div>
+    <p class="reading-msg t-body">Asterism is reading your files…</p></div>`;
+}
+function files(list, expected, introEmpty, introFull, note) {
+  if (list.length) return `<p class="intro t-body">${introFull}</p><div class="files">${list.map((f, i) =>
+    `<div class="frow"><span class="kind">${esc(f.kind)}</span><span class="t-body">${esc(f.name)}</span><button class="link stat" data-preview="${{ exhibition: 'ex', spaces: 'sp', works: 'wo' }[PAGE]}:${i}" title="Open a preview of ${esc(f.name)}">Read</button><button class="ib" data-del-file="${i}" aria-label="Delete ${esc(f.name)}">${BIN}</button></div>`).join('')}</div>`;
+  return `<p class="intro t-body">${introEmpty}</p><div class="files">${expected.map(([k, d, s]) =>
+    `<div class="frow empty"><span class="kind">${k}</span><span class="t-body">${d}</span><span class="stat">${s}</span></div>`).join('')}</div>${note ? `<p class="note t-body">${note}</p>` : ''}`;
+}
+
+/* an editable field: text + pencil; click → box with Save / Cancel (Enter / Esc) */
+function field(id, label, value, placeholder, long, delAttr) {
+  return `<div class="field" data-field="${id}" data-long="${long ? 1 : ''}">
+    <span class="lab">${esc(label)}</span>
+    ${value ? `<span class="val ${long ? 'long' : ''}">${esc(value)}</span>`
+      // empty (nothing uploaded, or filled by hand): it looks like a box to write in, and opens as one; the pen is only for changing what is there
+      : `<button class="val fillin ${long ? 'long' : ''}" data-edit="${id}">${esc(placeholder)}</button>`}
+    <span class="acts">${value ? `<button class="ib" data-edit="${id}" aria-label="Edit ${esc(label)}">${PEN}</button>` : ''}${delAttr ? `<button class="ib" ${delAttr} aria-label="Delete ${esc(label)}">${BIN}</button>` : ''}</span></div>`;
+}
+function startEdit(el) {
+  const id = el.dataset.field, long = el.dataset.long, cur = getF(id);
+  const lab = el.querySelector('.lab').outerHTML;
+  el.classList.add('editing');
+  el.innerHTML = lab + `<div class="edit-box">${long ? `<textarea>${esc(cur)}</textarea>` : `<input value="${esc(cur)}">`}
+    <div class="edit-actions"><button class="txt-btn primary" data-save>Save</button><button class="txt-btn" data-cancel>Cancel</button><span class="hint">${long ? 'Esc to cancel' : 'Enter to save · Esc to cancel'}</span></div></div>`;
+  const inp = el.querySelector('input,textarea'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+  const finish = ok => { if (ok) { setF(id, inp.value.trim()); save(); } ADD_ROOM = -1; render(); };
+  el.querySelector('[data-save]').onclick = () => finish(true);
+  el.querySelector('[data-cancel]').onclick = () => finish(false);
+  inp.onkeydown = e => { if (e.key === 'Escape') finish(false); if (e.key === 'Enter' && !long) finish(true); };
+}
+// field ids → state
+function getF(id) {
+  const [a, b] = id.split(':');
+  if (a === 'd') return det()[b];
+  if (a === 'concept' || a === 'theme') return L(S.ex, a);
+  if (a === 'venue') return S.sp.venues[+b].name;
+  if (a === 'rooms') return S.sp.venues[+b].rooms.map(r => 'Room ' + r).join(' · ');
+  if (a === 'room') { const r = S.sp.venues[+b].rooms[+id.split(':')[2]]; return r ? String(r) : ''; }
+  return '';
+}
+function setF(id, v) {
+  const [a, b] = id.split(':');
+  if (a === 'd') { if (ITL) (S.ex.details_it = S.ex.details_it || {})[b] = v; else S.ex.details[b] = v; }
+  if (a === 'concept' || a === 'theme') S.ex[ITL ? a + '_it' : a] = v;
+  if (a === 'venue') { const old = S.sp.venues[+b].name; S.sp.venues[+b].name = v; S.wo.works.forEach(w => w.rooms.forEach(r => { if (r[0] === old) r[0] = v; })); }
+  if (a === 'rooms') S.sp.venues[+b].rooms = [...new Set((v.match(/\d+/g) || []).map(Number))];
+  if (a === 'room') { const R = S.sp.venues[+b].rooms, j = +id.split(':')[2], n = (v.match(/\d+/) || [])[0];
+    if (n) { if (R.includes(+n) && R[j] !== +n) { toast(X('This room is already there', 'Questa sala c’è già')); } else R[j] = +n; } else if (j < R.length) R.splice(j, 1);
+    S.sp.venues[+b].rooms = R.filter(x => x != null); ADD_ROOM = -1; }
+}
+let ADD_ROOM = -1;
+/* the bin: what was deleted stays here until restored or emptied (works keep their place: they are only marked removed) */
+const TR = () => (S.trash = S.trash || []);
+const toBin = o => { TR().unshift(Object.assign({ at: Date.now() }, o)); };
+
+/* plans with room markers */
+function plan(key, mode, used) {
+  const p = D.plans[key]; if (!p) return '';
+  const ms = Object.entries(p.rooms).map(([n, [x, y]]) => {
+    const on = used && used.has(+n), cls = mode === 'placement' ? (on ? 'on' : 'off') : '';
+    return `<span class="m ${cls}" style="left:${((x - p.ox) / p.w * 100).toFixed(2)}%;top:${((y - p.oy) / p.h * 100).toFixed(2)}%">${n}</span>`;
+  }).join('');
+  return `<div class="plan ${key === 'arsenale' ? 'ar' : 'cp'}"><img src="${p.src}" alt="Floor plan · ${key === 'arsenale' ? 'Arsenale, Corderie and Artiglierie' : 'Giardini, Central Pavilion'}">${ms}</div>`;
+}
+
+/* shared by the filters of Spaces and Works: a dropdown drawn by the platform, a numbered filter, a map of fixed size */
+const dd = (key, all, cur, items) => { const sel = items.find(o => o.v === cur) || all;
+      return `<div class="dd" data-dd="${key}"><button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="dd-v">${esc(sel.l)}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+        <ul class="dd-list" role="listbox">${[all, ...items].map(o => `<li><button type="button" role="option" class="${o.v === cur ? 'on' : ''}" data-ddv="${esc(o.v)}" aria-selected="${o.v === cur}" ${o.n === 0 && o.v !== cur ? 'disabled' : ''}><span class="l">${esc(o.l)}</span><span class="n">${o.n}</span></button></li>`).join('')}</ul></div>`; };
+const fl = (n, label, ctrl) => `<div class="fl"><span class="lab"><span class="fn">${n}</span>${label}</span>${ctrl}</div>`;
+const mapbox = (ratio, inner, cap) => `<figure class="mapbox"><div class="mapframe"><div class="mapfit" style="--r:${ratio.toFixed(3)}">${inner}</div></div><figcaption class="lab">${cap}</figcaption></figure>`;
+
+/* Spaces · every plan read: the plan of each venue and the layout of single rooms, filtered from the venue to the room to the kind of plan */
+const FP = { venue: '', room: '', type: '' };
+function plansGallery() {
+  const read = S.sp.files.flatMap(f => (f.preview && f.preview.pages) || []);
+  // venue plans: one drawing can hold more venues (Corderie and Artiglierie are on the Arsenale plan)
+  const vPlans = [...new Set(S.sp.venues.map(v => v.plan).filter(Boolean))].map(k => ({ kind: 'venue', key: k, venues: S.sp.venues.filter(v => v.plan === k).map(v => v.name),
+    rooms: S.sp.venues.filter(v => v.plan === k).flatMap(v => v.rooms.map(r => v.name + '|' + r)), cap: k === 'arsenale' ? 'Arsenale · Corderie and Artiglierie' : 'Giardini · Central Pavilion' }));
+  // room layouts: any plan of a single room you uploaded
+  const rPlans = Object.entries(D.plans).filter(([k, p]) => p.room && read.includes(p.src)).map(([k, p]) => ({ kind: 'room', key: k, venues: [p.room[0]], rooms: [p.room[0] + '|' + p.room[1]], cap: `${short(p.room[0])} · Room ${p.room[1]}` }));
+  const all = [...vPlans, ...rPlans];
+  if (!all.length) return `<p class="t-body" style="padding:12px 0">${X('No floor plan read yet: upload one in 1 Floor plans.', 'Nessuna planimetria letta: caricane una in 1 Planimetrie.')}</p>`;
+  const ok = (p, skip) => (skip === 'venue' || skip === 'room' || !FP.venue || p.venues.includes(FP.venue)) && (skip === 'venue' || skip === 'room' || !FP.room || p.rooms.includes(FP.room)) && (skip === 'type' || !FP.type || p.kind === FP.type);
+  const n = (skip, f) => all.filter(p => ok(p, skip) && f(p)).length;
+  const venues = S.sp.venues.map(v => v.name).filter(Boolean);
+  const rooms = S.sp.venues.filter(v => !FP.venue || v.name === FP.venue).flatMap(v => v.rooms.map(r => v.name + '|' + r));
+  const venueDD = dd('pvenue', { v: '', l: 'All venues', n: n('venue', () => true) }, FP.venue, venues.map(v => ({ v, l: v, n: n('venue', p => p.venues.includes(v)) })));
+  // a room without its own layout can still be chosen: it is shown on the plan of its venue
+  const roomDD = dd('proom', { v: '', l: FP.venue ? 'All rooms of ' + short(FP.venue) : 'All rooms', n: n('room', p => !FP.venue || p.venues.includes(FP.venue)) }, FP.room,
+    rooms.map(k => { const [v, r] = k.split('|'); return { v: k, l: `${short(v)} · ${X('Room', 'Sala')} ${r}`, n: n('room', p => p.rooms.includes(k)) }; }));
+  const typeDD = dd('ptype', { v: '', l: 'All plans', n: n('type', () => true) }, FP.type, [{ v: 'venue', l: 'Venue plans', n: n('type', p => p.kind === 'venue') }, { v: 'room', l: 'Room layouts', n: n('type', p => p.kind === 'room') }]);
+  const shown = all.filter(p => ok(p));
+  const [rv, rn] = FP.room ? FP.room.split('|') : [];
+  const box = p => { const d = D.plans[p.key];
+    if (p.kind === 'room') return mapbox(d.w / d.h, `<div class="roomplan"><img src="${d.src}" alt="Layout of ${esc(p.cap)}, not to scale"></div>`, `${esc(p.cap)} · ${X('room layout', 'pianta della sala')}`);
+    // a chosen room is marked in black on the venue plan, the others stay grey
+    const used = FP.room ? new Set([+rn]) : null;
+    return mapbox(d.w / d.h, plan(p.key, FP.room ? 'placement' : 'rooms', used), `${esc(p.cap)} · ${X('venue plan', 'pianta della sede')}`); };
+  const noLayout = FP.room && !rPlans.some(p => p.rooms.includes(FP.room)) && FP.type !== 'venue'
+    ? `<p class="t-body fempty">${X(`No layout of ${short(rv)} · Room ${rn} yet: it is marked on the plan of its venue. Upload its layout in 1 Floor plans.`, `Ancora nessuna pianta di ${short(rv)} · Sala ${rn}: è segnata sulla pianta della sua sede. Carica la sua pianta in 1 Planimetrie.`)}</p>` : '';
+  const active = FP.venue || FP.room || FP.type;
+  return `<div class="filters" role="search" aria-label="Filter the floor plans">
+      <div class="frow1">${fl(1, 'Venue', venueDD)}${fl(2, 'Room', roomDD)}${fl(3, 'Kind of plan', typeDD)}<div class="fl fcount-col"><span class="lab">&nbsp;</span><span class="fcount t-body">${X(`${shown.length} of ${all.length} plans`, `${shown.length} di ${all.length} piante`)}${active ? ' <button class="link" data-preset>Reset</button>' : ''}</span></div></div></div>
+    ${noLayout}${shown.length ? `<div class="maps">${shown.map(box).join('')}</div>` : `<p class="t-body fempty">${X('No plan matches these filters.', 'Nessuna pianta corrisponde a questi filtri.')} <button class="link" data-preset>${X('Reset', 'Azzera')}</button></p>`}`;
+}
+
+/* ---------- 06 · validate ---------- */
+/* Everything visitors will read, as they will read it: the work cards with “why it is here”, the connections as sentences,
+   the keywords Asterism grouped. The curator confirms each item or corrects it; nothing is published before. */
+const VF = { edit: '' };   // the item open for editing
+const CAT4 = { theme: 'tema', concept: 'tema', material: 'materia', practice: 'gesto', place: 'contesto', time: 'contesto' };
+const sur = n => String(n).split(' ').slice(-1)[0];
+const CATW = { tema: ['theme', 'tema'], materia: ['material', 'materia'], gesto: ['gesture', 'gesto'], contesto: ['context', 'contesto'] };
+// the names of the categories, renamed for this exhibition in 05 Map (S.catNames); CATW follows them everywhere (style, download, publish, visitor)
+const CATW0 = JSON.parse(JSON.stringify(CATW));
+const applyCats = () => { const N = (S && S.catNames) || {}; Object.keys(CATW0).forEach(k => { const v = (N[k] || '').trim().toLowerCase(); CATW[k] = v ? [v, v] : CATW0[k].slice(); }); };
+// a connection is named by its kind, not described with a verb: “Bam and Maxim · connection of gesture”, “Maxim and Neves · contrast of theme”
+const linkSentence = l => { const c = CATW[CAT4[l.cat] || 'tema'], con = l.type === 'contrast';
+  return `<b>${esc(sur(l.a))}</b> ${X('and', 'e')} <b>${esc(sur(l.b))}</b> <span class="vkind">· ${con ? X(`contrast of ${c[0]}`, `contrasto di ${c[1]}`) : X(`connection of ${c[0]}`, `connessione di ${c[1]}`)}</span>`; };
+// keyword groups: Asterism looks for variants of the same idea in the curator’s texts and proposes them as one keyword
+const KW = [
+  ['healing', 'Cura', 'Healing', ['cura$', 'curare$', 'guarigion', 'guarir'], ['heal', 'cure$', 'curing$']],
+  ['grief', 'Lutto e perdita', 'Grief and loss', ['lutto', 'perdit', 'sepoltur', 'mort'], ['grief', 'griev', 'loss$', 'losses$', 'burial', 'death', 'dead$']],
+  ['archive', 'Archivio e memoria', 'Archive and memory', ['archivi', 'memori'], ['archiv', 'memor']],
+  ['sewing', 'Cucito', 'Sewing', ['cuci', 'ricam', 'tessut', 'tessil'], ['sew', 'stitch', 'textile', 'embroider']],
+  ['body', 'Corpo', 'Body', ['corpo$', 'corpi$'], ['body$', 'bodies$']],
+  ['water', 'Acqua e mare', 'Water and sea', ['mare$', 'mari$', 'acqua', 'ocean'], ['sea$', 'seas$', 'water', 'ocean']],
+  ['listening', 'Ascolto e suono', 'Listening and sound', ['ascolt', 'suono$', 'suoni$', 'sonor'], ['listen', 'sound']],
+  ['ancestors', 'Antenati', 'Ancestors', ['antenat', 'ancestral'], ['ancestor', 'ancestral']]
+];
+function kwGroups() {
+  const live = S.wo.works.filter(w => !w.removed);
+  // the texts in the language you are reading: an Italian keyword groups Italian words
+  const text = w => [w.why, Lw(w, 'desc'), Lw(w, 'catalogue')].join(' ').toLowerCase();
+  return KW.map(([id, it, en, sIt, sEn]) => { const stems = ITL ? sIt : sEn;
+    const found = {}; live.forEach(w => { const t = text(w); stems.forEach(st => { const whole = st.endsWith('$'), re = new RegExp('(?<![\\p{L}])' + st.replace('$', '') + (whole ? '(?![\\p{L}])' : '\\p{L}*'), 'gu'); (t.match(re) || []).forEach(m => { (found[m] = found[m] || new Set()).add(w.artist); }); }); });
+    const off = ((S.val && S.val.kwOff) || {})[id] || [];
+    const variants = Object.entries(found).filter(([m]) => m.length > 2).map(([m, ws]) => ({ m, ws: [...ws], off: off.includes(m) })).sort((a, b) => b.ws.length - a.ws.length);
+    const works = [...new Set(variants.filter(v => !v.off).flatMap(v => v.ws))];
+    return { id, name: ((S.val && S.val.kwName) || {})[id] || X(en, it), variants, works };
+  }).filter(g => g.works.length >= 2);
+}
+// the map is validated in its own step: the curator corrects the connections on the map, then validates them all.
+// Any change to a connection afterwards (kind, relation, status) asks to validate again.
+const mapSig = () => JSON.stringify([...(S.links || []), ...(S.xlinks || [])].map(l => [l.a, l.b, l.cat, l.type, l.status]));
+const mapOk = () => !!(S.links && S.links.length && S.val && S.val.mapSig && S.val.mapSig === mapSig());
+function mapValidate() {
+  const L = (S.links || []).filter(l => l.status !== 'rejected'), mine = L.filter(l => l.status === 'confirmed' || l.status === 'added').length, rej = (S.links || []).length - L.length, again = S.val && S.val.mapSig && !mapOk();
+  const bg = document.querySelector('.modal-bg');
+  bg.innerHTML = `<div class="modal ask" role="dialog" aria-modal="true" aria-label="${X('Validate the map', 'Convalida la mappa')}"><p class="lbl">${again ? X('Changed after validation', 'Modificata dopo la convalida') : X('Validate the map', 'Convalida la mappa')}</p>
+    <p class="t-body-l">${X(`${L.length} connections will go to the public: ${mine} confirmed or added by you, ${L.length - mine} proposed by Asterism.`, `${L.length} connessioni andranno al pubblico: ${mine} confermate o aggiunte da te, ${L.length - mine} proposte da Asterism.`)}${rej ? X(` ${rej} rejected stay out.`, ` ${rej} rifiutate restano fuori.`) : ''}</p>
+    <p class="t-body m">${X('Validating, you take them on as yours. You can still change them later: you will be asked to validate again.', 'Convalidando li fai tuoi. Potrai cambiarli anche dopo: ti verrà chiesto di convalidare di nuovo.')}</p>
+    <div class="ask-act"><button class="btn" data-m-close>${X('Back to the map', 'Torna alla mappa')}</button><button class="btn primary" data-mapok>${X('Validate and continue', 'Convalida e continua')} →</button></div></div>`;
+  MODAL = { ask: true }; bg.classList.add('show'); bg.querySelector('[data-mapok]').focus(); }
+/* Publish: from the bottom bar. Online, then a pop-up with the completed asterisk: the project is finished, save it? */
+function pubGo() {
+  if (!mapOk()) { toast(X('Validate the map in 05 first', 'Prima convalida la mappa in 05')); return; }
+  const c = PUB(); if (!c.slug) { toast(X('Choose an address first', 'Prima scegli un indirizzo')); return; }
+  S.pub = { at: (S.pub && S.pub.at) || Date.now(), cfg: JSON.parse(JSON.stringify(c)) }; save(); render();
+  const bg = document.querySelector('.modal-bg'), grid = ORD().map(([x, y]) => `<i style="left:${x * 16}px;top:${y * 16}px"></i>`).join('');
+  bg.innerHTML = `<div class="modal ask pb-done" role="dialog" aria-modal="true" aria-label="${X('Project finished', 'Progetto finito')}">
+    <div class="pmap pb-grid" aria-hidden="true">${grid}</div>
+    <p class="lbl">${X('Project finished', 'Progetto finito')}</p>
+    <p class="t-body-l"><b>${esc(det().title || 'In Minor Keys')}</b> ${X('is online: the QR codes work and visitors can open the map.', 'è online: i QR code funzionano e il pubblico può aprire la mappa.')}</p>
+    <p class="t-body m">${X('Do you want to save it in your account?', 'Vuoi salvarlo nel tuo account?')}</p>
+    <div class="ask-act"><button class="btn" data-m-close>${X('Not now', 'Non ora')}</button><a class="btn primary" href="account.html">${X('Save the project', 'Salva il progetto')}</a></div></div>`;
+  MODAL = { ask: true }; bg.classList.add('show'); bg.querySelector('a.btn').focus(); }
+function VAL() {
+  S.val = S.val || { kwOff: {}, kwName: {} }; S.val.kwOff = S.val.kwOff || {}; S.val.kwName = S.val.kwName || {}; S.val.edited = S.val.edited || {};
+  const live = S.wo.works.filter(w => !w.removed), links = (S.links || []).filter(l => l.status !== 'rejected'), g = S.wo.works.length ? kwGroups() : [];
+  return { works: live.length, links: links.length, kw: g.length, n: live.length + links.length + g.length, at: S.val.at || 0, after: Object.keys(S.val.edited).length, ok: !!S.val.at && !Object.keys(S.val.edited).length };
+}
+// any change after “validate everything” is marked, and asks to validate again
+const touched = key => { VAL(); if (S.val.at) S.val.edited[key] = 1; };
+const whyDraft = w => { const c = (w.cores || []).map(coreName); const d = Lw(w, 'desc');
+  return (c.length ? X(`In this room for “${c.join('” and “')}”. `, `In questa sala per «${c.join('» e «')}». `) : '') + d; };
+
+/* ---------- 07 · style of the map ---------- */
+/* The signs are the same as in 05 Map and the same for every exhibition: a star for each work, an arm for each connection, a thread
+   that is plain for an affinity, with bars at the ends for a contrast, with two marks pointing at each other for a proximity. The curator does not choose the signs:
+   she chooses which information the map shows and what carries it (filters, colour, size, weight), after Bertin, and the skin. */
+const DV_ACC = { light: [['#2B3CFF', 'Ultramarine', 'Oltremare'], ['#E0361B', 'Vermilion', 'Vermiglione'], ['#0E7C4A', 'Green', 'Verde']],
+  dark: [['#E6FF00', 'Fluo yellow', 'Giallo fluo'], ['#3DFF8B', 'Fluo green', 'Verde fluo'], ['#8FA8FF', 'Light blue', 'Azzurro']] };
+const DV_CAT = { light: { tema: '#2B3CFF', materia: '#D9480F', gesto: '#0E7C4A', contesto: '#8A3FD1' }, dark: { tema: '#8FA8FF', materia: '#FF8A5C', gesto: '#4FD69C', contesto: '#C79BFF' } };
+const DV_CORE = { light: ['#2B3CFF', '#D9480F', '#0E7C4A', '#8A3FD1', '#B8860B', '#C2185B', '#00838F', '#5D4037'], dark: ['#8FA8FF', '#FF8A5C', '#4FD69C', '#C79BFF', '#F2C94C', '#FF7EB3', '#4DD0E1', '#BCAAA4'] };
+const dvCores = () => { const used = []; S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos).forEach(w => { const c = (w.cores || [])[0]; if (c && !used.includes(c)) used.push(c); }); return used; };
+const DV_FONT = { grotesk: ['Grotesk', 'Grotesk', 'var(--sans)'], serif: ['Serif', 'Serif', "'Times New Roman',Times,Georgia,serif"], mono: ['Mono', 'Mono', "ui-monospace,'SF Mono',Menlo,Consolas,monospace"] };
+// the signs, in three independent choices: the star, the thread of a connection, the mark of a contrast.
+// Every option keeps what the sign means: the arms stay one per connection and countable, the contrast stays different from the connection.
+// the star, after the asterisk of a few families of typefaces. Only the shape of the arms changes: there is always one arm for each connection.
+const DV_STAR = { ast: ['Asterism', 'Asterism', 'thin lines of different length', 'linee sottili di lunghezza diversa'],
+  grot: ['Grotesque', 'Grottesco', 'like Helvetica: arms that widen into a round drop', 'come Helvetica: bracci che si allargano in una goccia tonda'],
+  serif: ['Serif', 'Serif', 'like Times: wedges, thin at the centre, cut at the tip', 'come Times: cunei, sottili al centro, tagliati in punta'],
+  didone: ['Didone', 'Didone', 'like Bodoni: hairlines that end in a ball', 'come Bodoni: filetti che finiscono in una pallina'],
+  geo: ['Geometric', 'Geometrico', 'like Futura: even strokes, round ends, open at the centre', 'come Futura: tratti uguali, estremità tonde, aperto al centro'],
+  mono: ['Mono', 'Mono', 'like Courier: even, thin strokes with flat ends', 'come Courier: tratti uguali e sottili, estremità piatte'],
+  slab: ['Slab', 'Slab', 'like Rockwell: thick strokes with a small bar at the end', 'come Rockwell: tratti spessi con una piccola barra in fondo'] };
+const DV_LINE = { curve: ['Curved', 'Curvo', 1], straight: ['Straight', 'Dritto', .2], arc: ['Wide arc', 'Arco ampio', 1.8], hand: ['Hand drawn', 'A mano', 1] };
+const DV_CON = { bars: ['Bars at the ends', 'Barre alle estremità'], zigzag: ['Zigzag', 'Zigzag'], wave: ['Wave', 'Onda'], square: ['Greek key', 'Greca'], ticks: ['Comb', 'Pettine'], break: ['Broken', 'Interrotto'], dots: ['Dots', 'Puntini'], double: ['Double', 'Doppio'] };
+// options that read worse: they stay, but the curator is told why
+const DV_WEAK = { star: { petal: ['Small petals become blots: the arms are hard to count.', 'I petali piccoli diventano macchie: i bracci si contano male.'], dash: ['Dashed arms are harder to count on a phone.', 'I bracci tratteggiati si contano peggio sul telefono.'], hand: ['On a thin line the trembling looks like a printing error: use it with a thick line.', 'Con il tratto sottile il tremolio sembra un errore di stampa: usalo con il tratto spesso.'] },
+  con: { double: ['From afar a double line looks like a thicker connection, not a contrast.', 'Da lontano la doppia linea sembra una connessione più spessa, non un contrasto.'], dots: ['Dots can read as a weaker or uncertain connection.', 'I puntini si possono leggere come una connessione debole o incerta.'] } };
+const dvFam = () => { const k = STY().star; return { star: DV_STAR[k] ? k : 'ast', bend: 1, con: 'bars', handS: false, handT: false }; };
+// one star; angles from the vocabulary, so the arms still aim at the works they connect
+function dvStar(x, y, r, o, F = dvFam()) {
+  const V = ASTVOCAB, A = o.angles || V.arms(o.n, o.aim || [], o.seed == null ? -Math.PI / 2 : o.seed), f = n => (+n).toFixed(1), sw = o.sw, k = F.star;
+  const tip = (a, t = 1) => [x + Math.cos(a) * r * t, y + Math.sin(a) * r * t], P = (d, w = sw, extra = '') => `<path class="v-star" d="${d}" stroke-width="${f(w)}"${extra}/>`;
+  const seg = (a, t0, t1) => { const p = tip(a, t0), q = tip(a, t1); return `M${f(p[0])},${f(p[1])} L${f(q[0])},${f(q[1])} `; };
+  const fill = d => `<path d="${d}" fill="var(--ink)"/>`, perp = a => [Math.cos(a + Math.PI / 2), Math.sin(a + Math.PI / 2)];
+  if (k === 'grot') return A.map(a => { const [px, py] = perp(a), w0 = sw * .45, w1 = sw * 1.55, m = tip(a, .78), e = tip(a, 1);
+    return fill(`M${f(x + px * w0)},${f(y + py * w0)} L${f(m[0] + px * w1)},${f(m[1] + py * w1)} Q${f(e[0] + px * w1)},${f(e[1] + py * w1)} ${f(e[0])},${f(e[1])} Q${f(e[0] - px * w1)},${f(e[1] - py * w1)} ${f(m[0] - px * w1)},${f(m[1] - py * w1)} L${f(x - px * w0)},${f(y - py * w0)} Z`); }).join('');
+  if (k === 'serif') return A.map(a => { const [px, py] = perp(a), w = sw * 1.5, e = tip(a, 1), c = tip(a, .94);
+    return fill(`M${f(x)},${f(y)} L${f(e[0] + px * w)},${f(e[1] + py * w)} Q${f(c[0])},${f(c[1])} ${f(e[0] - px * w)},${f(e[1] - py * w)} Z`); }).join('');
+  if (k === 'didone') return P(A.map(a => seg(a, 0, .84)).join(''), sw * .5) + A.map(a => { const p = tip(a, .86); return `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(sw * 1.35)}" fill="var(--ink)"/>`; }).join('');
+  if (k === 'geo') return P(A.map(a => seg(a, .2, 1)).join(''), sw * 1.15, ' stroke-linecap="round"');
+  if (k === 'mono') return P(A.map(a => seg(a, 0, 1)).join(''), sw * .75, ' stroke-linecap="butt"');
+  if (k === 'slab') return P(A.map(a => { const p = tip(a, 1), [px, py] = perp(a), h = sw * 1.6; return seg(a, 0, 1) + `M${f(p[0] - px * h)},${f(p[1] - py * h)} L${f(p[0] + px * h)},${f(p[1] + py * h)} `; }).join(''), sw * 1.5, ' stroke-linecap="butt"');
+  return V.star(x, y, r, { angles: A, sw });
+}
+// the hand-drawn options: the same paths, shaken by a filter (only the signs, never the writing)
+const dvHandDefs = (id, sc, F) => !(F.handS || F.handT) ? '' : `<defs><filter id="${id}" filterUnits="userSpaceOnUse" x="-500" y="-500" width="4000" height="4000"><feTurbulence type="fractalNoise" baseFrequency="${sc > 3 ? .02 : .25}" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="${sc}"/></filter></defs><style>${[F.handT ? `.${id} .v-th` : '', F.handS ? `.${id} .v-star` : ''].filter(Boolean).join(',')}{filter:url(#${id})}</style>`;
+const DV_W = { s: .65, m: 1, l: 1.5 }, DV_PLAN = { show: .3, light: .13, none: 0 };
+const DV_PAPER = { light: ['#F2F1EE', '#0B0B0B', '#6B6A66', 'rgba(11,11,11,.06)'], dark: ['#121212', '#F2F1EE', '#9A9994', 'rgba(255,255,255,.08)'] };
+const STY = () => { if (!S.style || S.style.v !== 2) S.style = { v: 2 };
+  // the contrast now ends with bars, like the landing asterisk: an old project still on the previous default moves to it once
+  // black and white by default: colour is a choice (once, also for projects started before)
+  if (S.style && (S.style.bwV || 0) < 2) { S.style.color = 'ink'; S.style.bwV = 2; }
+  if (S.style) { S.style.qty = 'arms'; S.style.wt = 'same'; }
+  if (S.style && (S.style.color === 'cat' || S.style.color === 'core')) S.style.color = 'ink';
+  if (S.style && !S.style.barsV) { if (S.style.con === 'zigzag') S.style.con = 'bars'; S.style.barsV = 1; }
+  return Object.assign(S.style, Object.assign({ title: 'linked', star: 'ast', mark: 'star', qty: 'arms', wt: 'same', fcat: [], ftype: [], out: 'room', color: 'ink', bwV: 2, view: 'constellation', accent: '', bg: 'light', stroke: 'm', plan: 'light', labels: 'full', font: 'grotesk', work: null }, S.style)); };
+// the filters of the style: which connections the map shows (none chosen = all)
+const dvPass = l => { const st = STY(); if (st.ftype.includes('sequence')) st.ftype = st.ftype.filter(t => t !== 'sequence'); return (!st.fcat.length || st.fcat.includes(l.c4)) && (!st.ftype.length || st.ftype.includes(l.type)); };
+const dvKey = l => (l.rel || 2) >= 3;
+const lum = hex => { const c = hex.replace('#', '').match(/../g).map(x => parseInt(x, 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const dvAcc = () => { const st = STY(); return st.accent || DV_ACC[st.bg][0][0]; };
+const dvVars = () => { const st = STY(), [pa, ink, mut, soft] = DV_PAPER[st.bg];
+  return `--paper:${pa};--ink:${ink};--muted:${mut};--soft:${soft};--sans:${(DV_FONT[st.font] || DV_FONT.grotesk)[2]};background:${pa};color:${ink}`; };
+// the connections the map draws: the ones validated, without those that only repeat a curatorial core; "comes before" is read as a connection
+function dvLinks() {
+  const src = S.links && S.links.length ? S.links : (window.AST_LINKS || []).map((l, i) => Object.assign({ id: 'a' + i }, l));
+  return src.filter(l => l.status !== 'rejected' && l.from !== 'core').map((l, i) => Object.assign({}, l, { id: l.id || 'd' + i, type: l.type === 'contrast' || l.type === 'proximity' ? l.type : 'affinity', c4: l.type === 'proximity' ? '' : CAT4[l.cat] || 'tema' }));
+}
+// the connections of a work with works of the other rooms (from the alberatura): [other artist, kind, type, reason]
+// connections towards other rooms: the reviewed ones of the project (S.xlinks), without the rejected; the alberatura if the map was never opened
+const xLinks = () => S.xlinks ? S.xlinks.filter(l => l.status !== 'rejected').map(l => [l.a, l.b, l.cat, l.type, l.rel, ITL ? (l.content_it || l.content) : l.content]) : (window.AST_TREE_LINKS || []);
+function dvOut(n, inRoom) { return xLinks().filter(([a, b]) => (a === n) !== (b === n)).map(([a, b, cat, type, rel, r]) => ({ other: a === n ? b : a, c4: CAT4[cat] || 'tema', type: type === 'contrast' ? 'contrast' : 'affinity', r }))
+  .filter(o => !inRoom.has(o.other)); }
+// the title of the work, in italics under the name, on at most two lines
+function dvTitle(w, p, z, dy, show) {
+  if (!show) return ''; const t = (Lw(w, 'work') || '').trim(); if (!t) return '';
+  const words = t.split(/\s+/), lines = ['']; words.forEach(x => { const l = lines[lines.length - 1]; if ((l + ' ' + x).trim().length > 24 && l) lines.push(x); else lines[lines.length - 1] = (l + ' ' + x).trim(); });
+  const L = lines.slice(0, 2); if (lines.length > 2) L[1] = L[1].replace(/\W*$/, '') + '…';
+  return L.map((l, i) => `<text class="dv-ti" style="font-size:${21 * z}px" x="${p[0]}" y="${p[1] + (dy + 30 + i * 26) * z}" text-anchor="middle">${esc(l)}</text>`).join('');
+}
+// the room drawn with the chosen skin. o.sel: the work whose threads are shown ('' = the room at rest); o.phone: turned upright for a phone
+function dvMap(o = {}) {
+  const st = STY(), V = window.ASTVOCAB, plan = Object.values(D.plans).find(q => q.spots); if (!V || !plan) return '';
+  const F = dvFam(), PW = plan.w, PH = plan.h, rot = !!o.phone, z = rot ? 1.6 : 1.15, k = DV_W[st.stroke] || 1, dark = st.bg === 'dark', acc = dvAcc();
+  const live = S.wo.works.filter(w => !w.removed && w.pos && plan.spots[w.pos]);
+  const P = n => { const w = live.find(x => x.artist === n); if (!w) return null; const [x, y] = plan.spots[w.pos]; return rot ? [PH - y, x] : [x, y]; };
+  const inRoom = new Set(live.map(w => w.artist)), L = dvLinks().filter(l => P(l.a) && P(l.b) && dvPass(l)), mine = n => L.filter(l => l.a === n || l.b === n);
+  const sel = o.sel || '', fl = l => (o.filter ? o.filter(l) : true) && dvPass(l), TH = sel ? mine(sel).filter(fl) : o.all ? L.filter(fl) : [], inv = new Set(TH.flatMap(l => [l.a, l.b]));
+  const col = l => st.color === 'cat' ? DV_CAT[dark ? 'dark' : 'light'][l.c4] : st.color === 'accent' ? acc : '';
+  const CC = dvCores(), coreCol = w => { const i = CC.indexOf((w.cores || [])[0]); return st.color === 'core' && i >= 0 ? DV_CORE[dark ? 'dark' : 'light'][i % 8] : ''; };
+  const wt = l => o.weight ? o.weight(l) : st.wt === 'rel' ? (dvKey(l) ? 1.9 : .9) : 1;
+  // a thread must not pass over another star: the first curvature that stays clear of them
+  const bend = l => { const A = P(l.a), B = P(l.b), others = live.filter(w => w.artist !== l.a && w.artist !== l.b).map(w => P(w.artist)); let best = .16, bd = -1;
+    for (const b of [.16, -.16, .26, -.26, .36, -.36, .08, -.08]) { const C = V.curve(A, B, b, 40, 40); let d = 1e9;
+      for (let i = 0; i <= 30; i++) { const p = C.at(i / 30); others.forEach(q => { d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1])); }); }
+      if (d > 110) return b; if (d > bd) { bd = d; best = b; } } return best; };
+  let g = `<g transform="${rot ? `translate(${PH},0) rotate(90)` : ''}"><image href="${plan.src}" width="${PW}" height="${PH}" opacity="${DV_PLAN[st.plan] * (dark ? .7 : 1)}" ${dark ? 'style="filter:invert(1)"' : ''}/></g>`;
+  TH.forEach(l => { const c = col(l);
+    g += V.thread(P(l.a), P(l.b), l, { k: 2 * z, w: 1.4 * k * wt(l), bend: 0, contrast: F.con, ra: 50 * z, rb: 50 * z, attr: c ? ` style="--ink:${c}"` : '' }); });
+  g += dvThemes(TH, Object.fromEntries(live.map(w => [w.artist, P(w.artist)])), 24 * z, 60 * z, sel);
+  live.forEach(w => { const n = w.artist, p = P(n), M = mine(n), on = n === sel, off = (sel && !on && !inv.has(n)) || (!sel && o.all && TH.length && !inv.has(n));
+    const aim = M.map(l => { const q = P(l.a === n ? l.b : l.a); return Math.atan2(q[1] - p[1], q[0] - p[0]); });
+    const c = on && st.color === 'accent' ? ` style="--ink:${acc}"` : coreCol(w) ? ` style="--ink:${coreCol(w)}"` : '';
+    // with the other rooms: one more arm for each connection outside, aimed at the free gaps; on the chosen work the arm goes on, with the name
+    const O = (o.out != null ? o.out : st.out === 'out') ? dvOut(n, inRoom).filter(dvPass) : [], NT = M.length + O.length, ang = NT ? V.arms(NT, aim, w.pos * 1.7) : [];
+    const R = st.qty === 'size' ? 50 * z * Math.min(1.5, .6 + .16 * NT) : 50 * z;
+    let ext = '';
+    if (O.length && on) ang.slice(aim.length).forEach((a, i) => { const L2 = R * 2.3, x1 = p[0] + Math.cos(a) * R, y1 = p[1] + Math.sin(a) * R, x2 = p[0] + Math.cos(a) * L2, y2 = p[1] + Math.sin(a) * L2, fl = Math.cos(a) < 0;
+      ext += `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}" stroke="var(--ink)" stroke-width="${(1.6 * k * z).toFixed(1)}" stroke-dasharray="${(3 * z).toFixed(1)} ${(5 * z).toFixed(1)}" fill="none"/>`
+        + `<text class="dv-ex" style="font-size:${20 * z}px" transform="translate(${(x2 + Math.cos(a) * 8 * z).toFixed(1)},${(y2 + Math.sin(a) * 8 * z).toFixed(1)}) rotate(${(a * 180 / Math.PI + (fl ? 180 : 0)).toFixed(1)})" text-anchor="${fl ? 'end' : 'start'}" dy="${(7 * z).toFixed(1)}">${esc(sur(O[i].other))}</text>`; });
+    else if (O.length && !off) ext = `<text class="dv-ex" style="font-size:${22 * z}px" x="${(p[0] + R + 10 * z).toFixed(1)}" y="${(p[1] + 30 * z).toFixed(1)}">+${O.length}</text>`;
+    // the work: its asterisk, or its image (a square on the same spot; the threads still reach it)
+    const im = st.mark === 'image' && w.img, S2 = R * 1.25;
+    const mark = im ? ext + `<rect x="${(p[0] - S2 / 2).toFixed(1)}" y="${(p[1] - S2 / 2).toFixed(1)}" width="${S2.toFixed(1)}" height="${S2.toFixed(1)}" fill="var(--paper)" stroke="var(--ink)" stroke-width="${(1.2 * k * z).toFixed(1)}"/><image href="${esc(w.img)}" x="${(p[0] - S2 / 2).toFixed(1)}" y="${(p[1] - S2 / 2).toFixed(1)}" width="${S2.toFixed(1)}" height="${S2.toFixed(1)}" preserveAspectRatio="xMidYMid slice"/>`
+      : NT ? ext + dvStar(p[0], p[1], R, { angles: ang, sw: 2.6 * k * z }, F) : `<circle cx="${p[0]}" cy="${p[1]}" r="${(6 * k + 3) * z}" fill="var(--ink)"/>`;
+    const nm = st.labels === 'full' ? sur(n).toUpperCase() : st.labels === 'name' ? n.toUpperCase() : '', below = im ? S2 / 2 + 30 * z : 84 * z;
+    g += `<g class="dv-st${off ? ' off' : ''}"${c}>${mark}${st.labels === 'none' ? '' : `<text class="dv-num" style="font-size:${30 * z}px" x="${p[0] + (im ? S2 / 2 + 8 * z : 36 * z)}" y="${p[1] - (im ? S2 / 2 : 36 * z)}">${w.pos}</text>`}${nm ? `<text class="dv-nm" style="font-size:${24 * z}px" x="${p[0]}" y="${p[1] + below}" text-anchor="middle">${esc(nm)}</text>` : ''}${dvTitle(w, p, z, (nm ? below / z : im ? S2 / 2 / z : 58), st.title === 'all' || (st.title === 'linked' && (on || (sel && inv.has(n)))))}</g>`; });
+  const VWb = rot ? PH : PW, VHb = rot ? PW : PH;
+  return `<svg class="dvH" viewBox="-60 -70 ${VWb + 120} ${VHb + 150}" role="img" aria-label="${X('Map of the room', 'Mappa della sala')}"><style>${V.CSS}
+.dv-num{font-family:var(--sans);font-weight:500;font-size:30px;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:8px;stroke-linejoin:round}
+.dv-nm{font-family:var(--sans);font-size:24px;letter-spacing:.04em;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:8px;stroke-linejoin:round}
+.dv-ex{font-family:var(--sans);fill:var(--muted);paint-order:stroke;stroke:var(--paper);stroke-width:7px;stroke-linejoin:round}
+.dv-ti{font-family:var(--sans);font-style:italic;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:8px;stroke-linejoin:round}
+.dv-st.off{opacity:.2}</style>${dvHandDefs('dvH', rot ? 10 : 8, F)}${g}</svg>`;
+}
+// the legend follows the skin: it is drawn with the same signs as the map
+function dvLegend() {
+  const st = STY(), V = window.ASTVOCAB, k = DV_W[st.stroke] || 1, dark = st.bg === 'dark', acc = dvAcc();
+  const lc = '';
+  const F = dvFam(), svg = (w, h, inner) => `<svg class="dvHs" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><style>${V.CSS}</style>${dvHandDefs('dvHs', 1.4, F)}${inner}</svg>`;
+  const ln = type => svg(46, 18, `<g${lc ? ` style="--ink:${lc}"` : ''}>${V.thread([2, 9], [44, 9], { type }, { bend: 0, ra: .01, rb: .01, w: 1.5 * k, contrast: F.con })}</g>`);
+  const items = [[svg(34, 34, dvStar(17, 17, 14, { n: 4, sw: 1.6 * k }, F)), X('A work: one arm for each connection', 'Un’opera: un braccio per ogni connessione')],
+    ...['affinity', 'contrast', 'proximity'].filter(t => !st.ftype.length || st.ftype.includes(t)).map(t => [ln(t), X(...{ affinity: ['Affinity', 'Affinità'], contrast: ['Contrast', 'Contrasto'], proximity: ['Proximity', 'Vicinanza'], sequence: ['Sequence', 'Sequenza'] }[t])])];
+  if (st.wt === 'rel') items.push([svg(46, 18, V.thread([2, 9], [44, 9], { type: '' }, { bend: 0, ra: .01, rb: .01, w: 1.5 * k * 1.9 })), X('Key connection', 'Connessione chiave')]);
+  if (st.color === 'core') dvCores().forEach((c, i) => items.push([`<i class="dv-sw" style="background:${DV_CORE[dark ? 'dark' : 'light'][i % 8]};border-radius:50%"></i>`, coreName(c)]));
+  // what they share: always the pattern of the line; with the colour too when the colour carries the category
+  Object.entries(DV_CAT[dark ? 'dark' : 'light']).filter(([c]) => !st.fcat.length || st.fcat.includes(c)).forEach(([c, h]) => items.push([svg(46, 18, `<g${st.color === 'cat' ? ` style="--ink:${h}"` : ''}>${V.thread([2, 9], [44, 9], { type: '', c4: c }, { bend: 0, ra: .01, rb: .01, w: 1.5 * k })}</g>`), X(...CATW[c]).replace(/^./, m => m.toUpperCase())]));
+  if (st.color === 'accent') items.push([`<i class="dv-sw" style="background:${acc}"></i>`, X('The chosen work and its threads', 'L’opera scelta e i suoi fili')]);
+  return `<div class="dv-leg">${items.map(([s, t]) => `<span>${s}${t}</span>`).join('')}</div>`;
+}
+// the work with most connections: the preview opens on it, so the threads are visible at once
+const dvMost = () => { const L = dvLinks(), c = n => L.filter(l => l.a === n || l.b === n).length;
+  return S.wo.works.filter(w => !w.removed && w.pos).map(w => w.artist).sort((a, b) => c(b) - c(a))[0] || ''; };
+/* Bertin, Sémiologie graphique (1967): every datum is carried by one visual variable, and each variable has properties
+   (selective: it lets you see a group at a glance; associative: it lets you see all signs together, ignoring it; ordered; quantitative).
+   A variable that carries no datum must stay the same on every sign. The style page names, for every choice, the variable it touches. */
+function dvBertin() {
+  const st = STY(), x = (en, it) => X(en, it), b = t => `<b>${t}</b>`;
+  return {
+    filter: `${b(x('Selection', 'Selezione'))} · ${x('not a variable: it decides which data are on the map at all. What is left out does not exist for the reader.', 'non è una variabile: decide quali dati stanno sulla mappa. Quello che resta fuori per chi legge non esiste.')}`,
+    star: `${b(x('Size', 'Grandezza'))} · ${x('the only quantitative variable for Bertin', 'l’unica variabile quantitativa per Bertin')}: ${st.qty === 'size' ? x('the star carries the number of connections', 'la stella porta il numero di connessioni') : x('not used on the star', 'non usata sulla stella')}; ${st.wt === 'rel' ? x('the thread carries how much a connection matters', 'il filo porta quanto conta una connessione') : x('not used on the thread', 'non usata sul filo')}`,
+    color: st.color === 'ink' ? `${b(x('Hue', 'Tinta'))} · ${x('not used. The chosen work stands out by', 'non usata. L’opera scelta risalta per')} ${b(x('value', 'valore'))}: ${x('the rest grows lighter', 'il resto si schiarisce')}`
+      : st.color === 'accent' ? `${b(x('Hue', 'Tinta'))} · ${x('carries the chosen work: selective', 'porta l’opera scelta: selettiva')}`
+      : st.color === 'core' ? `${b(x('Hue', 'Tinta'))} · ${x('carries the curatorial core of each work: selective and associative, not ordered, like the cores', 'porta il nucleo curatoriale di ogni opera: selettiva e associativa, non ordinata, come i nuclei')}`
+      : `${b(x('Hue', 'Tinta'))} · ${x('carries what two works share: selective and associative, not ordered, right for four categories', 'porta che cosa unisce due opere: selettiva e associativa, non ordinata, adatta a quattro categorie')}`,
+    stroke: `${b(x('Size of the line', 'Grandezza della linea'))} · ${x('the same for every sign: it carries no datum', 'uguale per ogni segno: non porta dati')}`,
+    bg: `${b(x('Value', 'Valore'))} · ${x('separates figure and ground: the works in front, the room behind', 'separa figura e sfondo: le opere davanti, la sala dietro')}`,
+    text: x('None: words are read, not seen. They repeat what the signs say, for whoever does not read the signs.', 'Nessuna: le parole si leggono, non si vedono. Ripetono quello che dicono i segni, per chi non legge i segni.')
+  };
+}
+function dvBertinTable() {
+  const st = STY(), x = (en, it) => X(en, it);
+  const yes = t => `<span class="bt-p">${t}</span>`;
+  const rows = [
+    [x('Where the work is', 'Dove sta l’opera'), x('Position in the plane', 'Posizione nel piano'), x('Point', 'Punto'), x('Not a curatorial datum: it is the room. It says nothing about the connections.', 'Non è un dato curatoriale: è la sala. Non dice nulla dei legami.'), x('Fixed by the floor plan', 'Fissa, dalla pianta')],
+    [x('A work', 'Un’opera'), x('Shape · asterisk', 'Forma · asterisco'), x('Point', 'Punto'), x('Constant, so it only says “this is a work”.', 'Costante, quindi dice solo “questa è un’opera”.'), x('Fixed', 'Fisso')],
+    [x('How many connections', 'Quante connessioni'), x('Number of arms', 'Numero di bracci') + (st.qty === 'size' ? ' + ' + x('size', 'grandezza') : ''), x('Point', 'Punto'), st.qty === 'size' ? yes(x('Quantitative', 'Quantitativa')) + ' ' + x('the most connected works are seen at once; the arms let you count exactly.', 'le opere più collegate si vedono subito; i bracci permettono di contare.') : x('Read by counting, not at a glance.', 'Si legge contando, non a colpo d’occhio.'), x('Curator · 03', 'Curatore · 03')],
+    [x('Type of relation', 'Tipo di rapporto'), x('Shape of the ends: plain or bars', 'Forma delle estremità: semplice o con le barre'), x('Line', 'Linea'), yes(x('Selective', 'Selettiva')) + ' ' + x('contrasts and sequences are found at a glance; the arrow also gives the direction.', 'contrasti e sequenze si trovano a colpo d’occhio; la freccia dà anche la direzione.'), x('Fixed · filter: curator · 01', 'Fisso · filtro: curatore · 01')],
+    [x('How much it matters', 'Quanto conta'), st.wt === 'rel' ? x('Size of the line', 'Grandezza della linea') : '—', x('Line', 'Linea'), st.wt === 'rel' ? yes(x('Ordered', 'Ordinata')) + ' ' + x('key connections weigh more.', 'le connessioni chiave pesano di più.') : x('Not shown.', 'Non mostrato.'), x('Curator · 03', 'Curatore · 03')],
+    [x('What they share', 'Che cosa le unisce'), st.color === 'cat' ? x('Hue + word', 'Tinta + parola') : x('Word', 'Parola'), x('Line', 'Linea'), st.color === 'cat' ? yes(x('Selective and associative', 'Selettiva e associativa')) + ' ' + x('not ordered, as the four kinds are not.', 'non ordinata, come non lo sono i quattro tipi.') : x('Only written: it is read, not seen. A hue would make it selective.', 'Solo scritto: si legge, non si vede. Una tinta lo renderebbe selettivo.'), x('Filter · 01, colour · 02', 'Filtro · 01, colore · 02')],
+    [x('Curatorial core', 'Nucleo curatoriale'), st.color === 'core' ? x('Hue of the star', 'Tinta della stella') : '—', x('Point', 'Punto'), st.color === 'core' ? yes(x('Selective', 'Selettiva')) + ' ' + x('the works of one core are seen together.', 'le opere di un nucleo si vedono insieme.') : x('Not shown on the map.', 'Non mostrato sulla mappa.'), x('Curator · 02', 'Curatore · 02')],
+    [x('The work you are looking at', 'L’opera che stai guardando'), st.color === 'accent' ? x('Hue', 'Tinta') : x('Value', 'Valore'), x('Point and line', 'Punto e linea'), yes(x('Selective', 'Selettiva')) + ' ' + (st.color === 'accent' ? x('its colour separates it from the rest.', 'il colore la separa dal resto.') : x('the rest grows lighter.', 'il resto si schiarisce.')), x('Curator · 02', 'Curatore · 02')],
+    [x('Title of the work', 'Titolo dell’opera'), x('Text, in italics', 'Testo, in corsivo'), x('Point', 'Punto'), x('Not a variable: it is read. Shown only where it is needed, so it does not cover the threads.', 'Non è una variabile: si legge. Compare solo dove serve, per non coprire i fili.'), x('Curator · 06', 'Curatore · 06')],
+    [x('The room', 'La sala'), x('Value', 'Valore'), x('Area', 'Superficie'), x('Lighter than the signs, so it stays behind them.', 'Più chiara dei segni, così resta dietro.'), x('Curator · 05', 'Curatore · 05')]];
+  return `<section class="bt"><div class="bt-h"><h2>${x('The visual variables', 'Le variabili visive')}</h2><p class="t-body m">${x('After Jacques Bertin, <i>Sémiologie graphique</i> (1967). Every datum is carried by one visual variable; a variable that carries no datum stays the same on every sign. The table follows your choices.', 'Da Jacques Bertin, <i>Sémiologie graphique</i> (1967). Ogni dato è portato da una variabile visiva; una variabile che non porta dati resta uguale su ogni segno. La tabella segue le tue scelte.')}</p></div>
+    <table class="bt-t"><thead><tr><th>${x('Datum', 'Dato')}</th><th>${x('Visual variable', 'Variabile visiva')}</th><th>${x('Implantation', 'Implantazione')}</th><th>${x('What it allows', 'Cosa permette')}</th><th>${x('Who decides', 'Chi decide')}</th></tr></thead>
+    <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
+}
+function dvPreview() {
+  const st = STY(), sel = st.work == null ? dvMost() : st.work;
+  // the phone version is shown in 08 Publish, just before going online
+  const sp = st.space || 'room', vw = st.view || 'constellation';
+  return `<div class="dv-screen" style="${dvVars()}">${sp === 'room' && vw === 'plan' ? (sel === '__all' ? dvMap({ all: true }) : dvMap({ sel })) : dvMapSpace(sp, vw, { sel: st.work == null ? (sp === 'room' ? dvMost() : '') : st.work === '__all' ? '' : st.work })}${dvLegend()}</div>`;
+}
+/* the style on the other spaces: the same choices (sign of the work, shape of the asterisk, colour, weight, writing, background, plan)
+   on the plans of the guide. Each work sits on the marker of its room; the connections are those of the project (Room 2, towards and
+   among the other rooms). */
+/* spaces, generated from the data: the whole exhibition, each venue, Room 2. With many spaces the list grows, it does not get wider */
+const DV_SPACES = [['all', 'Whole exhibition', 'Tutta la mostra'], ['giardini', 'Giardini · Central Pavilion', 'Giardini · Padiglione Centrale'], ['corderie', 'Arsenale · Corderie', 'Arsenale · Corderie'], ['artiglierie', 'Arsenale · Artiglierie', 'Arsenale · Artiglierie'], ['room', 'Room 2', 'Sala 2']];
+const dvRoomOf = n => S.wo.works.find(x => x.artist === n && !x.removed) ? 'Arsenale · Corderie · Sala 2' : (window.AST_SIM_ROOM ? window.AST_SIM_ROOM(n) : '');
+const dvInSpace = (n, sp) => { const r = dvRoomOf(n); return sp === 'all' ? true : sp === 'room' ? !!S.wo.works.find(x => x.artist === n && !x.removed && x.pos) : sp === 'giardini' ? /Giardini/.test(r) : sp === 'corderie' ? /Corderie/.test(r) : sp === 'artiglierie' ? /Artiglierie/.test(r) : false; };
+const dvSpaceNames = sp => { const T = window.AST_TREE || { works: [] }, ns = T.works.map(w => w.a).filter(n => dvInSpace(n, sp));
+  S.wo.works.filter(w => !w.removed && w.pos && (sp === 'room' || sp === 'all' || sp === 'corderie')).forEach(w => { if (!ns.includes(w.artist)) ns.push(w.artist); }); return ns; };
+// Room 2 in constellation: the same small force layout as the map in 05, so the stars sit where the curator placed them
+function dvForce(names, L, vw = 1100, vh = 820) {
+  const N = names.map((n, i) => { const a = -Math.PI / 2 + i / names.length * Math.PI * 2; return { n, x: vw / 2 + Math.cos(a) * 260, y: vh / 2 + Math.sin(a) * 260, vx: 0, vy: 0 }; }), ix = Object.fromEntries(N.map((d, i) => [d.n, i]));
+  const E = L.filter(l => l.a in ix && l.b in ix);
+  for (let it = 0; it < 500; it++) { const k = 1 - it / 500;
+    for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) { const p = N[i], q = N[j], dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy || 1, d = Math.sqrt(d2), r = 30000 / d2; p.vx -= dx / d * r; p.vy -= dy / d * r; q.vx += dx / d * r; q.vy += dy / d * r; }
+    E.forEach(l => { const p = N[ix[l.a]], q = N[ix[l.b]], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, s = (d - 240) * .02; p.vx += dx / d * s; p.vy += dy / d * s; q.vx -= dx / d * s; q.vy -= dy / d * s; });
+    N.forEach(d => { d.vx += (vw / 2 - d.x) * .006; d.vy += (vh / 2 - d.y) * .006; d.x += Math.max(-30, Math.min(30, d.vx)) * k; d.y += Math.max(-30, Math.min(30, d.vy)) * k; d.vx *= .6; d.vy *= .6; }); }
+  const xs = N.map(d => d.x), ys = N.map(d => d.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mx = 90, my = 70, sc = Math.min((vw - 2 * mx) / (x1 - x0 || 1), (vh - 2 * my) / (y1 - y0 || 1));
+  const P = {}; N.forEach(d => { P[d.n] = [mx + (d.x - x0) * sc + ((vw - 2 * mx) - (x1 - x0) * sc) / 2, my + (d.y - y0) * sc + ((vh - 2 * my) - (y1 - y0) * sc) / 2]; }); return P;
+}
+/* theme is the most important category: its lines carry the theme itself, written small along them, placed where it touches no star and no other theme */
+function dvThemes(L, P, fs, starR, sel = '') {
+  // obstacles: each star and the name written above it
+  const placed = [], stars = Object.values(P).flatMap(([x, y]) => [[x, y], [x, y - starR * 1.15], [x - starR * 1.5, y - starR * 1.15], [x + starR * 1.5, y - starR * 1.15]]); let out = '';
+  [...L].sort((x, y) => (sel && (y.a === sel || y.b === sel) ? 1 : 0) - (sel && (x.a === sel || x.b === sel) ? 1 : 0)).forEach(l => { if (l.type === 'proximity' || (l.c4 || CAT4[l.cat]) !== 'tema') return;
+    const th = X(l.content || l.content_it || '', l.content_it || l.content || ''); if (!th) return;
+    const p = P[l.a], q = P[l.b]; if (!p || !q) return;
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (len < starR * 2 + fs * 5) return;
+    const ang = Math.atan2(q[1] - p[1], q[0] - p[0]), dx = Math.cos(ang), dy = Math.sin(ang), a = ang * 180 / Math.PI, flip = Math.abs(a) > 90, deg = a + (flip ? 180 : 0);
+    const max = Math.max(8, Math.floor((len - starR * 2.6) / (fs * .5))), tx = th.length > max ? th.slice(0, max - 1).replace(/\s+\S*$/, '') + '…' : th;
+    const hw = tx.length * fs * .26, off = (fs * .9) * (flip ? 1 : -1), nx = -dy * off, ny = dx * off;
+    const sample = t => { const cx = p[0] + (q[0] - p[0]) * t + nx, cy = p[1] + (q[1] - p[1]) * t + ny, n = Math.max(3, Math.ceil(hw * 2 / (fs * .7))); return Array.from({ length: n + 1 }, (_, i) => -1 + 2 * i / n).map(u => [cx + dx * hw * u, cy + dy * hw * u]); };
+    const free = pts => pts.every(([x, y]) => stars.every(s2 => Math.hypot(s2[0] - x, s2[1] - y) > starR * 1.3) && placed.every(([u, v]) => Math.hypot(u - x, v - y) > fs * 1.05));
+    const t = [.5, .4, .6, .32, .68, .26, .74].filter(t => Math.min(t, 1 - t) * len > hw + starR).find(t => free(sample(t)));
+    if (t === undefined) return; placed.push(...sample(t));
+    const dimT = sel && l.a !== sel && l.b !== sel ? ' opacity=".2"' : '';
+    out += `<text class="th-w"${dimT} style="font-size:${fs.toFixed(1)}px;stroke-width:${(fs * .3).toFixed(1)}px" transform="translate(${(p[0] + (q[0] - p[0]) * t).toFixed(1)},${(p[1] + (q[1] - p[1]) * t).toFixed(1)}) rotate(${deg.toFixed(1)})" text-anchor="middle" dy="${(-fs * .55).toFixed(1)}">${esc(tx)}</text>`; });
+  return out;
+}
+let DV_FORCE = null;
+/* one space, in constellation or on the plan, with the style of 06. o.out: Room 2 with the works of the other rooms it speaks with */
+function dvMapSpace(space, view = 'plan', o = {}) {
+  const st = STY(), V = window.ASTVOCAB, T = window.AST_TREE || { works: [], cores: [] }; if (!V) return '';
+  const F = dvFam(), k = DV_W[st.stroke] || 1, dark = st.bg === 'dark';
+  const xl = (S.xlinks || []).filter(l => l.status !== 'rejected').map(l => Object.assign({}, l, { type: l.type === 'contrast' ? 'contrast' : 'affinity', c4: CAT4[l.cat] || 'tema' }));
+  const inR = n => !!S.wo.works.find(x => x.artist === n && !x.removed && x.pos);
+  let names = dvSpaceNames(space);
+  if (o.out) xl.forEach(l => { if (inR(l.a) && !names.includes(l.b)) names.push(l.b); if (inR(l.b) && !names.includes(l.a)) names.push(l.a); });
+  let W2 = 1400, H2 = 900, P = {}, bg = '', coreLabs = '';
+  if (view === 'plan') {
+    const keys = space === 'giardini' ? ['central-pavilion'] : space === 'all' ? ['arsenale', 'central-pavilion'] : ['arsenale']; let y = 20;
+    keys.forEach(key => { const p = D.plans[key]; if (!p) return; const sc = Math.min(W2 / p.w, 620 / p.h), x0 = (W2 - p.w * sc) / 2;
+      bg += `<image href="${p.src}" x="${x0.toFixed(1)}" y="${y.toFixed(1)}" width="${(p.w * sc).toFixed(1)}" height="${(p.h * sc).toFixed(1)}" opacity="${DV_PLAN[st.plan] * (dark ? .7 : 1) * 1.6}" ${dark ? 'style="filter:invert(1)"' : ''}/>`;
+      const byRoom = {}; names.forEach(n => { const r = dvRoomOf(n); if ((key === 'central-pavilion') !== /Giardini/.test(r) || !/Sala (\d+)/.test(r)) return; const m = +r.match(/Sala (\d+)/)[1]; (byRoom[m] = byRoom[m] || []).push(n); });
+      Object.entries(byRoom).forEach(([r, ns]) => { const m = p.rooms && p.rooms[r]; if (!m) return; const mx = x0 + (m[0] - p.ox) * sc, my = y + (m[1] - p.oy) * sc, rr = ns.length < 2 ? 0 : 16 + ns.length * 3.5;
+        ns.forEach((n, i) => { const a = -Math.PI / 2 + i / ns.length * Math.PI * 2; P[n] = [mx + Math.cos(a) * rr, my + Math.sin(a) * rr]; }); });
+      y += p.h * sc + 40; });
+    H2 = y;
+  } else if (space === 'room' && !o.out) {
+    // on the phone the same layout, computed upright
+    const live = S.wo.works.filter(w => !w.removed && w.pos).map(w => w.artist), Lr = (S.links || []).filter(l => l.status !== 'rejected');
+    const sig = (o.phone ? 'v' : 'h') + live.join() + '/' + Lr.map(l => l.a + l.b).join(); DV_FORCE = DV_FORCE || {};
+    if (!DV_FORCE[sig]) { const P0 = dvForce(live, Lr); DV_FORCE[sig] = o.phone ? Object.fromEntries(Object.entries(P0).map(([n, p]) => [n, [820 - p[1], p[0]]])) : P0; }
+    P = DV_FORCE[sig]; W2 = o.phone ? 820 : 1100; H2 = o.phone ? 1100 : 820;
+  } else {
+    // each curatorial core is a small ring of works; the rings sit on a large ellipse, the name of the core outside
+    if (o.phone) { W2 = 900; H2 = 1300; }
+    const ex = o.phone ? 300 : 470, ey = o.phone ? 470 : 300, lx = o.phone ? 360 : 600, ly = o.phone ? 600 : 405;
+    const cx = W2 / 2, cy = H2 / 2, coreOf = n => { const w = T.works.find(x => x.a === n); if (w) return w.core; const r = S.wo.works.find(x => x.artist === n); return r && (r.cores || [])[0]; };
+    const cores = (T.cores || []).filter(c => names.some(n => coreOf(n) === c.id));
+    cores.forEach((c, i) => { const a = -Math.PI / 2 + i / cores.length * Math.PI * 2, gx = cx + Math.cos(a) * ex, gy = cy + Math.sin(a) * ey;
+      const ws = names.filter(n => coreOf(n) === c.id), r = ws.length < 2 ? 0 : 22 + ws.length * 7;
+      ws.forEach((n, j) => { const b = a + Math.PI + (j / ws.length) * Math.PI * 2; P[n] = [gx + Math.cos(b) * r, gy + Math.sin(b) * r]; });
+      const q = [cx + Math.cos(a) * lx, cy + Math.sin(a) * ly], left = Math.cos(a) < -.2, right = Math.cos(a) > .2;
+      coreLabs += `<text class="dv-core" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" text-anchor="${left ? 'end' : right ? 'start' : 'middle'}">${esc(c.name || c.id)}</text>`; });
+  }
+  const L = [...dvLinks(), ...xl].filter(l => P[l.a] && P[l.b] && dvPass(l) && (!o.out || inR(l.a) || inR(l.b)));
+  const col = l => st.color === 'cat' ? DV_CAT[dark ? 'dark' : 'light'][l.c4] : st.color === 'accent' && o.sel && (l.a === o.sel || l.b === o.sel) ? dvAcc() : '';
+  const CC = dvCores(), coreCol = n => { if (st.color === 'accent' && o.sel === n) return dvAcc(); const w = T.works.find(x => x.a === n), i = CC.indexOf(w && w.core); return st.color === 'core' && i >= 0 ? DV_CORE[dark ? 'dark' : 'light'][i % 8] : ''; };
+  const wt = l => st.wt === 'rel' ? (dvKey(l) ? 1.9 : .9) : 1, z = view === 'plan' ? .45 : .6, big = space === 'room' && !o.out && view !== 'plan', ZP = o.phone ? (big ? 1.5 : 1.25) : 1;
+  const sel = o.sel && P[o.sel] ? o.sel : '', near = new Set(sel ? [sel, ...L.filter(l => l.a === sel || l.b === sel).flatMap(l => [l.a, l.b])] : []);
+  const dim = on => sel && !on ? ' opacity=".12"' : '';
+  let g = bg;
+  L.forEach(l => { const c = col(l); g += `<g${dim(l.a === sel || l.b === sel)}>` + V.thread(P[l.a], P[l.b], l, { k: 2 * z * ZP, w: 1.4 * k * wt(l) * ZP, bend: 0, contrast: F.con, ra: (big ? 22 : 14) * ZP, rb: (big ? 22 : 14) * ZP, attr: c ? ` style="--ink:${c}"` : '' }) + '</g>'; });
+  g += dvThemes(L, P, (big ? 15 : 11) * ZP * (view === 'plan' ? .9 : 1), (big ? 26 : 16) * ZP, sel);
+  Object.entries(P).forEach(([n, p]) => { const r2 = inR(n), R = (big ? 20 : r2 ? 13 : 10) * ZP;
+    const w = S.wo.works.find(x => x.artist === n && !x.removed), img = st.mark === 'image' && w && w.img, S2 = R * 1.8, c = coreCol(n) ? ` style="--ink:${coreCol(n)}"` : '';
+    const mark = img ? `<rect x="${(p[0] - S2 / 2).toFixed(1)}" y="${(p[1] - S2 / 2).toFixed(1)}" width="${S2.toFixed(1)}" height="${S2.toFixed(1)}" fill="var(--paper)" stroke="var(--ink)" stroke-width="1"/><image href="${esc(img)}" x="${(p[0] - S2 / 2).toFixed(1)}" y="${(p[1] - S2 / 2).toFixed(1)}" width="${S2.toFixed(1)}" height="${S2.toFixed(1)}" preserveAspectRatio="xMidYMid slice"/>`
+      : dvStar(p[0], p[1], R, { angles: [-1.57, -.52, .52, 1.57, 2.62, 3.67], sw: (r2 ? 1.6 : 1.2) * k * (big ? 1.4 : 1) * ZP }, F);
+    const num = r2 && w && w.pos && st.labels !== 'none' ? w.pos + ' ' : '';
+    const nm = st.labels === 'full' ? num + n.split(' ').slice(-1)[0] : st.labels === 'name' ? num + n : st.labels === 'num' ? num.trim() : '';
+    g += `<g${c}${dim(near.has(n))}>${mark}${nm ? `<text class="dv-nm" style="font-size:${(big ? 15 : r2 ? 11 : 9) * ZP}px;stroke-width:${3 * ZP}px" x="${p[0].toFixed(1)}" y="${(p[1] - R - 5).toFixed(1)}" text-anchor="middle">${esc(nm.toUpperCase())}</text>` : ''}</g>`; });
+  const pad = o.phone ? 60 : 0;
+  return `<svg class="dvH" viewBox="${-pad} ${-pad / 2} ${W2 + 2 * pad} ${H2 + pad}" role="img" aria-label="${X('Map of the exhibition', 'Mappa della mostra')}"><style>${V.CSS}.dv-nm{font-family:var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-linejoin:round;letter-spacing:.03em}.dv-core{font-family:var(--sans);font-size:${13 * ZP}px;fill:var(--muted)}</style>${g}${coreLabs}</svg>`;
+}
+
+/* ---------- 08 · download ---------- */
+/* Everything the system has generated, to take away: the maps of the room (for screens, print, the catalogue) and the QR codes
+   that bring a visitor from a work to its map. The filters narrow the list; each file downloads alone, or all of them together.
+   Every file is drawn with the style chosen in 07, and carries its title, legend and source, so it can be read away from Asterism. */
+const DLF = { fmt: 'png', orient: 'h', open: { map: true, qr: true } };  // orient stays 'h': the maps for the phone are the mobile part
+// provisional address: the real one is decided in 09 Publish
+const DL_URL = pos => `https://${pubHost()}${pos ? '?opera=' + pos : ''}`;
+// the same page, here: what a visitor sees after scanning
+const DL_LOCAL = pos => `visita.html${pos ? '?opera=' + pos : ''}`;
+const DL_REL = { affinity: ['Connections', 'Connessioni'], contrast: ['Contrasts', 'Contrasti'] };
+const dlName = (r, c) => { const C = c ? CATW[c] : null;
+  if (!r && !c) return X('All the threads', 'Tutti i fili');
+  if (r && !c) return X(...DL_REL[r]);
+  if (!r) return X(`${C[0][0].toUpperCase() + C[0].slice(1)} links`, `Legami di ${C[1]}`);
+  return X(`${DL_REL[r][0]} of ${C[0]}`, `${DL_REL[r][1]} di ${C[1]}`); };
+const dlFilter = (r, c) => l => (!r || l.type === r) && (!c || l.c4 === c);
+const slug = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/* two folders: the maps (one per space, the style of 06) and the QR codes (the entrance of the room and one per work) */
+function dlItems() {
+  const live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos), L = dvLinks(), out = [];
+  out.push({ id: 'm-sala2', kind: 'map', group: 'map', title: X('Room 2 · all the connections', 'Sala 2 · tutte le connessioni'), sub: X(`${L.length} connections between the works of the room`, `${L.length} connessioni tra le opere della sala`), opt: { sel: '', all: true }, file: 'sala-2' });
+  out.push({ id: 'm-sala2-out', kind: 'map', group: 'map', title: X('Room 2 · with the other rooms', 'Sala 2 · con le altre sale'), sub: X('The works of the room and those of the other rooms they speak with', 'Le opere della sala e quelle delle altre sale con cui dialogano'), opt: { sel: '', all: true, out: true }, file: 'sala-2-con-altre-sale' });
+  DV_SPACES.filter(([sp]) => sp !== 'room' && dvSpaceNames(sp).length).forEach(([sp, en, it]) => { const t = X(en, it);
+    out.push({ id: 'm-' + sp, kind: 'map', group: 'map', title: t, sub: X(`${dvSpaceNames(sp).length} works`, `${dvSpaceNames(sp).length} opere`), opt: { space: sp }, head: t, file: sp === 'all' ? 'tutta-la-mostra' : slug(it) }); });
+  out.push({ id: 'q-room', kind: 'poster', group: 'qr', title: X('Entrance of Room 2', 'Ingresso della Sala 2'), sub: X('The map of the room and its QR · A3', 'La mappa della sala e il suo QR · A3'), file: 'sala-2-ingresso' });
+  live.forEach(w => out.push({ id: `q-${w.pos}`, kind: 'qr', group: 'qr', w, title: `${w.pos} · ${w.artist}`, sub: X('Opens the map from this work · 10 × 14 cm', 'Apre la mappa da questa opera · 10 × 14 cm'), file: `opera-${String(w.pos).padStart(2, '0')}-${slug(sur(w.artist))}` }));
+  return out;
+}
+
+/* the files, as standalone SVG: concrete colours and fonts, so they look the same outside the browser */
+function dlRoot() { const st = STY(), [pa, ink, mut, soft] = DV_PAPER[st.bg];
+  const font = st.font === 'serif' ? "'Times New Roman',Times,Georgia,serif" : st.font === 'mono' ? "Menlo,Consolas,'Courier New',monospace" : "'Helvetica Neue',Helvetica,Arial,sans-serif";
+  return { pa, ink, mut, font, css: `.dlx{--paper:${pa};--ink:${ink};--muted:${mut};--soft:${soft};--sans:${font}}.dlx .t{font-family:${font};fill:${ink}}.dlx .m{fill:${mut}}.dlx .i{font-style:italic}` }; }
+const dlClip = (L, k) => L.length > k ? L.slice(0, k - 1).concat(L[k - 1].replace(/\W*$/, '') + '…') : L;
+const dlWrap = (t, n) => { const lines = ['']; String(t || '').split(/\s+/).forEach(x => { const l = lines[lines.length - 1]; if ((l + ' ' + x).trim().length > n && l) lines.push(x); else lines[lines.length - 1] = (l + ' ' + x).trim(); }); return lines; };
+const dlText = (x, y, t, size, cls = '', o = {}) => `<text class="t ${cls}" x="${x}" y="${y}" style="font-size:${size}px${o.ls ? ';letter-spacing:' + o.ls : ''}${o.w ? ';font-weight:' + o.w : ''}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''}>${esc(t)}</text>`;
+const dlLines = (x, y, lines, size, lh, cls = '', o = {}) => lines.map((l, i) => dlText(x, y + i * lh, l, size, cls, o)).join('');
+// the map, placed at x,y with width w (its height follows its own proportions)
+function dlMapAt(opt, x, y, w) { const vw = STY().view || 'constellation', svg = opt.space ? dvMapSpace(opt.space, vw) : vw === 'constellation' ? dvMapSpace('room', 'constellation', { out: opt.out }) : dvMap(opt), vb = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number), h = w * vb[3] / vb[2];
+  return { h, svg: svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `) }; }
+// the legend, with the same signs as the map
+function dlLegend(x, y, s) { const st = STY(), F = dvFam(), V = ASTVOCAB, k = DV_W[st.stroke] || 1, dark = st.bg === 'dark', acc = dvAcc(), lc = st.color === 'accent' ? acc : '';
+  let g = '', cx = x; const item = (sign, wSign, t) => { g += `<g transform="translate(${cx},${y})">${sign}</g>` + dlText(cx + wSign + 16 * s, y + 13 * s, t, 34 * s); cx += wSign + 16 * s + t.length * 18 * s + 60 * s; };
+  item(dvStar(24 * s, 0, 22 * s, { n: 4, sw: 2.4 * k * s }, F), 48 * s, X('A work: one arm for each connection', 'Un’opera: un braccio per ogni connessione'));
+  const ln = type => `<g${lc ? ` style="--ink:${lc}"` : ''}>${V.thread([0, 0], [90 * s, 0], { type }, { bend: 0, ra: .01, rb: .01, w: 2.2 * k * s, k: 1.6 * s, contrast: F.con })}</g>`;
+  item(ln('affinity'), 90 * s, X('Affinity', 'Affinità')); item(ln('contrast'), 90 * s, X('Contrast', 'Contrasto'));
+  if (st.color === 'cat') Object.entries(DV_CAT[dark ? 'dark' : 'light']).filter(([c]) => !st.fcat.length || st.fcat.includes(c)).forEach(([c, h]) => item(`<circle cx="${12 * s}" cy="0" r="${12 * s}" fill="${h}"/>`, 24 * s, X(...CATW[c]).replace(/^./, m => m.toUpperCase())));
+  return g; }
+const dlHead = h => { const d = det() || {}; return `${(d.title || 'In Minor Keys')} · ${h || X('Room 2', 'Sala 2') + ' · Arsenale, Corderie'}`.toUpperCase(); };
+const dlSource = () => X('Source: connections read in the curatorial texts and validated by the curators · Drawn with Asterism', 'Fonte: connessioni lette nei testi curatoriali e convalidate dalla curatela · Disegnato con Asterism');
+function dlQrPath(url, x, y, size) { const q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(), c = size / (n + 8); let d = '';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) d += `M${k},${r}h1v1h-1z`;
+  // QR codes are always dark on light, whatever the style: phones read them badly the other way round
+  return `<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#FFFFFF"/><path d="${d}" fill="#0B0B0B" transform="translate(${x + 4 * c},${y + 4 * c}) scale(${c})"/>`; }
+function dlSvg(it) {
+  const R = dlRoot(), V = ASTVOCAB, open = (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="dlx" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><style>${R.css}${V.CSS}</style><rect width="${w}" height="${h}" fill="${R.pa}"/>`;
+  if (it.kind === 'map') { const vert = DLF.orient === 'v', W = vert ? 1600 : 3000, M = vert ? 90 : 120;
+    const m = dlMapAt(Object.assign({ phone: vert }, it.opt), M, vert ? 420 : 330, W - 2 * M), H = (vert ? 420 : 330) + m.h + (vert ? 330 : 300);
+    const ly = (vert ? 420 : 330) + m.h + 70, sc = vert ? .8 : 1;
+    const title = it.group === 'work' ? `${it.w.pos} · ${it.w.artist}` : it.title, sub = it.group === 'work' ? [Lw(it.w, 'work'), it.sub].filter(Boolean).join(' · ') : it.sub;
+    return { w: W, h: H, svg: open(W, H) + dlText(M, 130, dlHead(it.head), vert ? 30 : 40, 'm', { ls: '.06em' }) + dlText(M, vert ? 250 : 240, title, vert ? 84 : 96) + dlLines(M, vert ? 320 : 300, dlClip(dlWrap(sub, vert ? 48 : 110), 2), vert ? 38 : 44, 50, 'm i')
+      + m.svg + (vert ? `<g transform="translate(${M},${ly}) scale(${sc})">${dlLegend(0, 0, 1)}</g>` : dlLegend(M, ly, 1)) + dlText(M, H - 70, dlSource(), vert ? 22 : 28, 'm') + '</svg>' }; }
+  if (it.kind === 'qr') { const W = 1181, H = 1654, w = it.w, M = 96, url = DL_URL(w.pos);
+    return { w: W, h: H, svg: open(W, H) + dlText(M, 130, dlHead(), 26, 'm', { ls: '.06em' }) + dlText(M, 380, w.pos, 250, '', { w: 500 })
+      + dlText(M, 480, w.artist.toUpperCase(), 58, '', { ls: '.02em' }) + dlLines(M, 545, dlClip(dlWrap(Lw(w, 'work'), 36), 2), 40, 50, 'i')
+      + dlQrPath(url, (W - 640) / 2, 680, 640)
+      + dlLines(M, 1420, dlWrap(X('Scan to see which works of the room this one speaks with.', 'Inquadra per vedere con quali opere della sala dialoga questa.'), 40), 40, 52)
+      + dlText(M, 1570, url.replace('https://', ''), 28, 'm') + '</svg>' }; }
+  if (it.kind === 'poster') { const W = 4961, H = 3508, M = 220, m = dlMapAt({ sel: '' }, M, 760, 3300), url = DL_URL('');
+    return { w: W, h: H, svg: open(W, H) + dlText(M, 300, dlHead(), 64, 'm', { ls: '.06em' }) + dlText(M, 560, X('The map of the room', 'La mappa della sala'), 210)
+      + m.svg + dlLegend(M, 760 + m.h + 140, 1.9)
+      + dlQrPath(url, 3900, 820, 840) + dlLines(3900, 1840, dlWrap(X('Scan the code: the room on your phone, with the threads between the works.', 'Inquadra il codice: la sala sul tuo telefono, con i fili tra le opere.'), 26), 64, 84)
+      + dlText(3900, 2260, url.replace('https://', ''), 46, 'm') + dlText(M, H - 160, dlSource(), 46, 'm') + '</svg>' }; }
+}
+
+/* from SVG to the other formats, in the browser */
+const DL_DATA = {};
+const dlData = src => DL_DATA[src] || (DL_DATA[src] = (async () => { const b = await (await fetch(src)).blob(); return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); })());
+// every local file the drawing uses (floor plans, images of the works) goes inside it, so it looks the same outside the browser
+async function dlStandalone(it) { const o = dlSvg(it), srcs = [...new Set([...o.svg.matchAll(/href="(assets\/[^"]+)"/g)].map(m => m[1]))];
+  for (const src of srcs) { try { const d = await dlData(src); o.svg = o.svg.split(`href="${src}"`).join(`href="${d}"`); } catch (e) {} }
+  return o; }
+const dlPng = (o, type = 'image/png') => new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = o.w; c.height = o.h; const x = c.getContext('2d'); x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, o.w, o.h); x.drawImage(img, 0, 0, o.w, o.h); c.toBlob(res, type, .92); };
+  img.onerror = rej; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(o.svg); });
+const blobUrl = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+// page sizes in millimetres: maps on A3, labels at their size, the entrance poster on A3
+const dlPage = (it, o) => it.kind === 'qr' ? [100, 140] : [420, 297].sort((a, b) => o.w >= o.h ? b - a : a - b);
+async function dlPdf(items) { const { jsPDF } = window.jspdf; let pdf = null;
+  for (const it of items) { const o = await dlStandalone(it), png = await blobUrl(await dlPng(o)), [pw, ph] = dlPage(it, o), ori = pw > ph ? 'landscape' : 'portrait';
+    if (!pdf) pdf = new jsPDF({ orientation: ori, unit: 'mm', format: [pw, ph], compress: true }); else pdf.addPage([pw, ph], ori);
+    const sc = Math.min(pw / o.w, ph / o.h), w = o.w * sc, h = o.h * sc; pdf.addImage(png, 'PNG', (pw - w) / 2, (ph - h) / 2, w, h, undefined, 'FAST'); }
+  return pdf.output('blob'); }
+const dlSave = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+async function dlFile(it) { if (DLF.fmt === 'jpg') return [await dlPng(await dlStandalone(it), 'image/jpeg'), it.file + '.jpg'];
+  if (DLF.fmt === 'png') return [await dlPng(await dlStandalone(it)), it.file + '.png'];
+  return [await dlPdf([it]), it.file + '.pdf']; }
+const DL_DIR = { map: ['maps', 'mappe'], qr: ['qr-codes', 'qr-code'] };
+// one folder or both: a ZIP with a folder for each group; a single file is downloaded as it is
+async function dlGo(items, name) { if (!items.length) return;
+  toast(X(`Preparing ${items.length} ${items.length === 1 ? 'file' : 'files'}…`, `Preparo ${items.length} file…`));
+  try {
+    if (items.length === 1) { const [b, n] = await dlFile(items[0]); dlSave(b, n); }
+    else { const z = new JSZip(); for (const it of items) { const [b, n] = await dlFile(it); z.folder(X(...DL_DIR[it.group])).file(n, b); } dlSave(await z.generateAsync({ type: 'blob' }), `${name || 'asterism'}-${DLF.fmt}.zip`); }
+    S.dl = { at: Date.now(), n: (S.dl && S.dl.n || 0) + items.length, slug: PUB().slug }; save(); render(); toast(X('Downloaded', 'Scaricato'));
+  } catch (e) { console.error(e); toast(X('The download did not work: try another format.', 'Il download non è riuscito: prova un altro formato.')); } }
+
+/* ---------- account ---------- */
+/* Log in and account are simulated: no password is ever stored or sent, the account lives in this browser only. */
+const AKEY = 'asterism-account';
+let ACC = null; try { ACC = JSON.parse(localStorage.getItem(AKEY)); } catch (e) {}
+const saveAcc = () => { try { if (ACC) localStorage.setItem(AKEY, JSON.stringify(ACC)); else localStorage.removeItem(AKEY); } catch (e) {} };
+const NEXT_NEW = new URLSearchParams(location.search).get('next') === 'new';
+const AF = { tab: 'in', invite: '', newConfirm: false, delConfirm: false, edit: false };
+const ROLES = { curator: ['Curator', 'Curatore/curatrice'], assistant: ['Curatorial assistant', 'Assistente curatoriale'], production: ['Registrar or production', 'Registrar o produzione'], other: ['Other', 'Altro'] };
+const TEAM_ROLES = { edit: ['Can edit', 'Può modificare', 'Fills in works and connections, but cannot publish.', 'Compila opere e connessioni, ma non può pubblicare.'],
+  validate: ['Can validate', 'Può convalidare', 'Everything, including validating and publishing.', 'Tutto, compreso convalidare e pubblicare.'],
+  read: ['Can view', 'Solo lettura', 'Reads the exhibition and its insights, changes nothing.', 'Legge la mostra e le analisi, non cambia nulla.'] };
+// where the project stands: the first step not completed
+// the chooser of the asterism: every one drawn whole on its grid
+const AF_SHAPE = { k: null };
+const shapePick = cur => `<div class="ac-shapes" role="radiogroup">${Object.keys(AST_SHAPES).map((k, i) => `<button type="button" role="radio" class="ac-shape ${cur === k ? 'on' : ''}" aria-checked="${cur === k}" aria-label="${X('Asterism', 'Asterisco')} ${i + 1}" data-acshape="${k}">${astIcon(k, 8, { grid: true })}</button>`).join('')}</div>`;
+const nextStep = () => { const keys = ['exhibition', 'spaces', 'works', 'check', 'map', 'style', 'download', 'publish'];
+  const i = keys.findIndex(k => !done[k]().every(Boolean)); return i < 0 ? 8 : i; };
+const miniGrid = () => { const n = doneCount(), shown = n >= doneTotal() ? ORD().length : Math.round(n / doneTotal() * ORD().length);
+  return `<div class="pmap ac-grid" role="img" aria-label="${n}/${doneTotal()}">${ORD().slice(0, shown).map(([x, y]) => `<i style="left:${x * 16}px;top:${y * 16}px"></i>`).join('')}</div>`; };
+
+/* ---------- 09 · publish ---------- */
+/* The moment the exhibition goes out. Its address is fixed first, because the printed QR codes carry it:
+   once published it cannot change. Then who sees it, in which languages, and for how long. */
+const PUB = () => { const d = (S.ex.details.dates || '').match(/(\d{2})\.(\d{2})\.(\d{4}).*?(\d{2})\.(\d{2})\.(\d{4})/);
+  return (S.pubCfg = Object.assign({ slug: slug(det().title || 'mostra'), vis: 'all', langs: ['it', 'en'], from: d ? `${d[3]}-${d[2]}-${d[1]}` : '', to: d ? `${d[6]}-${d[5]}-${d[4]}` : '', after: 'archive' }, S.pubCfg || {})); };
+const pubHost = () => `asterism.app/${PUB().slug || '…'}/sala-2`;
+const pubChanged = () => S.pub && S.pub.at && JSON.stringify(S.pub.cfg) !== JSON.stringify(PUB());
+/* ---------- 10 · insights ---------- */
+/* What visitors did with the map, returned to the curators. The exhibition has not opened with Asterism yet,
+   so the numbers are SIMULATED from the real works and connections: the page shows what the curators would read, not what happened. */
+const INS = { period: 'all' };
+function insData() {
+  const live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos), L = dvLinks();
+  let seed = 20260509; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const days = { week: 7, month: 30, all: 197 }[INS.period];
+  const deg = n => L.filter(l => l.a === n || l.b === n).length;
+  // scans: visitors enter from the west end of the room (works 1–4) and thin out; connected works are scanned more
+  const scans = live.map(w => ({ w, n: Math.round(days * (6 + deg(w.artist) * 2.2 + Math.max(0, 9 - w.pos) * 1.1) * (.75 + rnd() * .5)) }));
+  const tot = scans.reduce((s, x) => s + x.n, 0), by = Object.fromEntries(scans.map(x => [x.w.artist, x.n]));
+  // follows of a thread: from both ends, more for affinities than for contrasts, a few nearly never opened
+  const follows = L.map((l, i) => ({ l, n: Math.round((by[l.a] + by[l.b]) * (l.type === 'contrast' ? .09 : .22) * (.4 + rnd() * 1.1) * (i % 7 === 3 ? .08 : 1)) })).sort((a, b) => b.n - a.n);
+  const hours = Array.from({ length: 9 }, (_, i) => { const h = 10 + i, peak = Math.exp(-Math.pow((h - 15) / 2.2, 2)) + (h === 11 ? .35 : 0); return { h, n: Math.round(tot * (.04 + peak * .2) / 1.4) }; });
+  const ht = hours.reduce((s, x) => s + x.n, 0); hours.forEach(x => { x.n = Math.round(x.n * tot / ht); });
+  const visitors = Math.round(tot / 2.6), fol = follows.reduce((s, x) => s + x.n, 0);
+  return { live, L, scans, tot, follows, hours, visitors, perVisit: fol / visitors, other: Math.round(31 + rnd() * 8), langs: { it: .46, en: .41, other: .13 }, days };
+}
+
+/* ---------- the visitor's page: what opens when a QR next to a work is scanned ---------- */
+/* It starts from the work in front of you: you are here, the works of this room it speaks with, and why.
+   From there you can follow a thread to the next work, open the other rooms, or see the whole room. */
+const VS = { n: +(new URLSearchParams(location.search).get('opera') || 0), out: false };
+// the visitor sees the same map chosen in 05 and 06: the same view and the same style, upright for the phone
+const viMap = sel => (STY().view || 'constellation') === 'plan' ? dvMap({ sel, phone: true, out: VS.out }) : dvMapSpace('room', 'constellation', { sel, phone: true, out: VS.out });
+function VISIT() {
+  const st = STY(), V = ASTVOCAB, F = dvFam(), live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos), L = dvLinks(), inRoom = new Set(live.map(w => w.artist));
+  const w = live.find(x => x.pos === VS.n), d = det() || {}, top = `<header class="vi-top"><span>${esc(d.title || 'In Minor Keys')} · ${X('Room 2', 'Sala 2')}</span><button class="vi-lang" data-vlang>${ITL ? 'EN' : 'IT'}</button></header>`;
+  const ln = type => `<svg viewBox="0 0 40 14" width="40" height="14" aria-hidden="true"><style>${V.CSS}</style>${V.thread([1, 7], [39, 7], { type }, { bend: 0, ra: .01, rb: .01, w: 1.5, contrast: F.con })}</svg>`;
+  const kind = (type, c4) => { const c = CATW[c4] || CATW.tema; if (type === 'proximity') return X('proximity', 'vicinanza'); return type === 'contrast' ? X('contrast of ' + c[0], 'contrasto di ' + c[1]) : X('connection of ' + c[0], 'connessione di ' + c[1]); };
+  if (!w) return `<div class="vi" style="${dvVars()}">${top}<section class="vi-here"><span class="vi-chip">${X('The room', 'La sala')}</span><h1>${X('Room 2', 'Sala 2')}</h1><p class="vi-wk">${X('Arsenale, Corderie', 'Arsenale, Corderie')}</p></section>
+    <div class="vi-map">${viMap('')}</div>
+    <p class="vi-lab">${X('Every star is a work, every arm a connection. Choose a work.', 'Ogni stella è un’opera, ogni braccio una connessione. Scegli un’opera.')}</p>
+    <ul class="vi-list">${live.map(x => `<li><button data-vgo="${x.pos}"><span class="vi-n">${x.pos}</span><span><b>${esc(x.artist)}</b><i>${esc(Lw(x, 'work'))}</i></span><span class="vi-go">→</span></button></li>`).join('')}</ul></div>`;
+  const M = L.filter(l => l.a === w.artist || l.b === w.artist), O = dvOut(w.artist, inRoom);
+  const KIND = { site: X('Artist’s website', 'Sito dell’artista'), gallery: X('Gallery page', 'Pagina della galleria'), biennale: X('Biennale page', 'Pagina della Biennale'), archive: X('Archive', 'Archivio') };
+  return `<div class="vi" style="${dvVars()}">${top}
+    <section class="vi-here"><span class="vi-chip">${X('You are here', 'Sei qui')} · ${X('Work', 'Opera')} ${w.pos}</span><h1>${esc(w.artist)}</h1><p class="vi-wk">${esc(Lw(w, 'work'))}</p></section>
+    <div class="vi-map">${viMap(w.artist)}</div>
+    <div class="vi-tog" role="group">${[[0, X('This room', 'Questa sala')], [1, X('Also other rooms', 'Anche altre sale')]].map(([v, t]) => `<button class="${+VS.out === v ? 'on' : ''}" data-vout="${v}" aria-pressed="${+VS.out === v}">${t}</button>`).join('')}</div>
+    <p class="vi-lab">${X('In this room it speaks with', 'In questa sala dialoga con')} · ${M.length}</p>
+    <ul class="vi-list">${M.map(l => { const o = live.find(x => x.artist === (l.a === w.artist ? l.b : l.a)); if (!o) return '';
+      return `<li><button data-vgo="${o.pos}">${ln(l.type)}<span><b>${o.pos} · ${esc(o.artist)}</b><em>${kind(l.type, l.c4)}</em><i>${esc(ITL ? (l.content_it || l.content || '') : (l.content || l.content_it || ''))}</i></span><span class="vi-go">→</span></button></li>`; }).join('')}</ul>
+    ${VS.out ? `<p class="vi-lab">${X('In the other rooms', 'Nelle altre sale')} · ${O.length}</p><ul class="vi-list">${O.map(o => `<li class="ro">${ln(o.type)}<span><b>${esc(o.other)}</b><em>${kind(o.type, o.c4)}</em><i>${esc(o.r)}</i></span></li>`).join('')}</ul>`
+      : O.length ? `<button class="vi-more" data-vout="1">${X(`See also the ${O.length} works of the other rooms`, `Vedi anche le ${O.length} opere delle altre sale`)}</button>` : ''}
+    ${w.link && w.link.url ? `<a class="vi-link" href="${esc(w.link.url)}" target="_blank" rel="noopener">${KIND[w.link.kind] || X('Website', 'Sito')} ↗</a>` : ''}
+    <button class="vi-room" data-vgo="0">${X('The whole room', 'Tutta la sala')}</button></div>`;
+}
+document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vgo],[data-vout],[data-vlang]'); if (!t) return;
+  if (t.dataset.vlang !== undefined) { try { localStorage.setItem('asterism-lang', ITL ? 'en' : 'it'); } catch (x) {} location.reload(); return; }
+  if (t.dataset.vout !== undefined) { VS.out = t.dataset.vout === '1'; render(); return; }
+  VS.n = +t.dataset.vgo; history.replaceState(null, '', VS.n ? '?opera=' + VS.n : location.pathname); render(); window.scrollTo(0, 0); });
+
+/* ---------- pages ---------- */
+const PAGES = {
+  login() {
+    if (ACC && ACC.on && !NEXT_NEW) { location.replace('account.html'); return ''; }
+    head(X('Log in', 'Accedi'), NEXT_NEW ? X('To start a new project, log in or create an account: the exhibition will be kept in your profile.', 'Per iniziare un nuovo progetto, accedi o crea un account: la mostra resterà nel tuo profilo.') : X('Log in to continue your exhibitions, or create an account.', 'Accedi per continuare le tue mostre, o crea un account.'));
+    const t = AF.tab, f = (k, lb, type = 'text', ac = '', ph = '') => `<label class="ac-f"><span class="lab">${lb}</span><input data-af="${k}" type="${type}" ${ac ? `autocomplete="${ac}"` : ''} placeholder="${esc(ph)}" ${type === 'password' ? '' : ''}></label>`;
+    const form = t === 'in' ? `${f('email', 'Email', 'email', 'username')}${f('pw', 'Password', 'password', 'current-password')}
+        <button class="btn primary ac-go" data-acin>${X('Log in', 'Accedi')}</button><button class="txt-btn ac-forgot" data-acforgot>${X('Forgot your password?', 'Password dimenticata?')}</button>`
+      : `${f('name', X('Name and surname', 'Nome e cognome'), 'text', 'name')}${f('email', 'Email', 'email', 'email')}${f('inst', X('Institution', 'Istituzione'), 'text', 'organization', X('e.g. La Biennale di Venezia', 'es. La Biennale di Venezia'))}
+        <label class="ac-f"><span class="lab">${X('Role', 'Ruolo')}</span><select data-af="role">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}">${X(...r)}</option>`).join('')}</select></label>
+        <div class="ac-f"><span class="lab">${X('Your asterism', 'Il tuo asterisco')}</span><p class="t-body m ac-sh-note">${X('Your profile picture, and the drawing that completes itself as you go through the steps.', 'La tua immagine del profilo, e il disegno che si completa man mano che avanzi nelle fasi.')}</p>${shapePick(AF_SHAPE.k || 'eight')}</div>
+        ${f('pw', 'Password', 'password', 'new-password', X('At least 8 characters', 'Almeno 8 caratteri'))}
+        <label class="ac-ck"><input type="checkbox" data-af="ok"><span>${X('I accept the terms and the privacy notice', 'Accetto i termini e l’informativa sulla privacy')}</span></label>
+        <button class="btn primary ac-go" data-acup>${X('Create the account', 'Crea l’account')}</button>`;
+    return `<div class="ac-login"><div class="ac-card">
+      <div class="ac-tabs" role="tablist">${[['in', X('Log in', 'Accedi')], ['up', X('Create an account', 'Crea un account')]].map(([k, l]) => `<button role="tab" class="${t === k ? 'on' : ''}" aria-selected="${t === k}" data-actab="${k}">${l}</button>`).join('')}</div>
+      <div class="ac-form">${form}</div>
+      <div class="ac-demo"><button class="txt-btn" data-acdemo>${X('Use the demo account', 'Usa l’account di prova')} →</button></div>
+</div>
+      <div class="ac-side"><p class="ac-big">${X('Drawn by curators,<br>told by artists,<br>followed by visitors.', 'Disegnata da chi cura,<br>raccontata da chi crea,<br>seguita da chi visita.')}</p>
+        <ol class="ac-what"><li><span class="no">01</span>${X('Upload what you already have: texts, floor plans, list of works.', 'Carica quello che hai già: testi, planimetrie, lista delle opere.')}</li><li><span class="no">02</span>${X('Draw and check the connections between the works.', 'Disegna e verifica le connessioni tra le opere.')}</li><li><span class="no">03</span>${X('Publish the map and see how visitors follow it.', 'Pubblica la mappa e guarda come la segue il pubblico.')}</li></ol></div></div>`;
+  },
+  account() {
+    if (!ACC || !ACC.on) { location.replace('login.html'); return ''; }
+    head(X('Account', 'Account'), X('Your exhibitions, the team you build them with, your preferences.', 'Le tue mostre, il team con cui le costruisci, le tue preferenze.'));
+    const d = det() || {}, started = S.ex.files.length || S.wo.works.length, ns = nextStep(), pub = S.pub && S.pub.at;
+    const STEP_IT = ['Mostra', 'Spazi', 'Opere', 'Verifica', 'Mappa', 'Convalida', 'Stile', 'Download', 'Pubblica', 'Analisi'];
+    const sec = (no, t, body, note = '') => `<section class="ac-sec"><div class="ac-sh"><span class="no">${no}/</span><h2>${t}</h2></div>${note ? `<p class="t-body m ac-intro">${note}</p>` : ''}<div class="ac-body">${body}</div></section>`;
+    const proj = started ? `<article class="ac-proj">${miniGrid()}<div class="ac-pt"><p class="lab">${pub ? X('Online', 'Online') : X('In progress', 'In lavorazione')}</p><h3>${esc(d.title || X('New exhibition', 'Nuova mostra'))}</h3>
+        <p class="t-body m">${esc((d.institution || '').split('·').map(x => x.trim()).filter(Boolean).slice(-1)[0] || '')}${d.dates ? ' · ' + esc(d.dates) : ''}</p>
+        <p class="t-body">${X(`${doneCount()} of ${doneTotal()} done`, `${doneCount()} su ${doneTotal()} completati`)} · ${doneCount() >= doneTotal() ? X('all steps completed', 'tutte le fasi completate') : X('next: ', 'prossima: ') + String(ns + 1).padStart(2, '0') + ' ' + (ITL ? STEP_IT[ns] : STEPS[ns])}</p>
+        <div class="ac-act">${doneCount() >= doneTotal() ? `<a class="btn" href="publish.html">${X('Open', 'Apri')} →</a>` : `<a class="btn" href="${LINKS[ns + 1]}">${X('Continue', 'Riprendi')} →</a>`}${pub ? `<a class="btn primary" href="insights.html">${X('See the insights of this exhibition', 'Vedi le analisi di questa mostra')}</a><a class="txt-btn" href="visita.html" target="_blank" rel="noopener">${X('Public map', 'Mappa pubblica')} ↗</a>` : ''}</div>
+        ${pub ? '' : `<p class="t-body m ac-later">${X('The insights arrive after publishing, from the first day the exhibition is open.', 'Le analisi arrivano dopo la pubblicazione, dal primo giorno di apertura della mostra.')}</p>`}</div></article>` : '';
+    const pro = ACC.plan === 'pro', full = started && !pro;
+    const newCard = `<article class="ac-proj ac-new ${full ? 'ac-lock' : ''}">${(AF.newConfirm === 'pro' || (AF.newConfirm && full)) ? `<p class="lab">Pro</p><p class="t-body">${X('The first exhibition is free. To work on more than one, switch to Pro: unlimited exhibitions, and the ones already closed stay in your archive with their insights.', 'La prima mostra è gratuita. Per lavorare a più mostre passa a Pro: mostre illimitate, e quelle già chiuse restano nel tuo archivio con le loro analisi.')}</p><div class="ac-act"><button class="btn primary" data-acpro="1">${X('Switch to Pro', 'Passa a Pro')}</button><button class="txt-btn" data-acnew="0">${X('Not now', 'Non ora')}</button></div>`
+      : AF.newConfirm ? `<p class="t-body">${X('In the prototype you work on one exhibition at a time: a new one replaces the current one.', 'Nel prototipo si lavora a una mostra alla volta: una nuova sostituisce quella attuale.')}</p><div class="ac-act"><a class="btn primary" href="exhibition.html?new">${X('Yes, start a new one', 'Sì, inizia una nuova')}</a><button class="txt-btn" data-acnew="0">${X('Cancel', 'Annulla')}</button></div>`
+      : `<button class="ac-plus" data-acnew="1">${PLUS}<span>${X('New exhibition', 'Nuova mostra')}</span></button><p class="t-body m ac-plan">${pro ? X('Pro: unlimited exhibitions.', 'Pro: mostre illimitate.') : full ? X('Your free exhibition is in use. For another one, switch to Pro.', 'La mostra gratuita è già in uso. Per un’altra, passa a Pro.') : X('The first exhibition is free.', 'La prima mostra è gratuita.')}</p>`}</article>`;
+    const planNote = pro ? `${X('Plan: Pro, unlimited exhibitions.', 'Piano: Pro, mostre illimitate.')} <button class="txt-btn" data-acpro="0">${X('Back to the free plan', 'Torna al piano gratuito')}</button>` : `${X('Plan: free, the first exhibition is included.', 'Piano: gratuito, la prima mostra è inclusa.')} <button class="txt-btn" data-acnew="pro">${X('Switch to Pro', 'Passa a Pro')}</button>`;
+    ACC.team = ACC.team || [];
+    const team = `<ul class="ac-team"><li><span class="ac-av ast">${astIcon(myShape(), 2.4)}</span><span><b>${esc(ACC.name)}</b><span class="m">${esc(ACC.email)}</span></span><span class="m">${X('Owner', 'Proprietario/a')}</span><span></span></li>
+      ${ACC.team.map((m, i) => `<li><span class="ac-av o">${esc(m.email[0].toUpperCase())}</span><span><b>${esc(m.email)}</b><span class="m">${X('Invitation sent', 'Invito inviato')}${m.at ? ' · ' + new Date(m.at).toLocaleDateString(ITL ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short' }) : ''}</span></span>
+        <select data-acrole="${i}" aria-label="${X('Role', 'Ruolo')}">${Object.entries(TEAM_ROLES).map(([k, r]) => `<option value="${k}" ${m.role === k ? 'selected' : ''}>${X(r[0], r[1])}</option>`).join('')}</select><button class="txt-btn" data-acrm="${i}">${X('Remove', 'Rimuovi')}</button></li>`).join('')}</ul>
+      <div class="ac-inv"><input data-acinv type="email" placeholder="${X('Email of a colleague', 'Email di un collega')}" value="${esc(AF.invite)}"><select data-acinvrole>${Object.entries(TEAM_ROLES).map(([k, r]) => `<option value="${k}">${X(r[0], r[1])}</option>`).join('')}</select><button class="btn" data-acinvgo>${X('Invite', 'Invita')}</button></div>
+      <dl class="ac-roles">${Object.values(TEAM_ROLES).map(r => `<dt>${X(r[0], r[1])}</dt><dd>${X(r[2], r[3])}</dd>`).join('')}</dl>`;
+    const pf = (k, lb, v, type = 'text') => `<label class="ac-f"><span class="lab">${lb}</span><input data-acp="${k}" type="${type}" value="${esc(v || '')}"></label>`;
+    const profile = `<div class="ac-prof">${pf('name', X('Name and surname', 'Nome e cognome'), ACC.name)}${pf('email', 'Email', ACC.email, 'email')}${pf('inst', X('Institution', 'Istituzione'), ACC.inst)}
+      <label class="ac-f"><span class="lab">${X('Role', 'Ruolo')}</span><select data-acp="role">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}" ${ACC.role === k ? 'selected' : ''}>${X(...r)}</option>`).join('')}</select></label></div>
+      <div class="ac-f ac-prof-sh"><span class="lab">${X('Your asterism', 'Il tuo asterisco')}</span>${shapePick(myShape())}</div>`;
+    const P = ACC.prefs = Object.assign({ report: 'weekly' }, ACC.prefs || {});
+    const chip = (k, v, lb) => `<button type="button" class="chip ${P[k] === v ? 'on' : ''}" data-acpref="${k}|${v}" aria-pressed="${P[k] === v}">${lb}</button>`;
+    const prefs = `<p class="lab">${X('Language of the interface', 'Lingua dell’interfaccia')}</p><div class="dl-chips"><button type="button" class="chip ${ITL ? '' : 'on'}" data-aclang="en">English</button><button type="button" class="chip ${ITL ? 'on' : ''}" data-aclang="it">Italiano</button></div>
+      <p class="lab ac-pl">${X('Insights by email', 'Analisi via email')}</p><div class="dl-chips">${chip('report', 'never', X('Never', 'Mai'))}${chip('report', 'weekly', X('Every week', 'Ogni settimana'))}${chip('report', 'end', X('At the closing', 'Alla chiusura'))}</div>`;
+    const out = `<div class="ac-out"><button class="btn" data-acout>${X('Log out', 'Esci')}</button>${AF.delConfirm ? `<span class="t-body">${X('Delete the account and its exhibitions from this browser?', 'Eliminare l’account e le sue mostre da questo browser?')}</span><button class="txt-btn ac-del" data-acdel="2">${X('Yes, delete', 'Sì, elimina')}</button><button class="txt-btn" data-acdel="0">${X('Cancel', 'Annulla')}</button>` : `<button class="txt-btn ac-del" data-acdel="1">${X('Delete the account', 'Elimina l’account')}</button>`}</div>`;
+    return `<div class="ac">${sec('01', X('Your exhibitions', 'Le tue mostre'), `<div class="ac-projs">${proj}${newCard}</div>`, planNote)}
+      ${sec('02', X('Team', 'Team'), team, X('The people who build the exhibition with you. Only who can validate can publish: the curatorial responsibility stays with them.', 'Le persone che costruiscono la mostra con te. Solo chi può convalidare può pubblicare: la responsabilità curatoriale resta a loro.'))}
+      ${sec('03', X('Profile', 'Profilo'), profile)}${sec('04', X('Preferences', 'Preferenze'), prefs)}${out}</div>`;
+  },
+  publish() {
+    head(X('Publish', 'Pubblica'), X('The exhibition goes online.', 'La mostra va online.'));
+    const c = PUB(), v = VAL(), live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos), pub = S.pub && S.pub.at, locked = !!pub;
+    if (!live.length) return `<p class="t-body-l" style="padding:24px 0">${X('Add the works in 3 Works first.', 'Prima aggiungi le opere in 3 Opere.')} <a class="link" href="works.html">${X('Go to works', 'Vai alle opere')}</a></p>`;
+    const qrOld = S.dl && S.dl.at && S.dl.slug && S.dl.slug !== c.slug;
+    const ready = mapOk();
+    const grp = (no, t, body, note = '') => `<div class="dl-g"><p class="sty-h"><span class="no">${no}/</span>${t}</p>${note ? `<p class="t-body m">${note}</p>` : ''}${body}</div>`;
+    const chip = (k, val, lb, on) => `<button type="button" class="chip ${on ? 'on' : ''}" data-pub="${k}|${val}" aria-pressed="${on}">${lb}</button>`;
+    const state = pub ? (pubChanged() ? `<p class="t-body-l"><b>${X('Published', 'Pubblicata')}</b> ${X('on', 'il')} ${new Date(S.pub.at).toLocaleDateString(ITL ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long' })}, ${X('then changed: publish the changes.', 'poi modificata: pubblica le modifiche.')}</p><button class="btn primary" data-pubgo>${X('Publish the changes', 'Pubblica le modifiche')}</button>`
+        : `<p class="t-body-l"><b>${X('Online', 'Online')}</b> ${X('since', 'dal')} ${new Date(S.pub.at).toLocaleDateString(ITL ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} · <a class="link" href="visita.html" target="_blank" rel="noopener">${pubHost()}</a></p>`)
+      + `<button class="txt-btn" data-pubstop>${X('Take it offline', 'Ritira la pubblicazione')}</button>`
+      : `${ready ? '' : `<p class="t-body m">${X('Validate the map in 05 first: nothing is published before.', 'Prima convalida la mappa in 05: prima non si pubblica nulla.')} <a class="link" href="map.html">${X('Go to the map', 'Vai alla mappa')}</a></p>`}`;
+    const left = `<div class="pb-ctl">
+      ${grp('01', X('Address', 'Indirizzo'), `<label class="pb-url ${locked ? 'locked' : ''}"><span>asterism.app/</span><input data-pubslug value="${esc(c.slug)}" ${locked ? 'disabled' : ''} aria-label="${X('Address of the exhibition', 'Indirizzo della mostra')}" spellcheck="false"><span>/sala-2</span></label>`,
+        locked ? X('Fixed: it is in the printed QR codes.', 'Fissato: è nei QR stampati.') : X('It is in every QR code: after publishing it cannot change.', 'È in ogni QR code: dopo la pubblicazione non cambia più.'))}
+      ${grp('02', X('Who sees it', 'Chi la vede'), `<div class="dl-chips">${chip('vis', 'all', X('Everyone', 'Tutti'), c.vis === 'all')}${chip('vis', 'link', X('Only with the QR or the link', 'Solo con il QR o il link'), c.vis === 'link')}${chip('vis', 'team', X('Only the curators', 'Solo la curatela'), c.vis === 'team')}</div>`,
+        { all: X('Search engines can find it too.', 'La trovano anche i motori di ricerca.'), link: X('Not listed by search engines.', 'Non compare nei motori di ricerca.'), team: X('A preview for the curators only.', 'Un’anteprima solo per la curatela.') }[c.vis])}
+      ${grp('03', X('Languages', 'Lingue'), `<div class="dl-chips">${[['it', 'Italiano'], ['en', 'English']].map(([k, t]) => chip('lang', k, t, c.langs.includes(k))).join('')}</div>`, X('The phone opens in the visitor’s language, if it is one of these.', 'Il telefono si apre nella lingua del visitatore, se è una di queste.'))}
+      ${grp('04', X('When', 'Quando'), `<div class="pb-dates"><label><span class="lab">${X('From', 'Dal')}</span><input type="date" data-pubdate="from" value="${esc(c.from)}"></label><label><span class="lab">${X('To', 'Al')}</span><input type="date" data-pubdate="to" value="${esc(c.to)}"></label></div>
+        <p class="lab sty-sub">${X('When the exhibition ends, the map', 'Quando la mostra finisce, la mappa')}</p><div class="dl-chips">${chip('after', 'archive', X('Stays online', 'Resta online'), c.after === 'archive')}${chip('after', 'close', X('Goes offline', 'Va offline'), c.after === 'close')}</div>
+        <p class="t-body m">${c.after === 'archive' ? X('Marked “closed exhibition”: it can still be read, as an archive.', 'Con la scritta “mostra chiusa”: si può ancora leggere, come archivio.') : X('The QR codes open a page that says the exhibition has ended.', 'I QR aprono una pagina che dice che la mostra è finita.')}</p>`, '')}
+      <div class="dl-g pb-go">${state}${qrOld ? `<p class="t-body m">${X('The QR codes you downloaded point to an older address: download them again.', 'I QR code scaricati puntano a un indirizzo precedente: riscaricali.')} <a class="link" href="download.html">${X('Download', 'Scarica')}</a></p>` : ''}</div></div>`;
+    const cur = INS.prev || (live.find(w => w.artist === 'Ranti Bam') || live[0]).pos;
+    const right = `<div class="pb-prev"><div class="sty-ph-top"><span class="lab">${X('What a visitor sees after scanning', 'Cosa vede il visitatore dopo la scansione')}</span>
+      <select class="sty-sel" data-pubprev>${live.map(w => `<option value="${w.pos}" ${+cur === w.pos ? 'selected' : ''}>${w.pos} · ${esc(w.artist)}</option>`).join('')}</select></div>
+      <div class="pb-phone"><div class="pb-bar">${pubHost()}?opera=${cur}</div><iframe src="visita.html?opera=${cur}" title="${X('Preview on the phone', 'Anteprima sul telefono')}" loading="lazy"></iframe></div></div>`;
+    return `<div class="pb">${left}${right}</div>`;
+  },
+  insights() {
+    head(X('Insights', 'Analisi'), X('What visitors did with the map.', 'Cosa ha fatto il pubblico con la mappa.'));
+    const live = S.wo.works.filter(w => !w.removed && w.pos);
+    if (!live.length || !(S.pub && S.pub.at)) return `<div class="in-wait"><p class="t-body-l">${X('The insights arrive after the exhibition is published, from its first day open to the public.', 'Le analisi arrivano dopo la pubblicazione della mostra, dal suo primo giorno di apertura al pubblico.')}</p><a class="btn" href="${live.length ? 'publish.html' : 'works.html'}">${live.length ? X('Go to Publish', 'Vai a Pubblica') : X('Add the works', 'Aggiungi le opere')} →</a></div>`;
+    const d = insData(), fmt = n => n.toLocaleString(ITL ? 'it-IT' : 'en-GB'), pct = x => Math.round(x * 100) + '%';
+    const period = `<div class="dl-chips">${[['week', X('Last 7 days', 'Ultimi 7 giorni')], ['month', X('Last 30 days', 'Ultimi 30 giorni')], ['all', X('Whole exhibition', 'Tutta la mostra')]].map(([k, t]) => `<button type="button" class="chip ${INS.period === k ? 'on' : ''}" data-ins="${k}" aria-pressed="${INS.period === k}">${t}</button>`).join('')}</div>`;
+    const sim = `<div class="in-sim"><span class="in-tag">${X('Simulated data', 'Dati simulati')}</span><p class="t-body">${X('The exhibition has not opened with Asterism yet. These numbers are generated from the real works and connections of Room 2, to show what the curators would read. None of them happened.', 'La mostra non è ancora stata aperta con Asterism. Questi numeri sono generati dalle opere e dalle connessioni reali della Sala 2, per mostrare cosa leggerebbe la curatela. Nessuno di questi è accaduto.')}</p></div>`;
+    const tile = (n, t, s) => `<div class="in-tile"><p class="in-n">${n}</p><p class="t-body"><b>${t}</b></p><p class="t-body m">${s}</p></div>`;
+    const tiles = `<div class="in-tiles">${tile(fmt(d.tot), X('QR scans', 'Scansioni dei QR'), X(`about ${fmt(Math.round(d.tot / d.days))} a day`, `circa ${fmt(Math.round(d.tot / d.days))} al giorno`))}${tile(fmt(d.visitors), X('Visitors', 'Visitatori'), X('different phones', 'telefoni diversi'))}
+      ${tile(d.perVisit.toFixed(1).replace('.', ITL ? ',' : '.'), X('Threads followed per visit', 'Fili seguiti per visita'), X('from one work to the next', 'da un’opera alla successiva'))}${tile(d.other + '%', X('Open the other rooms', 'Aprono le altre sale'), X('“Also other rooms”', '“Anche altre sale”'))}</div>`;
+    // 1 · where visits start: horizontal bars, sorted, values at the end
+    // the charts are drawn on the grid of the header: 16px cells, black squares for what there is
+    const S2 = d.scans.slice().sort((a, b) => b.n - a.n), mx = S2[0].n, CELLS = 30;
+    const strip = (k, of, label, val, tip) => `<div class="in-row" title="${esc(tip)}"><span class="in-lb">${label}</span><span class="in-grid" style="width:${of * 16 + 1}px"><i style="width:${k * 16}px"></i></span><span class="in-v">${val}</span></div>`;
+    const bars = `<div class="in-bars">${S2.map(x => strip(Math.max(1, Math.round(x.n / mx * CELLS)), CELLS, `${x.w.pos} · ${esc(x.w.artist)}`, fmt(x.n), `${x.w.artist}: ${fmt(x.n)}`)).join('')}</div>
+      <p class="t-body m in-unit">${X(`One square ≈ ${fmt(Math.round(mx / CELLS))} scans`, `Un quadrato ≈ ${fmt(Math.round(mx / CELLS))} scansioni`)}</p>`;
+    // 2 · the threads followed, drawn on the room: thickness = how often (size, the quantitative variable)
+    const fmx = d.follows[0].n || 1, fby = Object.fromEntries(d.follows.map(f => [f.l.id, f.n]));
+    const never = d.follows.filter(f => f.n < fmx * .06), top = d.follows.slice(0, 5);
+    const pair = l => `<b>${esc(sur(l.a))}</b> ${l.type === 'contrast' ? X('and', 'e') : X('and', 'e')} <b>${esc(sur(l.b))}</b> · ${l.type === 'proximity' ? X('proximity', 'vicinanza') : (l.type === 'contrast' ? X('contrast of ', 'contrasto di ') : X('connection of ', 'connessione di ')) + X(...(CATW[l.c4] || CATW.tema))}`;
+    const thr = `<div class="in-two"><div><p class="lab">${X('Most followed', 'I più seguiti')}</p><ol class="in-ol">${top.map(f => `<li><span>${pair(f.l)}</span><span class="in-v">${fmt(f.n)}</span></li>`).join('')}</ol></div>
+      <div><p class="lab">${X('Almost never opened', 'Quasi mai aperti')} · ${never.length}</p><ol class="in-ol">${never.map(f => `<li><span>${pair(f.l)}</span><span class="in-v">${fmt(f.n)}</span></li>`).join('') || `<li>${X('None', 'Nessuno')}</li>`}</ol>
+        <p class="t-body m">${X('A thread nobody follows is not necessarily a weak one: it may be hidden, or worded so that it does not invite. Worth rereading in 06.', 'Un filo che nessuno segue non è per forza debole: può essere nascosto, o scritto in modo da non invitare. Da rileggere in 06.')}</p></div></div>`;
+    // 3 · when: scans by hour, columns
+    const hm = Math.max(...d.hours.map(h => h.n)), ROWS = 10;
+    const hours = `<div class="in-hours"><div class="in-cols">${d.hours.map(h => { const k = Math.max(1, Math.round(h.n / hm * ROWS));
+        return `<div class="in-col" title="${h.h}:00–${h.h + 1}:00 · ${fmt(h.n)}"><span class="in-grid v" style="height:${ROWS * 16 + 1}px"><i style="height:${k * 16}px"></i></span><span class="in-cl">${h.h}</span></div>`; }).join('')}</div>
+      <p class="t-body m in-unit">${X(`One square ≈ ${fmt(Math.round(hm / ROWS))} scans · busiest hour 15–16, ${fmt(hm)}`, `Un quadrato ≈ ${fmt(Math.round(hm / ROWS))} scansioni · l’ora più piena 15–16, ${fmt(hm)}`)}</p></div>`;
+    const langs = `<div class="in-bars in-langs">${[['it', 'Italiano'], ['en', 'English'], ['other', X('Other languages', 'Altre lingue')]].map(([k, t]) => strip(Math.max(1, Math.round(d.langs[k] * 20)), 20, t, pct(d.langs[k]), t)).join('')}
+      <p class="t-body m in-unit">${X('One square = 5% of the phones', 'Un quadrato = 5% dei telefoni')}</p></div>`;
+    // what the curators can take from it, computed
+    const first = S2[0], last = S2[S2.length - 1], con = d.follows.filter(f => f.l.type === 'contrast'), aff = d.follows.filter(f => f.l.type !== 'contrast');
+    const avg = a => a.reduce((s, f) => s + f.n, 0) / (a.length || 1);
+    const notes = [X(`Visits start most often at <b>${esc(first.w.artist)}</b>, least at <b>${esc(last.w.artist)}</b>: ${Math.round(first.n / last.n)} times fewer.`, `Le visite partono più spesso da <b>${esc(first.w.artist)}</b>, meno da <b>${esc(last.w.artist)}</b>: ${Math.round(first.n / last.n)} volte meno.`),
+      con.length ? X(`Contrasts are followed ${Math.round(avg(aff) / Math.max(1, avg(con)))} times less than connections.`, `I contrasti sono seguiti ${Math.round(avg(aff) / Math.max(1, avg(con)))} volte meno delle connessioni.`) : '',
+      X(`${never.length} ${never.length === 1 ? 'thread is' : 'threads are'} almost never opened.`, `${never.length} ${never.length === 1 ? 'filo non viene' : 'fili non vengono'} quasi mai aperti.`)].filter(Boolean);
+    const sec = (no, t, intro, body) => `<section class="in-sec"><div class="vsh"><span class="no">${no}/</span><h2>${t}</h2></div>${intro ? `<p class="t-body m in-intro">${intro}</p>` : ''}${body}</section>`;
+    return `<div class="in-top">${sim}<div><p class="lab">${X('Period', 'Periodo')}</p>${period}</div></div>${tiles}
+      <div class="in-notes"><p class="lab">${X('What the data say', 'Cosa dicono i dati')}</p><ul>${notes.map(n => `<li class="t-body-l">${n}</li>`).join('')}</ul></div>
+      ${sec('01', X('Where visits start', 'Da dove partono le visite'), X('QR scans for each work: the work in front of which a visitor first opened the map.', 'Scansioni del QR per ogni opera: l’opera davanti alla quale il visitatore ha aperto la mappa.'), bars)}
+      ${sec('02', X('The threads followed', 'I fili seguiti'), X('The threads visitors followed most, and those almost never opened.', 'I fili che il pubblico ha seguito di più, e quelli quasi mai aperti.'), thr)}
+      ${sec('03', X('When and in which language', 'Quando e in che lingua'), X('Scans by hour of the day, and the language of the phones.', 'Scansioni per ora del giorno, e lingua dei telefoni.'), `<div class="in-two in-when"><div><p class="lab">${X('By hour', 'Per ora')}</p>${hours}</div><div><p class="lab">${X('Language', 'Lingua')}</p>${langs}</div></div>`)}
+      <div class="in-exp"><button class="btn" data-insx>${X('Download the data (CSV)', 'Scarica i dati (CSV)')}</button><span class="t-body m">${X('Also simulated, with the same warning written in the file.', 'Anch’essi simulati, con lo stesso avviso scritto nel file.')}</span></div>`;
+  },
+  download() {
+    head(X('Download', 'Download'), X('The maps of every space and the QR codes for the works.', 'Le mappe di ogni spazio e i QR code da mettere accanto alle opere.'));
+    const live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos);
+    if (!live.length) return `<p class="t-body-l" style="padding:24px 0">${X('Add the works in 3 Works first.', 'Prima aggiungi le opere in 3 Opere.')} <a class="link" href="works.html">${X('Go to works', 'Vai alle opere')}</a></p>`;
+    const items = dlItems();
+    const fmt = `<div class="dl-fmt"><span class="lab">${X('Format', 'Formato')}</span><div class="segs mf">${[['jpg', 'JPEG'], ['png', 'PNG'], ['pdf', 'PDF']].map(([v, l]) => `<button type="button" class="${DLF.fmt === v ? 'on' : ''}" data-dl="fmt|${v}" aria-pressed="${DLF.fmt === v}"><span>${l}</span></button>`).join('')}</div>
+      <span class="t-body m">${DLF.fmt === 'pdf' ? X('Ready to print: maps on A3, QR labels at 10 × 14 cm.', 'Pronti da stampare: mappe in A3, etichette QR da 10 × 14 cm.') : DLF.fmt === 'png' ? X('Images with a sharp edge: for slides and the web.', 'Immagini nitide: per slide e web.') : X('Lighter images: for email and messages.', 'Immagini più leggere: per email e messaggi.')}</span>
+      <button class="btn primary dl-allbtn" data-dlfold="all">${X('Download everything', 'Scarica tutto')} · ${items.length} ${X('files', 'file')}</button></div>`;
+    const row = it => `<li class="dl-row"><div class="dl-th">${dlSvg(it).svg.replace(/ width="\d+" height="\d+"><style>/, '><style>')}</div><div class="dl-tx"><p class="t-body"><b>${esc(it.title)}</b></p><p class="t-body m">${esc(it.sub)}</p></div>
+      <div class="dl-act"><button class="dl-file" data-dlone="${it.id}" title="${X('Download', 'Scarica')}">${it.file}.${DLF.fmt === 'jpg' ? 'jpg' : DLF.fmt}</button></div></li>`;
+    const folder = (g, t) => { const its = items.filter(it => it.group === g), open = DLF.open[g];
+      return `<section class="dl-fold"><div class="dl-fh"><button class="dl-ft" data-dlopen="${g}" aria-expanded="${open}"><span class="dl-ico" aria-hidden="true">${open ? '▾' : '▸'}</span><span class="dl-name">${t}</span><span class="t-body m">${its.length} ${X('files', 'file')}${g === 'map' ? ` · ${(STY().view || 'constellation') === 'plan' ? X('on the plan', 'in pianta') : X('in constellation', 'in costellazione')}, ${X('as chosen in', 'come scelto in')} <a class="link" href="style.html">06 ${X('Style', 'Stile')}</a>` : ''}</span></button>
+        <button class="btn" data-dlfold="${g}">${X('Download the folder', 'Scarica la cartella')}</button></div>${open ? `<ul class="dl-list">${its.map(row).join('')}</ul>` : ''}</section>`; };
+    const note = '';
+    return `<div class="dl2">${fmt}${folder('map', X('Maps', 'Mappe'))}${folder('qr', X('QR codes', 'QR code'))}${note}</div>`;
+  },
+  style() {
+    head(X('Style', 'Stile'), X('How the map looks.', 'Come appare la mappa.'));
+    const st = STY(), live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos);
+    if (!live.length) return `<p class="t-body-l" style="padding:24px 0">${X('Add the works in 3 Works to see the preview.', 'Aggiungi le opere in 3 Opere per vedere l’anteprima.')} <a class="link" href="works.html">${X('Go to works', 'Vai alle opere')}</a></p>`;
+    const acc = dvAcc(), pa = DV_PAPER[st.bg][0], presets = DV_ACC[st.bg], custom = st.color === 'accent' && !presets.some(a => a[0].toLowerCase() === acc.toLowerCase());
+    const opt = (k, v, inner, cls = '') => `<button type="button" class="sty-opt ${cls} ${st[k] === v ? 'on' : ''}" data-sty="${k}|${v}" aria-pressed="${st[k] === v}">${inner}</button>`;
+    // the visual variables (Bertin) stay out of the page: the curator chooses by information, not by variable
+    const grp = (no, t, m, body) => `<div class="sty-g"><p class="sty-h"><span class="no">${no}/</span>${t}</p>${m ? `<p class="t-body m">${m}</p>` : ''}${body}</div>`;
+    const BV = dvBertin();
+    const sub = t => `<p class="lab sty-sub">${t}</p>`;
+    const F0 = dvFam(), V = ASTVOCAB;
+    const starSmp = key => `<svg class="dvHs" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><style>${V.CSS}</style>${dvStar(24, 24, 19, { n: 6, sw: 1.8 * (DV_W[st.stroke] || 1), seed: -1.5708 }, Object.assign({}, F0, { star: key }))}</svg>`;
+    const ministar = w => `<svg class="dvHs" viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><style>${V.CSS}</style>${dvStar(15, 15, 12, { n: 5, sw: 1.6 * w })}</svg>`;
+    const warn = st.color === 'accent' && contrast(acc, pa) < 3 ? `<p class="t-body sty-warn">${X('This colour is too close to the background: the threads would disappear. Choose a stronger one.', 'Questo colore è troppo vicino allo sfondo: i fili sparirebbero. Scegline uno più deciso.')}</p>` : '';
+const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i style="background:${c}"></i>`).join('')}</span>`, PL = DV_CAT[st.bg === 'dark' ? 'dark' : 'light'], PC = DV_CORE[st.bg === 'dark' ? 'dark' : 'light'];
+        const accRow = st.color !== 'accent' ? '' : `<div class="sty-row sty-acc">${presets.map(([c, en, it]) => `<button type="button" class="sty-opt ${acc.toLowerCase() === c.toLowerCase() ? 'on' : ''}" data-sty="accent|${c}"><i class="sw" style="background:${c}"></i>${X(en, it)}</button>`).join('')}
+      <label class="sty-opt ${custom ? 'on' : ''}"><input type="color" value="${esc(acc)}" data-stycolor aria-label="${X('Exhibition colour', 'Colore della mostra')}"><i class="sw" style="background:${custom ? acc : 'conic-gradient(#2B3CFF,#E0361B,#E6FF00,#3DFF8B,#2B3CFF)'}"></i>${X('Other colour…', 'Altro colore…')}</label></div>${warn}`;
+    // the filters: multi-choice chips, none on = all; each shows how many threads it keeps
+    const ALL = dvLinks(), TYW = { affinity: ['Affinity', 'Affinità'], contrast: ['Contrast', 'Contrasto'], proximity: ['Proximity', 'Vicinanza'], sequence: ['Sequence', 'Sequenza'] };
+    const tsmp = t => `<svg class="dvHs" viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><style>${V.CSS}</style>${V.thread([2, 6], [28, 6], { type: t }, { bend: 0, ra: .01, rb: .01, w: 1.3, contrast: 'bars' })}</svg>`;
+    const fchip = (k, v, label, n, pre = '') => `<button type="button" class="sty-opt ${st[k].includes(v) ? 'on' : ''}" data-styf="${k}|${v}" aria-pressed="${st[k].includes(v)}">${pre}${label}<span class="c">${n}</span></button>`;
+    const shown = ALL.filter(dvPass).length;
+    const controls = `<div class="sty-ctl">
+      ${grp('01', X('What the map shows', 'Che cosa mostra la mappa'), X('Nothing chosen: all of them.', 'Se non scegli nulla, ci sono tutte.'),
+        `${sub(X('What they share', 'Che cosa le unisce'))}<div class="sty-row">${['tema', 'materia', 'gesto', 'contesto'].map(c => fchip('fcat', c, X(...CATW[c]).replace(/^./, m => m.toUpperCase()), ALL.filter(l => l.c4 === c).length)).join('')}</div>
+        ${sub(X('Type of relation', 'Tipo di rapporto'))}<div class="sty-row">${['affinity', 'contrast', 'proximity'].map(t => fchip('ftype', t, X(...TYW[t]), ALL.filter(l => l.type === t).length, tsmp(t))).join('')}</div>
+        ${sub(X('The other rooms', 'Le altre sale'))}<div class="sty-row">${opt('out', 'room', X('Only this room', 'Solo questa sala'))}${opt('out', 'out', X('With the links out (+n)', 'Con i rimandi (+n)'))}</div>
+        <p class="t-body m sty-n">${X(`${shown} of ${ALL.length} connections`, `${shown} di ${ALL.length} connessioni`)}${st.fcat.length || st.ftype.length ? ` · <button class="txt-btn" data-styfreset>${X('Show all', 'Mostra tutte')}</button>` : ''}</p>`, BV.filter)}
+      ${grp('02', X('Colour', 'Colore'), X('When a work is chosen, it and its connections can stand out in a colour.', 'Quando scegli un’opera, lei e le sue connessioni possono risaltare in un colore.'),
+        `<div class="sty-row">${opt('color', 'ink', X('No colour', 'Nessun colore'))}${opt('color', 'accent', X('Highlight in colour', 'Evidenzia a colori'))}</div>${accRow}`, BV.color)}
+      ${grp('03', X('The asterisk', 'L’asterisco'), X('The shape of the star, after the asterisk of some typefaces.', 'La forma della stella, dall’asterisco di alcuni caratteri.'),
+        `${sub(X('The sign of each work', 'Il segno di ogni opera'))}<div class="sty-row">${opt('mark', 'star', X('The asterisk', 'L’asterisco'))}${opt('mark', 'image', X('The image of the work', 'L’immagine dell’opera'))}</div>
+        ${st.mark === 'image' ? `<p class="t-body m sty-n">${X('The number of connections is no longer seen in the sign: the threads still arrive at the image.', 'Il numero di connessioni non si vede più nel segno: i fili arrivano comunque all’immagine.')}</p>` : ''}
+        ${sub(X('The shape of the asterisk', 'La forma dell’asterisco'))}<div class="sty-tiles${st.mark === 'image' ? ' off' : ''}"${st.mark === 'image' ? ' aria-disabled="true"' : ''}>${Object.entries(DV_STAR).map(([v, t]) => opt('star', v, `${starSmp(v)}<span>${X(t[0], t[1])}</span>`, 'tile')).join('')}</div><p class="t-body m sty-n">${X(DV_STAR[F0.star][2], DV_STAR[F0.star][3])}</p>`)}
+      ${grp('04', X('Line', 'Tratto'), X('Thicker reads better from afar.', 'Più spesso si legge meglio da lontano.'),
+        `<div class="sty-row">${[['s', 'Thin', 'Sottile'], ['m', 'Medium', 'Medio'], ['l', 'Thick', 'Spesso']].map(([v, en, it]) => opt('stroke', v, ministar(DV_W[v]) + X(en, it))).join('')}</div>`, BV.stroke)}
+      ${grp('05', X('Background', 'Sfondo'), X('Dark suits dim rooms.', 'Lo scuro è adatto alle sale buie.'),
+        `<div class="sty-row">${opt('bg', 'light', `<i class="sw" style="background:#F2F1EE"></i>${X('Light', 'Chiaro')}`)}${opt('bg', 'dark', `<i class="sw" style="background:#121212"></i>${X('Dark', 'Scuro')}`)}</div>
+        ${sub(X('Floor plan', 'Pianta'))}<div class="sty-row">${[['show', 'Visible', 'In evidenza'], ['light', 'Light', 'Leggera'], ['none', 'Hidden', 'Nascosta']].map(([v, en, it]) => opt('plan', v, X(en, it))).join('')}</div>`, BV.bg)}
+      ${grp('06', X('Writing', 'Scritte'), '',
+        `${sub(X('Next to each work', 'Accanto a ogni opera'))}<div class="sty-row">${opt('labels', 'full', X('Number and surname', 'Numero e cognome'))}${opt('labels', 'name', X('Number and full name', 'Numero, nome e cognome'))}${opt('labels', 'num', X('Number only', 'Solo numero'))}${opt('labels', 'none', X('Nothing', 'Niente'))}</div>
+        ${sub(X('Title of the work', 'Titolo dell’opera'))}<div class="sty-row">${opt('title', 'linked', X('For the chosen work and those it speaks with', 'Per l’opera scelta e quelle con cui dialoga'))}${opt('title', 'all', X('Always, for every work', 'Sempre, per ogni opera'))}${opt('title', 'none', X('Never', 'Mai'))}</div>${st.title === 'all' ? `<p class="t-body sty-warn">${X('Eleven titles at once crowd the room, and the threads get lost among the words.', 'Undici titoli insieme affollano la sala, e i fili si perdono tra le parole.')}</p>` : ''}
+        ${sub(X('Typeface', 'Carattere'))}<div class="sty-row">${Object.entries(DV_FONT).map(([v, f]) => opt('font', v, `<span class="sty-aa" style="font-family:${f[2]}">Aa</span>${X(f[0], f[1])}`)).join('')}</div>`, BV.text)}
+      </div>`;
+    const cur = st.work == null ? '__most' : st.work;
+    const sp = st.space || 'room', vw = st.view || 'constellation';
+    const spDD = dd('sspace', { v: 'all', l: X('Whole exhibition', 'Tutta la mostra'), n: dvSpaceNames('all').length }, sp, DV_SPACES.filter(x => x[0] !== 'all').map(([v, en, it]) => ({ v, l: X(en, it), n: dvSpaceNames(v).length })));
+    const prev = `<div class="sty-prev"><div class="sty-pvbar"><div class="mg"><span class="lab">${X('Space', 'Spazio')}</span>${spDD}</div>
+      <div class="mg"><span class="lab">${X('View', 'Vista')}</span><div class="segs mf" role="radiogroup" aria-label="${X('View', 'Vista')}">${[['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')]].map(([v, l]) => `<button type="button" role="radio" aria-checked="${vw === v}" class="${vw === v ? 'on' : ''}" data-sty="view|${v}"><span>${l}</span></button>`).join('')}</div></div>
+      <div class="mg"><span class="lab">${X('Work', 'Opera')}</span>${(() => { const ns = dvSpaceNames(sp), pos = n => { const w = live.find(x => x.artist === n); return w ? w.pos : 999; };
+        const Lall = [...dvLinks(), ...(S.xlinks || []).filter(l => l.status !== 'rejected')], deg = n => Lall.filter(l => (l.a === n || l.b === n) && ns.includes(l.a) && ns.includes(l.b)).length;
+        const items = ns.slice().sort((x, y) => pos(x) - pos(y) || sur(x).localeCompare(sur(y))).map(n => ({ v: n, l: (pos(n) < 999 ? pos(n) + ' · ' : '') + n, n: deg(n) }));
+        const curV = cur === '__most' ? (sp === 'room' ? dvMost() : '__all') : ns.includes(cur) ? cur : '__all';
+        return dd('swork', { v: '__all', l: X('All the connections', 'Tutte le connessioni'), n: '' }, curV, items); })()}</div></div>
+      <div class="dv-prev">${dvPreview()}</div></div>`;
+    return `<div class="sty">${controls}${prev}</div>`;
+  },
+  validate() {
+    head(X('Validate', 'Convalida'), X('Everything visitors will read, as they will read it. Read it through, edit what is not right, then validate everything: nothing is published before.', 'Tutto ciò che leggerà il pubblico, come lo leggerà. Rileggilo, modifica quello che non va, poi convalida tutto: prima non viene pubblicato nulla.'));
+    const v = VAL(), live = S.wo.works.filter(w => !w.removed);
+    if (!live.length) return `<p class="t-body-l" style="padding:24px 0">${X('There is nothing to validate yet: add the works in 3 Works.', 'Non c’è ancora nulla da convalidare: aggiungi le opere in 3 Opere.')} <a class="link" href="works.html">${X('Go to works', 'Vai alle opere')}</a></p>`;
+    const when = v.at ? new Date(v.at).toLocaleString(ITL ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+    const state = v.ok ? X(`<b>Validated</b> on ${when}. The exhibition can be published.`, `<b>Convalidato</b> il ${when}. La mostra si può pubblicare.`)
+      : v.at ? X(`Validated on ${when}, then <b>${v.after} ${v.after === 1 ? 'change' : 'changes'}</b>: validate again.`, `Convalidato il ${when}, poi <b>${v.after} ${v.after === 1 ? 'modifica' : 'modifiche'}</b>: convalida di nuovo.`)
+      : X(`<b>${v.works}</b> work cards, <b>${v.links}</b> connections and <b>${v.kw}</b> keywords to read.`, `<b>${v.works}</b> schede, <b>${v.links}</b> connessioni e <b>${v.kw}</b> parole chiave da rileggere.`);
+    const summary = `<div class="vsum"><p class="t-body-l vcount">${state}</p>${v.ok ? `<span class="vst ok">${X('Validated', 'Convalidato')}</span>` : `<button class="btn primary vall" data-vall>${X('Validate everything', 'Convalida tutto')}</button>`}</div>`;
+    const ed = key => S.val.edited[key] ? `<span class="vst ed">${X('Edited after validation', 'Modificato dopo la convalida')}</span>` : '';
+    const EDIT = X('Edit', 'Modifica');
+    // 01 · the work cards, as the visitor will see them
+    const works = live.slice().sort((a, b) => (a.pos || 99) - (b.pos || 99)).map(w => { const i = S.wo.works.indexOf(w), why = (w.why || '').trim();
+      return `<article class="vcard">
+        ${w.img ? `<img src="${w.img}" alt="">` : `<span class="noimg"></span>`}
+        <div class="vtxt"><p class="lab">${w.pos ? X('Work ', 'Opera ') + w.pos + ' · ' : ''}${esc(roomsText(w.rooms) || '')}</p><h3>${esc(w.artist)}</h3><p class="t-body wk">${esc(Lw(w, 'work'))}${w.year ? ' · ' + esc(w.year) : ''}</p>
+          <p class="lab vwhy">${X('Why it is here', 'Perché è qui')}</p>
+          ${why ? `<p class="t-body">${esc(why)}</p>` : `<p class="t-body draft"><span class="tag">${X('Draft from your texts · not published until you rewrite it', 'Bozza dai tuoi testi · non viene pubblicata finché non la riscrivi')}</span>${esc(whyDraft(w))}</p>`}
+          ${w.link && w.link.url ? `<p class="t-body vlink">${X('Link', 'Link')} · <a href="${esc(w.link.url)}" target="_blank" rel="noopener">${esc(w.link.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a></p>` : `<p class="t-body vlink miss">${X('No link to the artist yet', 'Ancora nessun link all’artista')}</p>`}</div>
+        <div class="vact">${ed('w:' + w.artist)}<button class="txt-btn" data-details-edit="${i}">${EDIT}</button>${!why ? `<button class="txt-btn" data-vdraft="${i}">${X('Start from the draft', 'Parti dalla bozza')}</button>` : ''}</div></article>`; }).join('');
+    // 02 · the connections, named by their kind
+    const CK = ['tema', 'materia', 'gesto', 'contesto'], SAVE = { tema: 'theme', materia: 'material', gesto: 'practice', contesto: 'place' };
+    const links = !S.links ? `<p class="t-body">${X('The map has not been drawn yet.', 'La mappa non è ancora stata tracciata.')} <a class="link" href="map.html">${X('Go to the map', 'Vai alla mappa')}</a></p>`
+      : S.links.filter(l => l.status !== 'rejected').map(l => { const t = l.type === 'contrast' ? 'contrast' : 'affinity', c = CAT4[l.cat] || 'tema', open = VF.edit === l.id;
+        return `<div class="vlinkrow ${open ? 'open' : ''}"><span class="vline ${t}" aria-hidden="true"></span>
+          <div><p class="t-body-l">${linkSentence(l)}</p><p class="t-body m">${esc(ITL ? (l.content_it || l.content) : l.content)}${l.from === 'core' ? X(' · same curatorial core', ' · stesso nucleo curatoriale') : ''}</p>
+          ${open ? `<div class="vedit">
+            <span class="lab">${X('Kind', 'Tipo')}</span><div class="segs">${[['affinity', X('Affinity', 'Affinità')], ['contrast', X('Contrast', 'Contrasto')]].map(([k, lb]) => `<button type="button" class="${t === k ? 'on' : ''}" data-ltype="${l.id}|${k}"><span>${lb}</span></button>`).join('')}</div>
+            <span class="lab">${X('Of', 'Di')}</span><div class="segs">${CK.map(k => `<button type="button" class="${c === k ? 'on' : ''}" data-lcat="${l.id}|${SAVE[k]}"><span>${X(...CATW[k])}</span></button>`).join('')}</div>
+            <span class="lab">${X('What they share', 'Che cosa condividono')}</span><input class="vin" data-lcontent="${l.id}" value="${esc(ITL ? (l.content_it || l.content) : l.content)}">
+            <div class="vrow"><button class="btn" data-vclose>${X('Done', 'Fatto')}</button><button class="txt-btn" data-ldel="${l.id}">${X('Delete the connection', 'Elimina la connessione')}</button></div></div>` : ''}</div>
+          <div class="vact">${ed('l:' + l.id)}${open ? '' : `<button class="txt-btn" data-vedit="${l.id}">${EDIT}</button>`}</div></div>`; }).join('');
+    // 03 · the keywords Asterism grouped
+    const kws = kwGroups().map(g => { const open = VF.edit === 'k:' + g.id;
+      return `<div class="vkw ${open ? 'open' : ''}"><div>${open ? `<input class="vkwin" data-kwname="${g.id}" value="${esc(g.name)}" aria-label="${X('Keyword', 'Parola chiave')}">` : `<p class="t-body-l"><b>${esc(g.name)}</b></p>`}
+        <p class="t-body m">${X(`In ${g.works.length} works: `, `In ${g.works.length} opere: `)}${g.works.map(sur).map(esc).join(', ')}</p>
+        <div class="vvar">${g.variants.filter(x => open || !x.off).map(x => open ? `<button class="chip ${x.off ? 'off' : ''}" data-kwvar="${g.id}|${esc(x.m)}" aria-pressed="${!x.off}" title="${x.off ? X('Put it back in the group', 'Rimettila nel gruppo') : X('Take it out of the group', 'Toglila dal gruppo')}">${esc(x.m)} <span class="c">${x.ws.length}</span></button>` : `<span class="vword">${esc(x.m)}</span>`).join('')}</div>
+        ${open ? `<p class="t-body m">${X('Click a word to take it out of the group.', 'Clicca una parola per toglierla dal gruppo.')}</p><div class="vrow"><button class="btn" data-vclose>${X('Done', 'Fatto')}</button></div>` : ''}</div>
+        <div class="vact">${ed('k:' + g.id)}${open ? '' : `<button class="txt-btn" data-vedit="k:${g.id}">${EDIT}</button>`}</div></div>`; }).join('');
+    const sec = (no, title, n, intro, body) => `<section class="vsec"><div class="vsh"><span class="no">${no}/</span><h2>${title}</h2><span class="n t-body">${n}</span></div><p class="t-body vintro">${intro}</p>${body}</section>`;
+    return summary +
+      sec('01', X('Work cards', 'Schede delle opere'), v.works, X('Each card as the visitor reads it after scanning the QR code. “Why it is here” is yours: where it is empty, Asterism shows a draft made only from your texts, which is not published until you rewrite it.', 'Ogni scheda come la legge il visitatore dopo aver scansionato il QR. Il “perché è qui” è tuo: dove manca, Asterism mostra una bozza fatta solo con i tuoi testi, che non viene pubblicata finché non la riscrivi.'), works) +
+      sec('02', X('Connections', 'Connessioni'), v.links, X('Every connection of the map, with its kind, as visitors will read it.', 'Ogni connessione della mappa, con il suo tipo, come la leggerà il pubblico.'), links) +
+      sec('03', X('Keywords', 'Parole chiave'), v.kw, X('The same idea written in different ways in your texts, grouped into one keyword that becomes a filter for visitors.', 'La stessa idea scritta in modi diversi nei tuoi testi, raggruppata in una parola chiave che diventa un filtro per il pubblico.'), kws) +
+      `<div class="vsum end">${summary.replace('<div class="vsum">', '').replace(/<\/div>$/, '')}</div>`;
+  },
+  exhibition() {
+    const [d1, d2, d3, d4] = done.exhibition();
+    const dt = det();
+    head('The exhibition', 'Upload the exhibition’s documents: Asterism fills in the sections, you check them.');
+    return section(1, 'Original files', d1, `<div class="cols"><div>${dropzone('PDF · DOCX · TXT · links')}</div><div>${files(S.ex.files,
+      [['Curatorial text', 'the concept, in the curator’s words', 'Not uploaded'], ['Press release', 'title, dates, venues, institution', 'Not uploaded'], ['Exhibition guide', 'the overall theme and its sections', 'Optional'], ['Official web page', 'a link to the exhibition page', 'Optional']],
+      'Drop the exhibition’s documents, or fill in the sections by hand.',
+      'Asterism has read your documents.',
+      'Floor plans and the works come later, in 2 Spaces and 3 Works.')}</div></div>`) +
+      section(2, 'Details', d2, [['title', 'Title', 'Type the exhibition title'], ['curated', 'Curated by', 'Type the curator or curatorial team'], ['institution', 'Institution', 'Type the institution'], ['venues', 'Venues', 'Type the venues'], ['dates', 'Dates', 'dd.mm.yyyy — dd.mm.yyyy']]
+        .map(([k, l, p]) => field('d:' + k, l, dt[k], p)).join('')) +
+      section(3, 'Concept and theme', d3, field('concept', 'Concept', L(S.ex, 'concept'), 'Type or paste the curatorial concept', true) + field('theme', 'Overall theme', L(S.ex, 'theme'), 'Type or paste the overall theme', true)) +
+      section(4, 'Curatorial cores', d4, `<div class="cols"><p class="t-body" style="margin:6px 24px 0 0">${S.ex.cores.length ? 'The thematic nuclei Asterism found in your documents. Remove, rename or add one.' : 'The thematic nuclei that organise the exhibition. Asterism will suggest them from your documents.'}</p>
+        <div class="chips">${S.ex.cores.map((c, i) => `<span class="chip" data-core="${i}"><span data-rename="${i}" title="Click to rename">${esc(coreName(c))}</span><button class="x" data-del-core="${i}" aria-label="Remove ${esc(coreName(c))}">${CROSS}</button></span>`).join('')}<button class="chip add" data-add-core>${PLUS}<span>Add</span></button></div></div>`);
+  },
+  spaces() {
+    const [d1, d2, d3] = done.spaces();
+    head('Spaces', 'Upload the floor plans: Asterism fills in venues and rooms, you check them.');
+    return section(1, 'Original files', d1, `<div class="cols"><div>${dropzone('PDF · DOCX · TXT · PNG · JPEG')}</div><div>${files(S.sp.files,
+      [['Floor plans', 'one for each venue or building of the exhibition', 'Not uploaded'], ['List of rooms', 'if you have no floor plan: the names of the rooms', 'Optional']],
+      'Drop the floor plans, or fill in the sections by hand.',
+      'Asterism has read your floor plans.',
+      'No floor plan? You can skip it: Asterism will take the rooms from the list of works.')}</div></div>`) +
+      section(2, 'Venues', d2, S.sp.venues.map((v, i) => field('venue:' + i, 'Venue ' + (i + 1), v.name, 'Type the name of the venue', false, S.sp.venues.length > 1 ? `data-del-venue="${i}"` : '')).join('') + `<div class="addrow"><button data-add-venue><span class="plus">${PLUS}</span>Add a venue</button></div>`) +
+      section(3, 'Rooms', d3, S.sp.venues.map((v, i) => { const vn = v.name || X('Venue ', 'Sede ') + (i + 1), extra = !v.rooms.length || ADD_ROOM === i;
+        // one row per room, like the venues; the venue name only on the first row of its group
+        return v.rooms.map((r, j) => field(`room:${i}:${j}`, j ? '' : vn, X('Room ', 'Sala ') + r, '', false, `data-del-room="${i}:${j}"`)).join('')
+          + (extra ? field(`room:${i}:${v.rooms.length}`, v.rooms.length ? '' : vn, '', X('Type the room number, or upload the floor plan', 'Scrivi il numero della sala, o carica la pianta')) : '')
+          + `<div class="addrow"><button data-add-room="${i}"><span class="plus">${PLUS}</span>${S.sp.venues.length > 1 ? X('Add a room to ', 'Aggiungi una sala a ') + esc(vn) : X('Add a room', 'Aggiungi una sala')}</button></div>`; }).join('')) +
+      section(4, 'Plans', d1, plansGallery());
+  },
+  map() {
+    head('Map', 'Asterism has drawn the connections between the works from your cores and texts. Read every line, change what it says, reject it or add the ones that are missing.');
+    return '<div class="mapapp"></div>';
+  },
+  works() {
+    const [d1, d2, d3] = done.works();
+    // match(w, skip): skip one level, to count what each option of that level would give
+    const match = (w, skip) => {
+      const q = F.q.trim().toLowerCase();
+      if (q && ![w.artist, w.work, w.desc, w.medium, Lw(w, 'work'), Lw(w, 'desc'), Lw(w, 'medium')].join(' ').toLowerCase().includes(q)) return false;
+      if (skip !== 'venue' && skip !== 'room' && F.venue && !w.rooms.some(r => r[0] === F.venue)) return false;
+      if (skip !== 'venue' && skip !== 'room' && F.room && !w.rooms.some(r => r[0] + '|' + r[1] === F.room)) return false;
+      if (skip !== 'core' && F.core && !(w.cores || []).includes(F.core)) return false;
+      if (F.status === 'why' && (w.why || '').trim()) return false;
+      if (F.status === 'cores' && (w.cores || []).length) return false;
+      if (F.status === 'img' && w.img) return false;
+      if (F.status === 'room' && w.rooms.length) return false;
+      return true; };
+    head('Works', 'Upload the list of works: Asterism places them in the rooms, you check them.');
+    const rows = S.wo.works.map((w, i) => (w.removed || !match(w)) ? '' : `<div class="wrow"><span class="artist">${esc(w.artist || 'Untitled')}</span><span class="t-body">${esc(Lw(w, 'short') || Lw(w, 'work'))}</span><button class="link" data-details="${i}">Details</button><button class="ib" data-del-work="${i}" aria-label="Delete ${esc(w.artist)}">${BIN}</button></div>`).join('');
+    const live = S.wo.works.filter(w => !w.removed);
+    const shown = live.filter(match);
+    // the work card moves through the works you are looking at, in room order
+    NAV = [...shown].sort((a, b) => (a.pos || 99) - (b.pos || 99)).map(w => S.wo.works.indexOf(w));
+    // filters, from the general to the specific: venue → room → curatorial core → artist or work; then what is still missing
+    // options from the general to the specific, each with how many works it gives with the other filters on; an option that gives none is shown but cannot be chosen
+    const cnt = (skip, f) => live.filter(w => match(w, skip) && f(w)).length;
+    const allVenues = [...new Set([...S.sp.venues.map(v => v.name), ...live.flatMap(w => w.rooms.map(r => r[0]))])].filter(n => n && live.some(w => w.rooms.some(r => r[0] === n)));
+    const allRooms = [...new Set(live.flatMap(w => w.rooms.filter(r => !F.venue || r[0] === F.venue).map(r => r[0] + '|' + r[1])))].sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
+    const allCores = [...new Set([...S.ex.cores, ...live.flatMap(w => w.cores || [])])];
+    const inVenue = v => w => w.rooms.some(r => r[0] === v), inRoom = k => w => w.rooms.some(r => r[0] + '|' + r[1] === k), inCore = c => w => (w.cores || []).includes(c);
+    const venueDD = dd('venue', { v: '', l: 'All venues', n: cnt('venue', () => true) }, F.venue, allVenues.map(v => ({ v, l: v, n: cnt('venue', inVenue(v)) })));
+    const roomDD = dd('room', { v: '', l: F.venue ? 'All rooms of ' + short(F.venue) : 'All rooms', n: cnt('room', F.venue ? inVenue(F.venue) : () => true) }, F.room,
+      allRooms.map(k => { const [v, r] = k.split('|'); return { v: k, l: `${short(v)} · ${X('Room', 'Sala')} ${r}`, n: cnt('room', inRoom(k)) }; }));
+    const coreDD = dd('core', { v: '', l: 'All cores', n: cnt('core', () => true) }, F.core, allCores.map(c => ({ v: c, l: coreName(c), n: cnt('core', inCore(c)) })));
+    const chip = (v, l) => `<button class="chip fchip ${F.status === v ? 'on' : ''}" data-fstatus="${v}" aria-pressed="${F.status === v}">${l}</button>`;
+    const active = F.venue || F.q || F.room || F.core || F.status;
+    const filters = live.length ? `<div class="filters" role="search" aria-label="Filter the works">
+      <div class="frow1">
+        ${fl(1, 'Venue', venueDD)}
+        ${fl(2, 'Room', roomDD)}
+        ${fl(3, 'Curatorial core', coreDD)}
+        ${fl(4, 'Artist or work', `<input type="search" data-fq value="${esc(F.q)}" placeholder="Type a name or a title">`)}
+      </div>
+      <div class="frow2"><span class="lab" style="color:var(--muted)">Show only the works missing</span>${chip('why', 'Why it is here')}${chip('cores', 'Cores')}${chip('img', 'Image')}${chip('room', 'Room')}
+        <span class="fcount t-body">${X(`${shown.length} of ${live.length} works`, `${shown.length} di ${live.length} opere`)}${active ? `<button class="link" data-freset>Reset</button>` : ''}</span></div></div>` : '';
+    // placement: rooms with works, grouped by venue and room
+    const byRoom = {};
+    shown.forEach(w => w.rooms.forEach(r => { const k = r[0] + '|' + r[1]; (byRoom[k] = byRoom[k] || { v: r[0], r: r[1], ws: [] }).ws.push(w); }));
+    const order = S.sp.venues.map(v => v.name);
+    const rooms = Object.values(byRoom).sort((a, b) => (order.indexOf(b.v) === -1) - (order.indexOf(a.v) === -1) || planOf(b.v).localeCompare(planOf(a.v)) || order.indexOf(a.v) - order.indexOf(b.v) || a.r - b.r);
+    const used = {}; rooms.forEach(x => { const k = planOf(x.v); if (k) (used[k] = used[k] || new Set()).add(x.r); });
+    // a room with its own layout (Sala 2): the curator's plan, only the works that match the filters are drawn, each clickable at its place
+    const roomPlan = x => { const p = Object.values(D.plans).find(q => q.spots && q.room[0] === x.v && q.room[1] === x.r); if (!p) return '';
+      const inRoom = live.filter(w => w.pos && p.spots[w.pos] && w.rooms.some(r => r[0] === x.v && r[1] === x.r));
+      // the curator's plan stays as it is: every number stays visible, only the works that match the filters can be clicked
+      const spots = inRoom.map(w => { const [sx, sy] = p.spots[w.pos], at = `left:${(sx / p.w * 100).toFixed(2)}%;top:${(sy / p.h * 100).toFixed(2)}%`;
+        if (!match(w)) return '';
+        return `<button class="spot" style="left:${(sx / p.w * 100).toFixed(2)}%;top:${(sy / p.h * 100).toFixed(2)}%" data-details="${S.wo.works.indexOf(w)}" title="${esc(w.artist)}" aria-label="${w.pos} · ${esc(w.artist)}">${w.pos}</button>`; }).join('');
+      return mapbox(p.w / p.h, `<div class="roomplan ${anyF ? 'only' : ''}"><img src="${p.src}" alt="Layout of ${esc(short(x.v))} · Room ${x.r}, not to scale">${spots}</div>`, `${esc(short(x.v))} · Room ${x.r} · layout, click a number`); };
+    // with filters on, only what matches stays: the most specific map (a room with its layout replaces the venue plan), only the rooms that hold matching works
+    const anyF = !!(F.venue || F.room || F.core || F.q || F.status);
+    const roomMaps = rooms.map(roomPlan).filter(Boolean);
+    const venueMaps = ['central-pavilion', 'arsenale'].filter(k => used[k]).map(k => mapbox(D.plans[k].w / D.plans[k].h, `<div class="${anyF ? 'only' : ''}">${plan(k, 'placement', used[k])}</div>`, k === 'arsenale' ? 'Arsenale · Corderie and Artiglierie' : 'Giardini · Central Pavilion'));
+    const maps = F.room && roomMaps.length ? roomMaps : [...venueMaps, ...roomMaps];
+    const plansHtml = maps.length ? `<div class="maps">${maps.join('')}</div>` : '';
+    const ord = (a, b) => (a.pos || 99) - (b.pos || 99);
+    return section(1, 'Original files', d1, `<div class="cols"><div>${dropzone('XLSX · CSV · PDF · DOCX')}</div><div>${files(S.wo.files,
+      [['List of works', 'artist, title, year and medium of every work', 'Not uploaded'], ['Images', 'one image for each work', 'Optional'], ['Wall texts', 'the captions and texts already written', 'Optional']],
+      'Drop the list of works, or fill in the sections by hand.',
+      'Asterism has read your list of works.',
+      'No list of works? Add them one by one in 2 Works.')}</div></div>`) +
+      section(2, 'Artworks', d2, filters + (live.length && !shown.length ? `<p class="t-body fempty">${X('No work matches these filters.', 'Nessuna opera corrisponde a questi filtri.')} <button class="link" data-freset>${X('Reset', 'Azzera')}</button></p>` : '') + rows + (NEWWORK ? `<div class="wrow new"><input class="a" placeholder="Artist" data-nw="artist"><input placeholder="Describe the work" data-nw="work"><span class="edit-actions"><button class="txt-btn" data-nw-cancel>Cancel</button><button class="txt-btn primary" data-nw-save>Save</button></span></div>` : '') +
+        `<div class="addrow"><button data-add-work><span class="plus">${PLUS}</span>Add a work</button></div>`) +
+      section(3, 'Placement', d3, live.length ? filters + plansHtml + rooms.map(x => `<div class="room"><span class="rn">${esc(short(x.v))} · Room ${x.r}</span><div>${x.ws.slice().sort(ord).map(w =>
+        `<div class="entry"><span class="an">${w.pos ? `<span class="num">${w.pos}</span>` : ''}${esc(w.artist)}</span><span class="t-body">${esc(Lw(w, 'short') || Lw(w, 'work'))}</span></div>`).join('')}</div></div>`).join('') +
+        (live.some(w => !w.rooms.length) ? `<div class="room"><span class="rn">Not placed yet</span><div>${live.filter(w => !w.rooms.length).map(w => `<div class="entry"><span class="an">${esc(w.artist)}</span><span class="t-body">${esc(Lw(w, 'short') || Lw(w, 'work'))}</span></div>`).join('')}</div></div>` : '')
+        : `<p class="t-body">The works appear here, room by room, once you upload the list or add them in 2 Works.</p>`);
+  },
+  check() {
+    head('Check', 'Everything you uploaded, in one place. Check it before the map is drawn.');
+    const live = S.wo.works.filter(w => !w.removed);
+    const usedVenues = new Set(live.flatMap(w => w.rooms.map(r => r[0])));
+    const empty = S.sp.venues.filter(v => v.name && !usedVenues.has(v.name));
+    const multi = live.filter(w => w.rooms.length > 1);
+    const noWhy = live.filter(w => !(w.why || '').trim()), noCores = live.filter(w => !(w.cores || []).length), noImg = live.filter(w => !w.img), noRoom = live.filter(w => !w.rooms.length);
+    const names = a => a.map(w => w.artist).join(', ');
+    const notes = [];
+    if (!done.exhibition().every(Boolean)) notes.push(['Exhibition', 'Some sections of 1 Exhibition are still empty.', 'exhibition.html', 'Go to exhibition']);
+    if (!done.spaces().every(Boolean)) notes.push(['Spaces', 'Some sections of 2 Spaces are still empty.', 'spaces.html', 'Go to spaces']);
+    if (!live.length) notes.push(['Works', 'There are no works yet.', 'works.html', 'Go to works']);
+    if (noRoom.length) notes.push(['Placement', X(`Not placed in a room yet: ${names(noRoom)}.`, `Non ancora collocate in una sala: ${names(noRoom)}.`), 'works.html', 'Go to works']);
+    if (multi.length) notes.push(['Placement', X(`Listed in more than one room: ${names(multi)}. Keep both rooms or choose one.`, `Indicate in più di una sala: ${names(multi)}. Tieni entrambe le sale o scegline una.`), 'works.html', 'Go to works']);
+    if (noCores.length) notes.push(['Curatorial cores', X(`${noCores.length} of ${live.length} works have no curatorial core yet: ${names(noCores)}. The map draws its lines from the cores.`, `${noCores.length} opere su ${live.length} non hanno ancora un nucleo curatoriale: ${names(noCores)}. La mappa traccia le sue linee a partire dai nuclei.`), 'works.html', 'Go to works']);
+    if (noImg.length) notes.push(['Images', X(`No image for ${names(noImg)}.`, `Nessuna immagine per ${names(noImg)}.`), 'works.html', 'Go to works']);
+    const optional = [];
+    if (live.length && noWhy.length) optional.push(['Why it is here', noWhy.length === live.length ? X('No work has its “why is it here” yet. It is optional, but it is what visitors read in the room.', 'Nessuna opera ha ancora il suo “perché è qui”. È facoltativo, ma è ciò che il pubblico legge in sala.') : X(`Still to write for ${names(noWhy)}.`, `Ancora da scrivere per ${names(noWhy)}.`)]);
+    if (live.length && empty.length) optional.push(['Spaces', X(`No works placed in ${empty.map(v => v.name).join(', ')}.`, `Nessuna opera collocata in ${empty.map(v => v.name).join(', ')}.`)]);
+    const kv = (k, v, small, right) => `<div class="kv"><span class="k">${esc(k)}</span><span class="v ${small ? 'small' : ''}">${v || '—'}</span><span class="loc">${right || ''}</span></div>`;
+    const block = (no, title, right, body) => `<div class="ck-row"><span class="no">${no}</span><span class="tt">${title}</span>${right}</div><div class="ck-body">${body}</div>`;
+    const ex = (t, n = 260) => esc(t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t);
+    const d = det();
+    const allFiles = [['Exhibition', S.ex.files, 'exhibition.html'], ['Spaces', S.sp.files, 'spaces.html'], ['Works', S.wo.files, 'works.html']];
+    const nFiles = allFiles.reduce((n, f) => n + f[1].length, 0);
+    const flag = (ok, yes, no) => `<span class="flag ${ok ? 'ok' : ''}">${ok ? '●' : '○'} ${ok ? yes : no}</span>`;
+    return `<div class="sec-wrap">` +
+      block(`<span class="ast-ico">${AST}</span>`, 'To check', (notes.length ? `<span class="ck-count t-body">${notes.length + (notes.length === 1 ? X(' note', ' nota') : X(' notes', ' note'))}</span>` : ''),
+        (notes.length ? notes.map(([k, t, href, l]) => kv(k, esc(t), true, `<a class="link" href="${href}?from=check">${l}</a>`)).join('') : `<p class="t-body">Nothing to fix before the map.</p>`) +
+        (optional.length ? `<p class="ck-sub t-label">Optional</p>` + optional.map(([k, t]) => kv(k, esc(t), true)).join('') : '')) +
+      block('01/', 'Files', `<span class="ck-count t-body">${nFiles} ${X('files read', 'file letti')}</span>`,
+        allFiles.map(([step, fl, href]) => `<p class="ck-sub t-label">${step}</p>` + (fl.length ? fl.map((f, i) => kv(f.kind, `<span class="t-body">${esc(f.name)}</span>`, true, `<span class="ck-acts"><button class="link" data-preview="${{ Exhibition: 'ex', Spaces: 'sp', Works: 'wo' }[step]}:${i}">Read</button><button class="link ck-del" data-ckdelf="${{ Exhibition: 'ex', Spaces: 'sp', Works: 'wo' }[step]}:${i}">${X('Delete', 'Elimina')}</button></span>`)).join('') : kv('—', `<span class="t-body" style="color:var(--muted)">No files: filled in by hand or still empty.</span>`, true, `<a class="link" href="${href}">Upload</a>`))).join('')) +
+      block('02/', 'Exhibition', `<a class="link" href="exhibition.html?from=check">${X('Edit', 'Modifica')}</a>`,
+        kv('Title', esc(d.title)) + kv('Curated by', esc(d.curated)) + kv('Institution', esc(d.institution)) + kv('Venues', esc(d.venues)) + kv('Dates', esc(d.dates)) +
+        kv('Concept', L(S.ex, 'concept') ? ex(L(S.ex, 'concept')) : '', true) + kv('Overall theme', L(S.ex, 'theme') ? ex(L(S.ex, 'theme')) : '', true) +
+        kv('Curatorial cores', S.ex.cores.length ? `${S.ex.cores.length}  ·  ${esc(S.ex.cores.map(coreName).join(', '))}` : '', true)) +
+      block('03/', 'Spaces', `<a class="link" href="spaces.html?from=check">${X('Edit', 'Modifica')}</a>`,
+        S.sp.venues.map(v => kv(v.name || 'Venue', v.name ? X(`${v.rooms.length} rooms${v.plan ? '  ·  floor plan read' : ''}`, `${v.rooms.length} sale${v.plan ? '  ·  planimetria letta' : ''}`) : '', true,
+          usedVenues.has(v.name) ? `${[...new Set(live.flatMap(w => w.rooms.filter(r => r[0] === v.name).map(r => X('Room ', 'Sala ') + r[1])))].join(', ')}` : '<span style="color:var(--muted)">no works</span>')).join('')) +
+      block('04/', 'Works', `<a class="link" href="works.html?from=check">${X('Edit', 'Modifica')}</a>`,
+        `<p class="t-body" style="margin:0 0 10px">${X(`${live.length} works`, `${live.length} opere`)}${live.length ? X(`  ·  ${live.length - noImg.length} with image  ·  ${live.filter(w => w.catalogue).length} with catalogue text  ·  ${live.length - noCores.length} with cores  ·  ${live.length - noWhy.length} with “why it is here”`, `  ·  ${live.length - noImg.length} con immagine  ·  ${live.filter(w => w.catalogue).length} con testo del catalogo  ·  ${live.length - noCores.length} con nuclei  ·  ${live.length - noWhy.length} con “perché è qui”`) : ''}</p>` +
+        live.map(w => [w, S.wo.works.indexOf(w)]).map(([w, i]) => w.removed ? '' : `<div class="kv" style="grid-template-columns:64px calc(var(--col-left) - 88px) 1fr auto;column-gap:24px;align-items:center">
+          ${w.img ? `<img src="${w.img}" alt="" style="width:64px;height:64px;object-fit:cover;display:block">` : '<span style="width:64px;height:64px;background:var(--soft);display:block"></span>'}
+          <span><span class="t-body-l" style="display:block">${esc(w.artist)}</span><span class="t-body">${esc(Lw(w, 'work'))}</span></span>
+          <span class="t-body" style="display:flex;gap:16px;flex-wrap:wrap">${esc(roomsText(w.rooms) || X('No room', 'Nessuna sala'))}  ${flag((w.cores || []).length, X('cores', 'nuclei'), X('no cores', 'senza nuclei'))} ${flag(w.why, X('why', 'perché'), X('no why', 'senza perché'))} ${flag(w.catalogue, X('catalogue', 'catalogo'), X('no catalogue', 'senza catalogo'))}</span>
+          <span class="ck-acts"><button class="link" data-details="${i}">Details</button><button class="link ck-del" data-ckdelw="${i}">${X('Delete', 'Elimina')}</button></span></div>`).join('')) +
+      binBlock(block, kv) +
+      `<div style="border-top:1px solid var(--ink)"></div></div>`;
+  }
+};
+/* bin: everything deleted, newest first; restore puts it back where it was, delete for good removes it */
+let BIN_ASK = false;
+function binItems() {
+  const STEPN = { ex: X('Exhibition', 'Mostra'), sp: X('Spaces', 'Spazi'), wo: X('Works', 'Opere') };
+  const works = S.wo.works.filter(w => w.removed).map(w => ({ at: typeof w.removed === 'number' ? w.removed : 0, kind: X('Work', 'Opera'), name: w.artist || X('Untitled', 'Senza titolo'), sub: Lw(w, 'work'),
+    restore: () => { delete w.removed; }, kill: () => { S.wo.works.splice(S.wo.works.indexOf(w), 1); } }));
+  const rest = TR().map(b => ({ at: b.at,
+    kind: b.t === 'file' ? X('File', 'File') + ' · ' + STEPN[b.k] : b.t === 'venue' ? X('Venue', 'Sede') : X('Room', 'Sala'),
+    name: b.t === 'file' ? b.f.name : b.t === 'venue' ? (b.v.name || X('Venue', 'Sede')) : X('Room ', 'Sala ') + b.r,
+    sub: b.t === 'room' ? (b.vn || '') : b.t === 'venue' ? X(`${b.v.rooms.length} rooms`, `${b.v.rooms.length} sale`) : '',
+    restore: () => binRestore(TR().indexOf(b), true), kill: () => TR().splice(TR().indexOf(b), 1) }));
+  return [...works, ...rest].sort((a, b) => b.at - a.at);
+}
+function binRestore(n, quiet) { const b = TR()[n]; if (!b) return; TR().splice(n, 1);
+  if (b.t === 'file') S[b.k].files.splice(Math.min(b.i, S[b.k].files.length), 0, b.f);
+  if (b.t === 'venue') S.sp.venues.splice(Math.min(b.i, S.sp.venues.length), 0, b.v);
+  if (b.t === 'room') { const v = S.sp.venues.find(x => x.name === b.vn) || S.sp.venues[b.vi]; if (v && !v.rooms.includes(b.r)) v.rooms = [...v.rooms, b.r].sort((x, y) => x - y); }
+  if (!quiet) { save(); render(); } }
+function binBlock(ckBlock, ckKv) {
+  const its = binItems(), when = t => t ? new Date(t).toLocaleDateString(ITL ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short' }) : '';
+  const head = its.length ? (BIN_ASK ? `<span class="ck-acts"><span class="t-body">${X('Delete everything for good?', 'Eliminare tutto per sempre?')}</span><button class="link ck-del" data-binempty="2">${X('Yes, empty', 'Sì, svuota')}</button><button class="link" data-binempty="0">${X('Cancel', 'Annulla')}</button></span>` : `<button class="link ck-del" data-binempty="1">${X('Empty the bin', 'Svuota il cestino')}</button>`) : '';
+  // the block lives in Check, under the works
+  return ckBlock('05/', X('Bin', 'Cestino'), `<span class="ck-binh"><span class="ck-count t-body">${its.length} ${its.length === 1 ? X('item', 'elemento') : X('items', 'elementi')}</span>${head}</span>`,
+    its.length ? its.map((it, n) => ckKv(it.kind, `<span class="t-body">${esc(it.name)}</span>${it.sub ? `<span class="t-body m"> · ${esc(it.sub)}</span>` : ''}${it.at ? `<span class="t-body m"> · ${X('deleted on ', 'eliminato il ')}${when(it.at)}</span>` : ''}`, true,
+      `<span class="ck-acts"><button class="link" data-binback="${n}">${X('Restore', 'Ripristina')}</button><button class="link ck-del" data-binkill="${n}">${X('Delete for good', 'Elimina per sempre')}</button></span>`)).join('')
+      : `<p class="t-body" style="color:var(--muted)">${X('Empty.', 'Vuoto.')}</p>`);
+}
+
+/* ---------- work details (modal) ---------- */
+let NEWWORK = false, MODAL = null;
+const F = { venue: '', room: '', core: '', q: '', status: '' }; // works filters (kept while you stay on the page)
+/* work card: image, the work, why it is here (asked to the curator), description, catalogue text, rooms, cores */
+let NAV = [];
+function openWork(i, edit) {
+  MODAL = { i, edit };
+  // previous / next: the works shown with the current filters; elsewhere (Check) all the works, in room order
+  let seq = NAV.includes(i) ? NAV : S.wo.works.map((w, k) => [w, k]).filter(([w]) => !w.removed).sort((a, b) => (a[0].pos || 99) - (b[0].pos || 99)).map(([, k]) => k);
+  const at = seq.indexOf(i), prev = at > 0 ? seq[at - 1] : null, next = at >= 0 && at < seq.length - 1 ? seq[at + 1] : null;
+  // the arrows sit outside the rectangle, on its two sides, so they stay put while the details scroll; the count stays at the top
+  const arrow = (to, d) => `<button class="mside ${d < 0 ? 'l' : 'r'}" data-dir="${d}" ${to === null ? 'disabled' : `data-m-go="${to}"`} aria-label="${d < 0 ? X('Previous work', 'Opera precedente') : X('Next work', 'Opera successiva')}${to !== null ? ': ' + esc(S.wo.works[to].artist) : ''}">${d < 0 ? ARROW_L : ARROW_R}</button>`;
+  const many = !edit && seq.length > 1, navHtml = many ? `<span class="t-label mcount">${at + 1} / ${seq.length}</span>` : '', sides = many ? arrow(prev, -1) + arrow(next, 1) : '';
+  const w = S.wo.works[i], bg = document.querySelector('.modal-bg');
+  const rooms = roomsText(w.rooms) || '—', cores = (w.cores || []).map(coreName).join('  /  ');
+  const work = Lw(w, 'work'), medium = Lw(w, 'medium'), desc = Lw(w, 'desc'), cap = Lw(w, 'cap'), cat = Lw(w, 'catalogue');
+  const paras = t => (t || '').split(/\n\n+/).map(p => `<p>${esc(p)}</p>`).join('');
+  const inp = (k, v, ph = '') => `<input data-mf="${k}" value="${esc(v || '')}" placeholder="${esc(ph)}">`;
+  const area = (k, v, ph = '', h = 110) => `<textarea data-mf="${k}" placeholder="${esc(ph)}" style="min-height:${h}px">${esc(v || '')}</textarea>`;
+  const row = (k, view, ed, opt) => `<div class="mf"><span class="k">${k}${opt ? `<span class="opt">${opt}</span>` : ''}</span>${edit ? ed : view}</div>`;
+  // in editing, the image box itself opens the gallery: + to add, or click the picture to replace it
+  const src = MODAL.img || w.img;
+  const img = edit ? `<label class="imgpick ${src ? 'has' : ''}">${src ? `<img src="${src}" alt="">` : ''}<span class="imgpick-in">${PLUS}<span>${src ? X('Replace image', 'Sostituisci immagine') : X('Add an image', 'Aggiungi un’immagine')}</span></span><input type="file" accept="image/*" data-imgpick hidden></label>`
+    : src ? `<img src="${src}" alt="${esc(cap || w.artist)}">` : `<div class="noimg t-body">No image yet</div>`;
+  bg.innerHTML = `<div class="mdwrap">${sides}<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(w.artist)}">
+    <div class="top-row"><span class="lbl">${w.isNew ? X('New work', 'Nuova opera') : edit ? 'Work · editing' : 'Work · details'}</span>${navHtml}<span class="edit-actions">${edit
+      ? '<button class="txt-btn" data-m-cancel>Cancel</button><button class="txt-btn primary" data-m-save>Save</button>'
+      : '<button class="txt-btn" data-m-edit>Edit</button><button class="txt-btn" data-m-close>Close</button>'}</span></div>
+    <div class="hero"><div>${img}${cap ? `<p class="cap t-body" style="font-size:12px;line-height:1.3">${esc(cap)}</p>` : ''}</div>
+      <div>${edit ? `<div class="heading-edit" style="grid-template-columns:1fr"><span class="lbl">Artist</span>${inp('artist', w.artist)}<span class="lbl">Work</span>${inp('work', work)}<span class="lbl">Year</span>${inp('year', w.year)}<span class="lbl">Medium</span>${inp('medium', medium)}<span class="lbl">${X('Artist’s website or portfolio', 'Sito o portfolio dell’artista')}</span>${inp('link', (w.link || {}).url, 'https://')}</div>`
+        : `<h2>${esc(w.artist)}</h2><p class="wk t-body-l">${esc(work)}</p><p class="t-body" style="margin:0 0 6px">${esc([w.year, medium].filter(Boolean).join(' · '))}</p><p class="t-label" style="margin:14px 0 0">${esc(rooms)}</p>${linkHtml(w)}`}</div></div>
+    ${row('Why is it here', w.why ? paras(w.why) : `<span class="why-empty t-body">Not written yet. Tell visitors why this work is in this room, next to the others.</span>`, area('why', w.why, 'Why did you place this work here?'), X('Optional · written by the curator', 'Facoltativo · scritto da chi cura') + (w.sim && w.sim.why ? simTag() : ''))}
+    ${row('Description', `<div class="t-body">${paras(desc)}</div>`, area('desc', desc))}
+    ${row(X('Artist’s thought', 'Pensiero dell’artista'), w.thought ? `<div class="t-body">${paras(w.thought)}</div>` : `<span class="why-empty t-body">${X('Not added. A statement or a quote by the artist about the work, if there is one.', 'Non aggiunto. Una dichiarazione o una citazione dell’artista sull’opera, se c’è.')}</span>`, area('thought', w.thought, X('What the artist says about this work, in their own words', 'Cosa dice l’artista di quest’opera, con le sue parole')), X('Optional · in the artist’s words', 'Facoltativo · con le parole dell’artista') + (w.sim && w.sim.thought ? simTag() : ''))}
+    ${row('Catalogue text', cat ? `<div class="t-body">${paras(cat)}</div>` : '<span class="why-empty t-body">—</span>', area('catalogue', cat, '', 220), cat ? 'From the catalogue · translated from the Italian edition' : '')}
+    ${row('Rooms', `<span class="t-body">${esc(rooms)}</span>`, inp('rooms', roomsText(w.rooms), X('e.g. Corderie · Room 2', 'es. Corderie · Sala 2')))}
+    ${row('Curatorial cores', cores ? `<span class="t-body">${esc(cores)}</span>` : '<span class="why-empty t-body">Not assigned yet</span>', inp('cores', (w.cores || []).map(coreName).join('  /  '), 'e.g. Knowledge of the body  /  Procession'))}
+    <p class="src t-body">${X('Sources', 'Fonti')}  ·  ${S.wo.files.length ? S.wo.files.map(f => esc(f.name)).join('  ·  ') + '  ·  catalogo_in_minor_keys.pdf' : X('added by hand', 'aggiunta a mano')}</p></div></div>`;
+  bg.classList.add('show');
+  (bg.querySelector('input,textarea,button') || bg).focus();
+}
+/* the link to the artist's own site, portfolio, gallery or archive: says which one it is, and opens in a new tab */
+const LINKKIND = { site: ['Artist’s website', 'Sito dell’artista'], gallery: ['Gallery page', 'Pagina della galleria'], biennale: ['Biennale page', 'Pagina della Biennale'], archive: ['Archive', 'Archivio'], other: ['Website', 'Sito'] };
+const simTag = () => `<span class="simtag">${X('Simulated text', 'Testo simulato')}</span>`;
+function linkHtml(w) { const l = w.link; if (!l || !l.url) return '';
+  let host = ''; try { host = new URL(l.url).hostname.replace(/^www\./, ''); } catch (e) { host = l.url; }
+  const k = LINKKIND[l.kind] || LINKKIND.other;
+  return `<a class="wlink" href="${esc(l.url)}" target="_blank" rel="noopener">${X(k[0], k[1])} <span aria-hidden="true">↗</span><span class="host">${esc(host)}</span></a>`; }
+/* preview of an uploaded document: pages, tables, images, captions or a link */
+function openPreview(key) {
+  const [k, i] = key.split(':'), f = S[k].files[+i]; if (!f) return;
+  const src = Object.values({ ex: D.exhibition, sp: D.spaces, wo: D.works }).flatMap(x => x.files).find(x => x.name === f.name) || {};
+  const pv = f.preview || src.preview || { type: 'none' };
+  const works = (S.wo.works.length ? S.wo.works : D.works.list).slice().sort((x, y) => (x.pos || 99) - (y.pos || 99));
+  let body = '';
+  if (pv.type === 'pages') body = (pv.note ? `<p class="t-body pv-note">${esc(pv.note)}</p>` : '') + `<div class="pv-pages ${pv.wide ? 'wide' : ''}">${pv.pages.map((p, n) => `<figure><img src="${p}" alt="${esc(f.name)}, page ${n + 1}" loading="lazy"><figcaption class="t-label">${n + 1} / ${pv.pages.length}</figcaption></figure>`).join('')}</div>`;
+  if (pv.type === 'table') body = `<table class="pv-table t-body"><thead><tr><th>N.</th><th>Artist</th><th>Work</th><th>Year</th><th>Medium</th><th>Room</th></tr></thead><tbody>${works.map(w => `<tr><td>${w.pos || ''}</td><td>${esc(w.artist)}</td><td>${esc(Lw(w, 'work'))}</td><td>${esc(w.year || '')}</td><td>${esc(Lw(w, 'medium'))}</td><td>${esc(roomsText(w.rooms))}</td></tr>`).join('')}</tbody></table>`;
+  if (pv.type === 'images') body = `<div class="pv-grid">${works.filter(w => w.img).map(w => `<figure><img src="${w.img}" alt="${esc(w.artist)}" loading="lazy"><figcaption class="t-body">${esc(w.img.split('/').pop())}</figcaption></figure>`).join('')}</div>`;
+  if (pv.type === 'captions') body = `<div class="pv-doc">${works.map(w => `<p class="t-body"><strong>${esc(w.artist)}</strong><br>${esc(Lw(w, 'cap') || [Lw(w, 'work'), w.year, Lw(w, 'medium')].filter(Boolean).join(', '))}</p>`).join('')}</div>`;
+  if (pv.type === 'link') body = `<p class="t-body-l">${esc(f.name)}</p><p class="t-body" style="color:var(--muted)">A web page is not copied into Asterism: open it in a new tab.</p><a class="btn" href="${pv.url}" target="_blank" rel="noopener">Open the page ↗</a>`;
+  if (pv.type === 'none') body = `<p class="t-body" style="color:var(--muted)">This file is listed in the project but not included in the prototype, so there is nothing to preview.</p>`;
+  const bg = document.querySelector('.modal-bg');
+  // previous / next file, across the three steps in order (as listed in Check); same arrows as the work details
+  const seq = ['ex', 'sp', 'wo'].flatMap(s2 => S[s2].files.map((_, n) => s2 + ':' + n)), at = seq.indexOf(key);
+  const side = (to, d) => `<button class="mside ${d < 0 ? 'l' : 'r'}" data-dir="${d}" ${to ? `data-pv-go="${to}"` : 'disabled'} aria-label="${d < 0 ? X('Previous file', 'File precedente') : X('Next file', 'File successivo')}">${d < 0 ? ARROW_L : ARROW_R}</button>`;
+  const many = seq.length > 1 && at >= 0;
+  bg.innerHTML = `<div class="mdwrap wide">${many ? side(seq[at - 1], -1) + side(seq[at + 1], 1) : ''}<div class="modal preview" role="dialog" aria-modal="true" aria-label="${esc(f.name)}">
+    <div class="top-row"><span><span class="lbl">${esc(f.kind)}</span><br><span class="t-body-l">${esc(f.name)}</span></span>${many ? `<span class="t-label mcount">${at + 1} / ${seq.length}</span>` : ''}<span class="edit-actions"><button class="txt-btn" data-m-close>Close</button></span></div>${body}</div></div>`;
+  MODAL = { preview: true }; bg.classList.add('show'); bg.querySelector('[data-m-close]').focus();
+}
+// end of an edit started from Check: keep editing, or go back to Check
+function editDone() { save();
+  const bg = document.querySelector('.modal-bg');
+  bg.innerHTML = `<div class="modal ask" role="dialog" aria-modal="true" aria-label="${X('Changes saved', 'Modifiche salvate')}"><p class="lbl">${X('Changes saved', 'Modifiche salvate')}</p>
+    <p class="t-body-l">${X('Do you want to keep editing this step, or go back to Check?', 'Vuoi continuare a modificare questa fase o tornare alla Verifica?')}</p><p class="t-body m">${X('The other steps have stayed as they were.', 'Le altre fasi sono rimaste come erano.')}</p>
+    <div class="ask-act"><button class="btn" data-m-close>${X('Keep editing', 'Continua a modificare')}</button><a class="btn primary" href="check.html" data-leave-edit>${X('Back to Check', 'Torna alla Verifica')} →</a></div></div>`;
+  MODAL = { ask: true }; bg.classList.add('show'); bg.querySelector('[data-leave-edit]').focus(); }
+function closeModal() { MODAL = null; const bg = document.querySelector('.modal-bg'); bg.classList.remove('show'); bg.innerHTML = ''; }
+function parseRooms(txt) {
+  const out = [];
+  txt.split('/').forEach(seg => {
+    const m = seg.match(/^(.*?)·\s*(?:Rooms?|Sal[ae])\s*([\d,\sande]+)$/i); if (!m) return;
+    const name = m[1].trim(); const v = S.sp.venues.find(x => short(x.name).toLowerCase() === name.toLowerCase() || x.name.toLowerCase() === name.toLowerCase());
+    (m[2].match(/\d+/g) || []).forEach(n => out.push([v ? v.name : name, +n]));
+  });
+  return out;
+}
+// an added work that was never saved with a name disappears when its window is closed
+function dropNew() { const w = MODAL && S.wo.works[MODAL.i]; if (!w || !w.isNew) return false; S.wo.works.splice(MODAL.i, 1); closeModal(); render(); return true; }
+function saveModal() {
+  const w = S.wo.works[MODAL.i], bg = document.querySelector('.modal-bg'), g = k => (bg.querySelector(`[data-mf="${k}"]`) || { value: '' }).value.trim();
+  // the texts are saved in the language you are reading
+  const k = f => ITL ? f + '_it' : f;
+  if (MODAL.img) w.img = MODAL.img;
+  if (w.isNew && !g('artist') && !g('work')) { toast(X('Write at least the artist or the title', 'Scrivi almeno l’artista o il titolo')); return; }
+  w.artist = g('artist') || w.artist || X('Untitled', 'Senza titolo'); w[k('work')] = g('work'); if (w.isNew) { delete w.isNew; w.short = w.short || g('work'); toast(X('Work added', 'Opera aggiunta')); } w.year = g('year'); w[k('medium')] = g('medium');
+  ['why', 'thought'].forEach(k => { const v = g(k); if (w.sim && w.sim[k] && v !== w[k]) delete w.sim[k]; w[k] = v; }); { const u = g('link'); w.link = u ? { url: /^https?:\/\//.test(u) ? u : 'https://' + u, kind: (w.link && w.link.url === u) ? w.link.kind : 'other' } : null; } w[k('desc')] = g('desc'); w[k('catalogue')] = g('catalogue');
+  w.rooms = parseRooms(g('rooms')); const back = Object.fromEntries(Object.entries(D.coresIt || {}).map(([en, it]) => [it, en]));
+  w.cores = g('cores').split('/').map(x => x.trim()).filter(Boolean).map(c => back[c] || c);
+  if (PAGE === 'validate') touched('w:' + w.artist);
+  save(); const i = MODAL.i; render(); openWork(i, false);
+}
+
+/* ---------- render + events ---------- */
+/* Publish: the phone keeps its proportions and shrinks to fit the screen, so the page title with the completed asterisk stays */
+function fitPhone() { const ph = document.querySelector('.pb-phone'), pb = document.querySelector('.pb'); if (!ph || !pb) return; ph.style.zoom = 1;
+  if (innerWidth <= 1200) return;
+  document.body.style.setProperty('--pbtop', Math.round(pb.getBoundingClientRect().top) + 'px');
+  const top = ph.getBoundingClientRect().top, z = Math.max(.4, Math.min(1, (innerHeight - 56 - 24 - top) / ph.offsetHeight)); ph.style.zoom = z.toFixed(3); }
+addEventListener('resize', () => fitPhone());
+function render() {
+  applyCats();
+  if (PAGE === 'visit') { document.querySelector('main.content').innerHTML = VISIT(); return; }
+  // the columns that scroll on their own keep their place when the page redraws (a click on an option must not jump to the top)
+  const KEEP = ['.sty-ctl', '.pb-ctl', '.dv-prev', '.dl2'], kept = KEEP.map(sel => { const e = document.querySelector(sel); return e ? e.scrollTop : 0; }), wy = scrollY;
+  document.querySelector('main.content').innerHTML = PAGES[PAGE]();
+  KEEP.forEach((sel, i) => { const e = document.querySelector(sel); if (e && kept[i]) e.scrollTop = kept[i]; });
+  if (Math.abs(scrollY - wy) > 1) scrollTo(0, wy);
+  if (PAGE === 'map' && window.ASTMAP) ASTMAP.mount({ S, D, X, esc, coreName, Lw, save, openWork, dd, fl, toast, ITL, PLUS });
+  sideBars(); fitPhone();
+  // the strip follows what you complete on this page
+  document.querySelectorAll('.steps a, .steps span.s').forEach((el, i) => { const k = ['exhibition', 'spaces', 'works', 'check', 'map', 'style', 'download', 'publish'][i]; el.classList.toggle('done', !!k && done[k]().every(Boolean)); });
+  const nav = { exhibition: [{ href: 'index.html', label: 'Back' }, { href: 'spaces.html', label: 'Continue' }],
+    spaces: [{ href: 'exhibition.html', label: 'Back' }, { href: 'works.html', label: 'Continue' }],
+    works: [{ href: 'spaces.html', label: 'Back' }, { href: 'check.html', label: 'Continue' }],
+    check: [{ href: 'works.html', label: 'Back' }, { label: 'Generate the map' }],
+    map: [{ href: 'check.html', label: 'Back' }, { label: mapOk() ? 'Continue' : X('Validate the map', 'Convalida la mappa') }],
+    style: [{ href: 'map.html', label: 'Back' }, { href: 'download.html', label: 'Continue' }],
+    download: [{ href: 'style.html', label: 'Back' }, { href: 'publish.html', label: 'Continue' }],
+    publish: [{ href: 'download.html', label: 'Back' }, S.pub && S.pub.at && !pubChanged() ? { href: 'account.html', label: X('Done', 'Fine'), end: true } : { label: S.pub && S.pub.at ? X('Publish the changes', 'Pubblica le modifiche') : X('Publish', 'Pubblica') }],
+    insights: [{ href: 'account.html', label: X('Your account', 'Il tuo account') }, null] }[PAGE];
+  if (FROMCHECK) {
+    stepnav({ href: 'check.html', label: X('Back to Check', 'Torna alla Verifica') }, { label: X('Done editing', 'Fine modifica') });
+    document.getElementById('next-btn').onclick = editDone; } else if (nav) stepnav(...nav); else { const sn = document.querySelector('.stepnav'); if (sn) sn.remove(); }
+  const nb = document.getElementById('next-btn');
+  // changes made on the map after validating are caught here: they ask to validate again
+  if (nb && PAGE === 'map') nb.onclick = () => { if (mapOk()) location.href = 'style.html'; else mapValidate(); };
+  if (nb && PAGE === 'publish') nb.onclick = pubGo;
+  // the style counts as confirmed when you move on: no separate button
+  if (PAGE === 'style') { const nx = document.querySelector('.stepnav .next'); if (nx) nx.addEventListener('click', () => { STY().ok = 1; save(); }); }
+  if (nb && PAGE === 'check') nb.onclick = () => { S.checked = true; save(); location.href = 'map.html'; };
+
+}
+function toast(t, undo) { const el = document.querySelector('.toast'); el.innerHTML = `<span>${esc(t)}</span>` + (undo ? `<button type="button">${X('Undo', 'Annulla')}</button>` : '');
+  if (undo) el.querySelector('button').onclick = () => { el.classList.remove('show'); undo(); };
+  el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), undo ? 6000 : 3200); }
+
+function upload() {
+  const dz = document.querySelector('[data-drop]'); dz.classList.add('reading');
+  setTimeout(() => {
+    if (PAGE === 'exhibition') { const e = D.exhibition; Object.assign(S.ex, { files: clone(e.files), details: clone(e.details), details_it: clone(e.details_it), concept: e.concept, concept_it: e.concept_it, theme: e.theme, theme_it: e.theme_it, cores: clone(e.cores) }); }
+    if (PAGE === 'spaces') { S.sp = { files: clone(D.spaces.files), venues: clone(D.spaces.venues) }; }
+    if (PAGE === 'works') { S.wo = { files: clone(D.works.files), works: clone(D.works.list) }; }
+    save(); render();
+  }, 1100);
+}
+
+/* filter dropdowns: open / choose / close; choosing a room also sets its venue, changing venue drops a room of another venue */
+function closeDD(except) { document.querySelectorAll('.dd.open').forEach(d => { if (d !== except) { d.classList.remove('open'); d.querySelector('.dd-btn').setAttribute('aria-expanded', 'false'); } }); }
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.dd-btn'), opt = e.target.closest('[data-ddv]');
+  if (btn) { const d = btn.parentElement, o = !d.classList.contains('open'); closeDD(d); d.classList.toggle('open', o); btn.setAttribute('aria-expanded', o);
+    if (o) (d.querySelector('[data-ddv].on') || d.querySelector('[data-ddv]')).focus(); e.stopImmediatePropagation(); return; }
+  if (opt) { const key = opt.closest('.dd').dataset.dd, v = opt.dataset.ddv, secEl = opt.closest('.sec'), sec = secEl ? secEl.dataset.sec : '';
+    if (key[0] === 'm') { closeDD(); ASTMAP.filter(key.slice(1), v); const b3 = document.querySelector(`.dd[data-dd="${key}"] .dd-btn`); if (b3) b3.focus(); e.stopImmediatePropagation(); return; }
+    if (key === 'swork') { closeDD(); STY().work = v; save(); render(); e.stopImmediatePropagation(); return; }
+    if (key === 'sspace') { closeDD(); STY().space = v; save(); render(); e.stopImmediatePropagation(); return; }
+    if (key === 'venue') { F.venue = v; if (F.room && !F.room.startsWith(v + '|')) F.room = ''; }
+    if (key === 'room') { F.room = v; if (v) F.venue = v.split('|')[0]; }
+    if (key === 'core') F.core = v;
+    if (key === 'pvenue') { FP.venue = v; if (FP.room && !FP.room.startsWith(v + '|')) FP.room = ''; }
+    if (key === 'proom') { FP.room = v; if (v) FP.venue = v.split('|')[0]; }
+    if (key === 'ptype') FP.type = v;
+    render(); const b2 = document.querySelector(`.sec[data-sec="${sec}"] .dd[data-dd="${key}"] .dd-btn`); if (b2) b2.focus(); e.stopImmediatePropagation(); return; }
+  if (!e.target.closest('.dd')) closeDD();
+}, true);
+document.addEventListener('click', e => { if (e.target.closest('[data-preset]')) { FP.venue = FP.room = FP.type = ''; render(); } });
+document.addEventListener('keydown', e => { const d = e.target.closest && e.target.closest('.dd.open'); if (!d) return;
+  const os = [...d.querySelectorAll('[data-ddv]:not([disabled])')], i = os.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); (os[i + 1] || os[0]).focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); (os[i - 1] || os.at(-1)).focus(); }
+  if (e.key === 'Escape') { e.stopPropagation(); closeDD(); d.querySelector('.dd-btn').focus(); } }, true);
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-rename]'); if (!t) return;
+  const ds = t.dataset;
+  if (ds.styf) { const [k, v] = ds.styf.split('|'), st = STY(); st[k] = st[k].includes(v) ? st[k].filter(x => x !== v) : [...st[k], v]; st.ok = 0; save(); render(); return; }
+  if (ds.styfreset !== undefined) { const st = STY(); st.fcat = []; st.ftype = []; st.ok = 0; save(); render(); return; }
+  if (ds.sty) { const [k, v] = ds.sty.split('|'), st = STY(); if (k === 'star' && st.mark === 'image') return;
+    // a preset colour made for the other background becomes its twin on this one (fluo yellow does not read on paper)
+    if (k === 'bg' && st.bg !== v) { const i = DV_ACC[st.bg].findIndex(a => a[0].toLowerCase() === dvAcc().toLowerCase()); if (i >= 0 || !st.accent) st.accent = DV_ACC[v][Math.max(i, 0)][0]; }
+    st[k] = v; st.ok = 0; save(); render(); return; }
+  if (ds.acshape) { if (PAGE === 'account' && ACC) { ACC.shape = ds.acshape; saveAcc(); chrome(); render(); toast(X('Asterism changed', 'Asterisco cambiato')); } else { AF_SHAPE.k = ds.acshape; const keep = [...document.querySelectorAll('[data-af]')].map(e => [e.dataset.af, e.type === 'checkbox' ? e.checked : e.value]); render(); keep.forEach(([k, v]) => { const e = document.querySelector(`[data-af="${k}"]`); if (e) { if (e.type === 'checkbox') e.checked = v; else e.value = v; } }); } return; }
+  if (ds.actab) { AF.tab = ds.actab; render(); return; }
+  if (ds.acdemo !== undefined) { ACC = { name: X('Demo curator', 'Curatrice di prova'), email: 'curatela@inminorkeys.demo', inst: 'La Biennale di Venezia', role: 'curator', shape: AF_SHAPE.k || 'eight', since: Date.now(), on: true, team: [] }; saveAcc(); try { if (!(S.wo && S.wo.works && S.wo.works.length)) localStorage.setItem('asterism-loaddemo', NEXT_NEW ? 'exhibition.html' : 'account.html'); } catch (x) {} location.href = (() => { try { return localStorage.getItem('asterism-loaddemo') ? 'map.html' : null; } catch (x) { return null; } })() || (NEXT_NEW ? 'exhibition.html?new' : 'account.html'); return; }
+  // prototype shortcut: "Log in" with empty fields fills them with Serena's profile and enters (a demo address, never a real one)
+  if (ds.acin !== undefined && !((document.querySelector('[data-af="email"]') || {}).value || '').trim()) {
+    const fill = { email: 'serena.troisi@asterism.demo', pw: 'prototipo' }; Object.entries(fill).forEach(([k, val]) => { const e = document.querySelector(`[data-af="${k}"]`); if (e) e.value = val; });
+    ACC = Object.assign({ team: [], shape: myShape() }, ACC && ACC.email === fill.email ? ACC : {}, { name: 'Serena Troisi', email: fill.email, inst: (ACC && ACC.email === fill.email && ACC.inst) || 'Politecnico di Milano', role: (ACC && ACC.email === fill.email && ACC.role) || 'curator', since: (ACC && ACC.since) || Date.now(), on: true });
+    saveAcc(); setTimeout(() => { location.href = NEXT_NEW ? 'exhibition.html?new' : 'account.html'; }, 450); return; }
+  if (ds.acin !== undefined || ds.acup !== undefined) { const v = k => ((document.querySelector(`[data-af="${k}"]`) || {}).value || '').trim(), up = ds.acup !== undefined, em = v('email');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast(X('Write a valid email', 'Scrivi un’email valida')); return; }
+    if (up && v('pw').length < 8) { toast(X('The password needs at least 8 characters', 'La password deve avere almeno 8 caratteri')); return; }
+    if (!up && !v('pw')) { toast(X('Write your password', 'Scrivi la password')); return; }
+    if (up && !(document.querySelector('[data-af="ok"]') || {}).checked) { toast(X('Accept the terms to go on', 'Accetta i termini per continuare')); return; }
+    if (up && !v('name')) { toast(X('Write your name', 'Scrivi il tuo nome')); return; }
+    // the password is checked for length and then forgotten: it is never stored
+    if (up || !ACC || ACC.email !== em) ACC = { name: up ? v('name') : em.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), email: em, inst: up ? v('inst') : '', role: up ? v('role') : 'curator', shape: up ? (AF_SHAPE.k || 'eight') : 'eight', since: Date.now(), team: [] };
+    ACC.on = true; saveAcc(); location.href = NEXT_NEW ? 'exhibition.html?new' : 'account.html'; return; }
+  if (ds.acforgot !== undefined) { toast(X('If the email exists, a link to reset the password is on its way.', 'Se l’email esiste, sta arrivando un link per reimpostare la password.')); return; }
+  if (ds.acpro !== undefined) { ACC.plan = ds.acpro === '1' ? 'pro' : 'free'; saveAcc(); AF.newConfirm = false; render(); toast(ds.acpro === '1' ? X('You are on Pro (prototype: no payment)', 'Piano Pro attivo (prototipo: nessun pagamento)') : X('Back to the free plan', 'Di nuovo sul piano gratuito')); return; }
+  if (ds.acnew !== undefined) { AF.newConfirm = ds.acnew === 'pro' ? 'pro' : ds.acnew === '1'; render(); return; }
+  if (ds.acinvgo !== undefined) { const em = AF.invite.trim(), role = (document.querySelector('[data-acinvrole]') || {}).value || 'edit';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast(X('Write a valid email', 'Scrivi un’email valida')); return; }
+    ACC.team.push({ email: em, role, at: Date.now() }); AF.invite = ''; saveAcc(); render(); toast(X('Invitation sent (simulated)', 'Invito inviato (simulato)')); return; }
+  if (ds.acrm !== undefined) { const m = ACC.team.splice(+ds.acrm, 1)[0]; saveAcc(); render(); toast(X('Removed', 'Rimosso'), () => { ACC.team.splice(+ds.acrm, 0, m); saveAcc(); render(); }); return; }
+  if (ds.acout !== undefined) { ACC.on = false; saveAcc(); location.href = 'index.html'; return; }
+  if (ds.acdel !== undefined) { if (ds.acdel === '2') { ACC = null; saveAcc(); try { localStorage.removeItem(KEY); } catch (e) {} location.href = 'index.html'; return; } AF.delConfirm = ds.acdel === '1'; render(); return; }
+  if (ds.aclang) { try { localStorage.setItem('asterism-lang', ds.aclang); } catch (e) {} location.reload(); return; }
+  if (ds.acpref) { const [k, v] = ds.acpref.split('|'); ACC.prefs[k] = v; saveAcc(); render(); return; }
+  if (ds.pub) { const [k, v] = ds.pub.split('|'), c = PUB(); if (k === 'lang') { c.langs = c.langs.includes(v) ? (c.langs.length > 1 ? c.langs.filter(x => x !== v) : c.langs) : c.langs.concat(v); } else c[k] = v; save(); render(); return; }
+  if (ds.pubgo !== undefined) { const c = PUB(); if (!c.slug) { toast(X('Choose an address first', 'Prima scegli un indirizzo')); return; } S.pub = { at: (S.pub && S.pub.at) || Date.now(), cfg: JSON.parse(JSON.stringify(c)) }; save(); render(); toast(X('The exhibition is online', 'La mostra è online')); return; }
+  if (ds.pubstop !== undefined) { const keep = S.pub; S.pub = null; save(); render(); toast(X('Taken offline', 'Pubblicazione ritirata'), () => { S.pub = keep; save(); render(); }); return; }
+  if (ds.ins) { INS.period = ds.ins; render(); return; }
+  if (ds.insx !== undefined) { const d = insData(), rows = [['# ' + X('SIMULATED DATA: not real visits', 'DATI SIMULATI: non sono visite reali')], ['tipo', 'opera_a', 'opera_b', 'relazione', 'valore']]
+      .concat(d.scans.map(x => ['scansioni', x.w.artist, '', '', x.n]), d.follows.map(f => ['fili_seguiti', f.l.a, f.l.b, (f.l.type === 'contrast' ? 'contrasto di ' : 'connessione di ') + CATW[f.l.c4][1], f.n]), d.hours.map(h => ['ora_' + h.h, '', '', '', h.n]));
+    dlSave(new Blob([rows.map(r => r.map(c => /[",;\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\n')], { type: 'text/csv' }), 'sala2-analisi-simulata.csv'); return; }
+  if (ds.dl) { const [k, v] = ds.dl.split('|'); DLF[k] = v; render(); return; }
+  if (ds.dlopen) { DLF.open[ds.dlopen] = !DLF.open[ds.dlopen]; render(); return; }
+  if (ds.dlfold) { const g = ds.dlfold; dlGo(dlItems().filter(it => g === 'all' || it.group === g), g === 'all' ? 'asterism' : X(...DL_DIR[g])); return; }
+  if (ds.dlone) { dlGo(dlItems().filter(it => it.id === ds.dlone)); return; }
+  if (ds.styok !== undefined) { STY().ok = Date.now(); save(); render(); toast(X('Style confirmed', 'Stile confermato')); return; }
+  if (ds.mapok !== undefined) { VAL(); S.val.mapSig = mapSig(); S.val.mapAt = Date.now(); save(); location.href = 'style.html'; return; }
+  if (ds.vall !== undefined) { VAL(); S.val.at = Date.now(); S.val.edited = {}; VF.edit = ''; save(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast(X('Everything is validated', 'Tutto convalidato')); return; }
+  if (ds.vedit !== undefined) { VF.edit = ds.vedit; render(); const f = document.querySelector('.vlinkrow.open input, .vkw.open input'); if (f) f.focus(); return; }
+  if (ds.vclose !== undefined) { VF.edit = ''; render(); return; }
+  if (ds.ltype || ds.lcat) { const [id, val] = (ds.ltype || ds.lcat).split('|'), l = S.links.find(x => x.id === id); if (ds.ltype) l.type = val; else l.cat = val; touched('l:' + id); save(); render(); return; }
+  if (ds.ldel) { const l = S.links.find(x => x.id === ds.ldel), prev = l.status; l.status = 'rejected'; touched('l:' + l.id); VF.edit = ''; save(); render();
+    toast(X('Connection deleted: it leaves the map', 'Connessione eliminata: esce dalla mappa'), () => { l.status = prev; save(); render(); }); return; }
+  if (ds.kwvar) { VAL(); const [g, m] = ds.kwvar.split('|'), a = S.val.kwOff[g] = S.val.kwOff[g] || []; const k = a.indexOf(m); if (k >= 0) a.splice(k, 1); else a.push(m); touched('k:' + g); save(); render(); return; }
+  if (ds.vdraft !== undefined) { const w = S.wo.works[+ds.vdraft]; w.why = whyDraft(w); touched('w:' + w.artist); save(); render(); openWork(+ds.vdraft, true); const ta = document.querySelector('[data-mf="why"]'); if (ta) { ta.focus(); ta.setSelectionRange(0, ta.value.length); } return; }
+  if (ds.detailsEdit !== undefined) { openWork(+ds.detailsEdit, true); return; }
+  if (ds.fstatus) { F.status = F.status === ds.fstatus ? '' : ds.fstatus; render(); return; }
+  if ('freset' in ds) { Object.assign(F, { venue: '', room: '', core: '', q: '', status: '' }); render(); return; }
+  if (ds.toggle) { const n = +ds.toggle; S.open[PAGE] = S.open[PAGE] === n ? 0 : n; save(); render(); return; }
+  if ('choose' in ds) { upload(); return; }
+  if (ds.delFile !== undefined) { const k = { exhibition: 'ex', spaces: 'sp', works: 'wo' }[PAGE], i = +ds.delFile, f = S[k].files.splice(i, 1)[0]; toBin({ t: 'file', k, i, f }); save(); render();
+    toast(X(`${f.name} moved to the bin`, `${f.name} spostato nel cestino`), () => { binRestore(TR().findIndex(b => b.f === f)); }); return; }
+  if (ds.edit) { startEdit(t.closest('.field')); return; }
+  if (ds.delCore !== undefined) { S.ex.cores.splice(+ds.delCore, 1); save(); render(); return; }
+  if (ds.rename !== undefined) { coreInput(t.closest('.chip'), +ds.rename); return; }
+  if ('addCore' in ds) { coreInput(t, -1); return; }
+  if (ds.addRoom !== undefined) { const i = +ds.addRoom; ADD_ROOM = i; render(); const f = document.querySelector(`[data-field="room:${i}:${S.sp.venues[i].rooms.length}"]`); if (f) startEdit(f); return; }
+  if (ds.delRoom !== undefined) { const [i, j] = ds.delRoom.split(':').map(Number), R = S.sp.venues[i].rooms, r = R.splice(j, 1)[0]; toBin({ t: 'room', vi: i, vn: S.sp.venues[i].name, r }); save(); render(); toast(X('Room ', 'Sala ') + r + X(' moved to the bin', ' spostata nel cestino'), () => binRestore(0)); return; }
+  if ('addVenue' in ds) { S.sp.venues.push({ name: '', rooms: [], plan: '' }); save(); render(); startEdit(document.querySelector(`[data-field="venue:${S.sp.venues.length - 1}"]`)); return; }
+  if (ds.delWork !== undefined) { const w = S.wo.works[+ds.delWork]; w.removed = Date.now(); save(); render();
+    toast(X(`${w.artist} moved to the bin`, `${w.artist} spostata nel cestino`), () => { delete w.removed; save(); render(); }); return; }
+  if (ds.delVenue !== undefined) { const i = +ds.delVenue, v = S.sp.venues.splice(i, 1)[0]; toBin({ t: 'venue', i, v }); save(); render();
+    toast(X(`${v.name || 'Venue'} moved to the bin`, `${v.name || 'Sede'} spostata nel cestino`), () => binRestore(0)); return; }
+  // a new work opens straight in the window with all its fields; closed without a name, it is not added
+  if ('addWork' in ds) { S.wo.works.push({ artist: '', work: '', short: '', rooms: [], cores: [], desc: '', why: '', isNew: true }); openWork(S.wo.works.length - 1, true); const f = document.querySelector('[data-mf="artist"]'); if (f) f.focus(); return; }
+  if ('nwCancel' in ds) { NEWWORK = false; render(); return; }
+  if ('nwSave' in ds) { const a = document.querySelector('[data-nw="artist"]').value.trim(), w = document.querySelector('[data-nw="work"]').value.trim();
+    if (a || w) S.wo.works.push({ artist: a || 'Untitled', work: w, short: w, rooms: [], cores: [], desc: '' }); NEWWORK = false; save(); render(); return; }
+  if (ds.ckdelw !== undefined) { const w = S.wo.works[+ds.ckdelw]; w.removed = Date.now(); save(); render(); toast(X(`${w.artist} moved to the bin`, `${w.artist} spostata nel cestino`), () => { delete w.removed; save(); render(); }); return; }
+  if (ds.ckdelf) { const [k, n] = ds.ckdelf.split(':'), f = S[k].files.splice(+n, 1)[0]; toBin({ t: 'file', k, i: +n, f }); save(); render(); toast(X(`${f.name} moved to the bin`, `${f.name} spostato nel cestino`), () => binRestore(TR().findIndex(b => b.f === f))); return; }
+  if (ds.binback !== undefined) { const it = binItems()[+ds.binback]; if (it) { it.restore(); save(); render(); toast(X(`${it.name} restored`, `${it.name} ripristinato`)); } return; }
+  if (ds.binkill !== undefined) { const it = binItems()[+ds.binkill]; if (it) { it.kill(); save(); render(); toast(X(`${it.name} deleted for good`, `${it.name} eliminato per sempre`)); } return; }
+  if (ds.binempty !== undefined) { if (ds.binempty === '1') { BIN_ASK = true; render(); return; } if (ds.binempty === '2') binItems().slice().forEach(it => it.kill()); BIN_ASK = false; save(); render(); if (ds.binempty === '2') toast(X('Bin emptied', 'Cestino svuotato')); return; }
+  if (ds.preview) { openPreview(ds.preview); return; }
+  if (ds.pvGo) { const d = t.dataset.dir; openPreview(ds.pvGo); const b = document.querySelector(`.mdwrap .mside[data-dir="${d}"]:not([disabled])`) || document.querySelector('.mdwrap .mside:not([disabled])'); if (b) b.focus(); return; }
+  if (ds.details !== undefined) { openWork(+ds.details, false); return; }
+  if ('mEdit' in ds) { openWork(MODAL.i, true); return; }
+  if ('mCancel' in ds) { if (dropNew()) return; openWork(MODAL.i, false); return; }
+  if ('mSave' in ds) { saveModal(); return; }
+  if ('mClose' in ds) { if (dropNew()) return; closeModal(); return; }
+  if (ds.mGo !== undefined) { const d = t.dataset.dir; openWork(+ds.mGo); const b = document.querySelector(`.mdwrap .mside[data-dir="${d}"]:not([disabled])`) || document.querySelector('.mdwrap .mside:not([disabled])'); if (b) b.focus(); return; }
+});
+function coreInput(el, i) {
+  const chip = document.createElement('span'); chip.className = 'chip typing';
+  chip.innerHTML = `<input value="${i >= 0 ? esc(S.ex.cores[i]) : ''}" placeholder="Type a core and press Enter" aria-label="Curatorial core">`;
+  el.replaceWith(chip); const inp = chip.querySelector('input'); inp.focus();
+  const done_ = ok => { const v = inp.value.trim(); if (ok && v) { if (i >= 0) S.ex.cores[i] = v; else S.ex.cores.push(v); save(); } render(); };
+  inp.onkeydown = e => { if (e.key === 'Enter') done_(true); if (e.key === 'Escape') done_(false); };
+  inp.onblur = () => done_(true);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && MODAL) { if (!dropNew()) closeModal(); }
+  // ← → move between works when the card is open (not while typing)
+  if (MODAL && !MODAL.edit && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input,textarea')) {
+    const b = document.querySelector(`.mdwrap .mside[data-dir="${e.key === 'ArrowLeft' ? -1 : 1}"]:not([disabled])`); if (b) { e.preventDefault(); b.click(); } } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-af]')) { const b = document.querySelector('[data-acin],[data-acup]'); if (b) b.click(); } });
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-imgpick]')) { const f = e.target.files && e.target.files[0]; if (!f || !MODAL) return;
+    // kept in the window until Save; large photos are scaled down so the project still fits in the browser
+    const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      MODAL.img = c.toDataURL('image/jpeg', .82); const box = document.querySelector('.imgpick'); if (box) { box.classList.add('has'); box.querySelector('img') ? box.querySelector('img').src = MODAL.img : box.insertAdjacentHTML('afterbegin', `<img src="${MODAL.img}" alt="">`); box.querySelector('.imgpick-in span').textContent = X('Replace image', 'Sostituisci immagine'); } }; im.src = r.result; }; r.readAsDataURL(f); return; }
+  if (e.target.matches('[data-acrole]')) { ACC.team[+e.target.dataset.acrole].role = e.target.value; saveAcc(); return; }
+  if (e.target.matches('select[data-acp]')) { ACC[e.target.dataset.acp] = e.target.value; saveAcc(); return; }
+  if (e.target.matches('[data-pubdate]')) { PUB()[e.target.dataset.pubdate] = e.target.value; save(); render(); return; }
+  if (e.target.matches('[data-pubprev]')) { INS.prev = +e.target.value; render(); return; }
+  if (e.target.matches('[data-stycolor]')) { render(); return; }
+  if (e.target.matches('[data-stywork]')) { STY().work = e.target.value; save(); const p = document.querySelector('.dv-prev'); if (p) p.innerHTML = dvPreview(); } });
+document.addEventListener('input', e => {
+  if (e.target.matches('input[data-acp]')) { ACC[e.target.dataset.acp] = e.target.value; saveAcc(); return; }
+  if (e.target.matches('[data-acinv]')) { AF.invite = e.target.value; return; }
+  if (e.target.matches('[data-pubslug]')) { PUB().slug = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-'); save(); const b = document.querySelector('.pb-bar'); if (b) b.textContent = pubHost() + '?opera=' + (INS.prev || 8); return; }
+  if (e.target.matches('[data-stycolor]')) { STY().accent = e.target.value.toUpperCase(); S.style.ok = 0; save(); const p = document.querySelector('.dv-prev'); if (p) p.innerHTML = dvPreview(); return; }
+  if (e.target.matches('[data-lcontent]')) { const l = S.links.find(x => x.id === e.target.dataset.lcontent); l[ITL ? 'content_it' : 'content'] = e.target.value; touched('l:' + l.id); save(); return; }
+  if (e.target.matches('[data-kwname]')) { VAL(); S.val.kwName[e.target.dataset.kwname] = e.target.value; touched('k:' + e.target.dataset.kwname); save(); return; } });
+document.addEventListener('input', e => { if (!e.target.matches('[data-fq]')) return; F.q = e.target.value; const pos = e.target.selectionStart; const sec = e.target.closest('.sec').dataset.sec;
+  render(); const inp = document.querySelector(`.sec[data-sec="${sec}"] [data-fq]`); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); } });
+document.querySelector('.modal-bg').addEventListener('click', e => { if (e.target.classList.contains('modal-bg')) { if (!dropNew()) closeModal(); } });
+// drag and drop on the drop zone
+document.addEventListener('dragover', e => { const dz = e.target.closest && e.target.closest('[data-drop]'); if (dz) { e.preventDefault(); dz.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const dz = e.target.closest && e.target.closest('[data-drop]'); if (dz) dz.classList.remove('over'); });
+document.addEventListener('drop', e => { const dz = e.target.closest && e.target.closest('[data-drop]'); if (dz) { e.preventDefault(); dz.classList.remove('over'); upload(); } });
+
+/* header mark: turns in 3D around the vertical axis; faster on hover (same as the landing) */
+function spin() {
+  const svg = document.getElementById('spin'); if (!svg) return; const ring = svg.querySelector('.ring'), arms = svg.querySelector('.arms');
+  const R = 26.5, ry = 11, tz = Math.sqrt(R * R - ry * ry), Dd = 140, cx = 30, cy = 15;
+  const ringPts = [...Array(72)].map((_, i) => { const t = i / 72 * 2 * Math.PI; return [R * Math.cos(t), ry * Math.sin(t), tz * Math.sin(t)]; });
+  const lines = [[[-30, 0, 0], [30, 0, 0]], [[0, -14.5, 0], [0, 14.5, 0]], [[-20.4, -11.75, 0], [20.4, 11.75, 0]], [[-20.4, 11.75, 0], [20.4, -11.75, 0]]];
+  const pr = (p, a) => { const x = p[0] * Math.cos(a) + p[2] * Math.sin(a), z = -p[0] * Math.sin(a) + p[2] * Math.cos(a), k = 1 /* orthographic: symmetric at rest */; return (cx + x * k).toFixed(2) + ' ' + (cy + p[1] * k).toFixed(2); };
+  const draw = a => { ring.setAttribute('d', 'M' + ringPts.map(p => pr(p, a)).join('L') + 'Z'); arms.setAttribute('d', lines.map(l => 'M' + pr(l[0], a) + 'L' + pr(l[1], a)).join('')); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(0); return; }
+  let a = 0, last = performance.now(), speed = 2 * Math.PI / 9000; const link = svg.closest('a');
+  link.addEventListener('mouseenter', () => speed = 2 * Math.PI / 2500); link.addEventListener('mouseleave', () => speed = 2 * Math.PI / 9000);
+  const loop = t => { a += (t - last) * speed; last = t; draw(a); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+}
+
+if (PAGE !== 'visit') chrome();
+render();
+})();

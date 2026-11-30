@@ -1,0 +1,186 @@
+/* Asterism — English / Italian.
+   The pages are written in English. When the Italian version is chosen (header switch, kept in localStorage),
+   every fixed text of the interface is swapped with its Italian version as soon as it appears on the page.
+   The content (descriptions, catalogue texts, concept…) has its own Italian fields in js/data-i18n.js. */
+window.ASTI18N = (() => {
+  let lang = 'en';
+  try { lang = localStorage.getItem('asterism-lang') === 'it' ? 'it' : 'en'; } catch (e) {}
+  document.documentElement.lang = lang;
+
+  const IT = {
+    /* landing */
+    'Log in': 'Accedi', 'Make curatorial': 'Rendere visibile', 'thinking visible': 'il pensiero curatoriale',
+    'Drawn by curators,': 'Disegnata da chi cura,', 'told by artists,': 'raccontata da chi crea,', 'followed by visitors.': 'seguita da chi visita.',
+    'Asterism is a platform for curators, artists and institutions: it turns the connections between works into a map to follow during the visit. An asterism is a figure drawn by joining a few stars: here the stars are the works, and the lines are drawn by whoever curates the exhibition.':
+      'Asterism è una piattaforma per curatori, artisti e istituzioni: trasforma i legami tra le opere in una mappa da seguire durante la visita. Un asterismo è una figura che si disegna unendo alcune stelle: qui le stelle sono le opere, e le linee le traccia chi cura la mostra.',
+    'Curatorial mapping platform': 'Piattaforma di mappatura curatoriale', 'For curators, artists and visitors': 'Per chi cura, chi crea e chi visita',
+    'How it works': 'Come funziona',
+    'Upload the documents, the floor plans and the list of works you already have: Asterism reads them and fills in the exhibition. Then draw the connections between the works, check every link and choose the look. Finally, share it: download the materials, publish the map for visitors and see how they moved through the rooms.':
+      'Si parte dai materiali che esistono già: testi, planimetrie, elenco delle opere. Asterism li legge e ne ricava la struttura della mostra. Poi si tracciano i legami tra le opere, si verificano uno a uno e si sceglie l’aspetto della mappa. Infine la mappa si pubblica: i visitatori la seguono in sala e chi cura vede quali percorsi hanno scelto.',
+    'Features': 'Funzioni', 'Document reading': 'Lettura dei documenti', 'Fills in the details, the concept and the curatorial cores from your texts': 'Ricava dai tuoi testi i dati della mostra, il concept e i nuclei curatoriali',
+    'Floor plans': 'Planimetrie', 'Finds the venues and the rooms': 'Riconosce le sedi e le sale', 'Works': 'Opere', 'Places every work in its room': 'Mette ogni opera nella sua sala',
+    'Connections': 'Connessioni', 'Turns the lines you draw into paths across the rooms': 'Trasforma le linee che tracci in percorsi da una sala all’altra',
+    'Review': 'Revisione', 'Shows each connection with the reason you gave it': 'Ogni legame accanto al motivo per cui l’hai tracciato',
+    'Materials': 'Materiali', 'Files for print and screen, in the style you choose': 'File per la stampa e per lo schermo, nello stile che scegli',
+    'Visitor map': 'Mappa per i visitatori', 'Online, ready to follow in the rooms': 'Online, da seguire durante la visita',
+    'Insights': 'Analisi', 'Which paths visitors followed': 'Quali percorsi hanno seguito i visitatori', 'Start a new project': 'Inizia un nuovo progetto',
+    'Why is this artwork here?': 'Perché quest’opera è qui?', 'What does it share with the artwork in the next room?': 'Che cosa ha in comune con l’opera della sala accanto?',
+    'Who decided this order?': 'Chi ha deciso quest’ordine?', 'Where should I go next?': 'Dove vado adesso?', 'What did the curator see between these artworks?': 'Che cosa ci ha visto chi ha curato la mostra?',
+    'Asterism home': 'Asterism, home', 'Asterism — landing': 'Asterism — pagina iniziale', 'About Asterism': 'Su Asterism',
+    /* header, steps, navigation */
+    'Account': 'Account', 'Exhibition': 'Mostra', 'Spaces': 'Spazi', 'Check': 'Verifica', 'Map': 'Mappa', 'Validate': 'Convalida', 'Style': 'Stile',
+    'Download': 'Download', 'Publish': 'Pubblica', 'Back': 'Indietro', 'Continue': 'Continua', 'Generate the map': 'Genera la mappa',
+    'Steps': 'Fasi', 'Step': 'Fase', 'Step navigation': 'Navigazione tra le fasi', 'Asterism — back to the landing': 'Asterism — torna alla pagina iniziale',
+    'The exhibition': 'La mostra', 'New exhibition': 'Nuova mostra', 'Completed': 'Completato', 'To complete': 'Da completare',
+    'Upload the exhibition’s documents: Asterism fills in the sections, you check them.':
+      'Carica i documenti della mostra: Asterism compila le sezioni, tu le controlli.',
+    'Upload the floor plans: Asterism fills in venues and rooms, you check them.':
+      'Carica le planimetrie delle sedi: Asterism compila sedi e sale, tu le controlli.',
+    'Upload the list of works: Asterism places them in the rooms, you check them.':
+      'Carica l’elenco delle opere: Asterism le colloca nelle sale, tu le controlli.',
+    'Everything you uploaded, in one place. Check it before the map is drawn.':
+      'Tutto quello che hai caricato, in un unico posto. Controllalo prima di generare la mappa.',
+    /* sections */
+    'Sources': 'Fonti', 'Details': 'Dettagli', 'Concept and overall theme': 'Concept e tema generale', 'Curatorial cores': 'Nuclei curatoriali',
+    'Venues': 'Sedi', 'Rooms': 'Sale', 'Works list': 'Elenco delle opere', 'Entries': 'Schede', 'Original files': 'File originali', 'Sheets': 'Schede', 'Concept and theme': 'Concept e tema', 'Plans': 'Piante', 'Work sheets': 'Schede opere', 'Artworks': 'Opere d’arte', 'Placement': 'Collocazione',
+    'Drag your files here': 'Trascina qui i tuoi file', 'or choose from your computer': 'oppure scegli dal tuo computer', 'Asterism is reading your files…': 'Asterism sta leggendo i tuoi file…',
+    'Read': 'Leggi', 'Not uploaded': 'Non caricato', 'Optional': 'Facoltativo',
+    'Curatorial text': 'Testo curatoriale', 'the concept, in the curator’s words': 'il concept, con le parole di chi cura', 'Press release': 'Comunicato stampa',
+    'title, dates, venues, institution': 'titolo, date, sedi, istituzione', 'Exhibition guide': 'Guida della mostra', 'the overall theme and its sections': 'il tema generale e le sue sezioni',
+    'Official web page': 'Pagina web ufficiale', 'a link to the exhibition page': 'un link alla pagina della mostra', 'Catalogue': 'Catalogo',
+    'Drop the exhibition’s documents, or fill in the sections by hand.': 'Trascina i documenti della mostra, oppure compila le sezioni a mano.',
+    'Asterism has read your documents.': 'Asterism ha letto i tuoi documenti.',
+    'Floor plans and the works come later, in 2 Spaces and 3 Works.': 'Le planimetrie e le opere arrivano dopo, in 2 Spazi e 3 Opere.',
+    'Title': 'Titolo', 'Curated by': 'A cura di', 'Institution': 'Istituzione', 'Dates': 'Date',
+    'Type the exhibition title': 'Scrivi il titolo della mostra', 'Type the curator or curatorial team': 'Scrivi chi cura la mostra', 'Type the institution': 'Scrivi l’istituzione',
+    'Type the venues': 'Scrivi le sedi', 'dd.mm.yyyy — dd.mm.yyyy': 'gg.mm.aaaa — gg.mm.aaaa',
+    'Concept': 'Concept', 'Overall theme': 'Tema generale', 'Type or paste the curatorial concept': 'Scrivi o incolla il concept curatoriale', 'Type or paste the overall theme': 'Scrivi o incolla il tema generale',
+    'The thematic nuclei Asterism found in your documents. Remove, rename or add one.': 'I nuclei tematici che Asterism ha trovato nei tuoi documenti. Rimuovine, rinominane o aggiungine uno.',
+    'The thematic nuclei that organise the exhibition. Asterism will suggest them from your documents.': 'I nuclei tematici che organizzano la mostra. Asterism li suggerirà a partire dai tuoi documenti.',
+    '+ Add': '+ Aggiungi', 'Add': 'Aggiungi', 'Click to rename': 'Clicca per rinominare', 'Type a core and press Enter': 'Scrivi un nucleo e premi Invio', 'Curatorial core': 'Nucleo curatoriale',
+    'Save': 'Salva', 'Cancel': 'Annulla', 'Esc to cancel': 'Esc per annullare', 'Enter to save · Esc to cancel': 'Invio per salvare · Esc per annullare',
+    'one for each venue or building of the exhibition': 'una per ogni sede o edificio della mostra', 'List of rooms': 'Elenco delle sale', 'if you have no floor plan: the names of the rooms': 'se non hai una planimetria: i nomi delle sale',
+    'Drop the floor plans, or fill in the sections by hand.': 'Trascina le planimetrie, oppure compila le sezioni a mano.',
+    'Asterism has read your floor plans.': 'Asterism ha letto le tue planimetrie.',
+    'No floor plan? You can skip it: Asterism will take the rooms from the list of works.': 'Nessuna planimetria? Puoi saltarla: Asterism prenderà le sale dall’elenco delle opere.',
+    'Type the name of the venue': 'Scrivi il nome della sede', 'Add a venue': 'Aggiungi una sede', 'Type the rooms of this venue, or upload its floor plan': 'Scrivi le sale di questa sede, o carica la sua planimetria',
+    'Plan · Arsenale': 'Pianta · Arsenale', 'Plan · Central Pavilion': 'Pianta · Padiglione Centrale',
+    'List of works': 'Elenco delle opere', 'artist, title, year and medium of every work': 'artista, titolo, anno e tecnica di ogni opera', 'Images': 'Immagini',
+    'one image for each work': 'un’immagine per ogni opera', 'Wall texts': 'Didascalie', 'the captions and texts already written': 'le didascalie e i testi già scritti',
+    'Drop the list of works, or fill in the sections by hand.': 'Trascina l’elenco delle opere, oppure compila le sezioni a mano.',
+    'Asterism has read your list of works.': 'Asterism ha letto il tuo elenco delle opere.',
+    'No list of works? Add them one by one in 2 Works.': 'Nessun elenco delle opere? Aggiungile una per una in 2 Opere.',
+    /* works: filters, rows, placement */
+    'Filter the works': 'Filtra le opere', 'Floor plans read': 'Planimetrie lette', 'Kind of plan': 'Tipo di pianta', 'All plans': 'Tutte le piante', 'Venue plans': 'Piante delle sedi', 'Room layouts': 'Piante delle sale', 'Filter the floor plans': 'Filtra le planimetrie', 'Asterism has drawn the connections between the works from your cores and texts. Read every line, change what it says, reject it or add the ones that are missing.': 'Asterism ha tracciato le connessioni tra le opere a partire dai tuoi nuclei e testi. Leggi ogni linea, cambia ciò che dice, rifiutala o aggiungi quelle che mancano.', 'Previous work': 'Opera precedente', 'Next work': 'Opera successiva', 'Venue': 'Sede', 'Room': 'Sala', 'Artist or work': 'Artista o opera', 'All venues': 'Tutte le sedi', 'All rooms': 'Tutte le sale', 'All cores': 'Tutti i nuclei',
+    'Type a name or a title': 'Scrivi un nome o un titolo', 'Show only the works missing': 'Mostra solo le opere senza', 'Why it is here': 'Perché è qui', 'Cores': 'Nuclei', 'Image': 'Immagine',
+    'Reset': 'Azzera', 'No work matches these filters.': 'Nessuna opera corrisponde a questi filtri.', 'Untitled': 'Senza titolo', 'Artist': 'Artista', 'Describe the work': 'Descrivi l’opera',
+    'Add a work': 'Aggiungi un’opera', 'Not placed yet': 'Non ancora collocate', 'The works appear here, room by room, once you upload the list or add them in 2 Works.': 'Le opere compaiono qui, sala per sala, quando carichi l’elenco o le aggiungi in 2 Opere.',
+    'Arsenale · Corderie and Artiglierie': 'Arsenale · Corderie e Artiglierie', 'Giardini · Central Pavilion': 'Giardini · Padiglione Centrale',
+    /* check */
+    'To check': 'Da verificare', 'All clear': 'Tutto in ordine', 'Nothing to fix before the map.': 'Niente da sistemare prima della mappa.', 'Files': 'File', 'Edit': 'Modifica', 'Upload': 'Carica',
+    'No files: filled in by hand or still empty.': 'Nessun file: compilato a mano o ancora vuoto.', 'Go to exhibition': 'Vai alla mostra', 'Go to spaces': 'Vai agli spazi', 'Go to works': 'Vai alle opere',
+    'Some sections of 1 Exhibition are still empty.': 'Alcune sezioni di 1 Mostra sono ancora vuote.', 'Some sections of 2 Spaces are still empty.': 'Alcune sezioni di 2 Spazi sono ancora vuote.',
+    'There are no works yet.': 'Non ci sono ancora opere.', 'Language': 'Lingua', 'no works': 'nessuna opera',
+    /* work card and previews */
+    'Work · details': 'Opera · dettagli', 'Work · editing': 'Opera · modifica', 'Close': 'Chiudi', 'Replace image': 'Sostituisci immagine', 'Why is it here': 'Perché è qui',
+    'Not written yet. Tell visitors why this work is in this room, next to the others.': 'Non ancora scritto. Racconta al pubblico perché quest’opera è in questa sala, accanto alle altre.',
+    'Why did you place this work here?': 'Perché hai collocato qui quest’opera?', 'Optional · written by the curator': 'Facoltativo · scritto da chi cura', 'Description': 'Descrizione',
+    'Catalogue text': 'Testo del catalogo', 'Not assigned yet': 'Non ancora assegnati', 'No image yet': 'Ancora nessuna immagine', 'Year': 'Anno', 'Medium': 'Tecnica', 'Work': 'Opera', 'N.': 'N.',
+    'From the catalogue · translated from the Italian edition': 'Dal catalogo (edizione italiana)',
+    'e.g. Knowledge of the body  /  Procession': 'es. Sapere del corpo  /  Processione',
+    'Open the page ↗': 'Apri la pagina ↗', 'A web page is not copied into Asterism: open it in a new tab.': 'Una pagina web non viene copiata in Asterism: aprila in una nuova scheda.',
+    'This file is listed in the project but not included in the prototype, so there is nothing to preview.': 'Questo file è elencato nel progetto ma non è incluso nel prototipo, quindi non c’è nulla da mostrare in anteprima.',
+    'In Minor Keys, Parte I e II, di Koyo Kouoh (pagine del catalogo)': 'In Minor Keys, Parte I e II, di Koyo Kouoh (pagine del catalogo)',
+    'Pagine fotografate dal catalogo': 'Pagine fotografate dal catalogo'
+  };
+  // the core names, from the data
+  const C = (window.AST_DATA && window.AST_DATA.coresIt) || {}; Object.assign(IT, C);
+  // whole strings with a variable part
+  const RX = [
+    [/^(\d\d)  (.+)$/, (m, n, s) => n + '  ' + (IT[s] || s)],
+    [/^Step (\d+) \/ 10$/, (m, n) => `Fase ${n} / 10`],
+    [/^(Previous|Next) work: (.+)$/, (m, d, a) => `${d === 'Previous' ? 'Opera precedente' : 'Opera successiva'}: ${a}`],
+    [/^Venue (\d+)$/, (m, n) => `Sede ${n}`],
+    [/^All rooms of (.+)$/, (m, v) => `Tutte le sale di ${v}`],
+    [/^(\d+) sections completed$/, (m, n) => `${n} sezioni completate`],
+    [/^Open a preview of (.+)$/, (m, v) => `Apri un’anteprima di ${v}`],
+    [/^Delete (.+)$/, (m, v) => `Elimina ${v}`], [/^Edit (.+)$/, (m, v) => `Modifica ${IT[v] || v}`], [/^Remove (.+)$/, (m, v) => `Rimuovi ${IT[v] || v}`],
+    [/^Floor plan · (.+)$/, (m, v) => `Planimetria · ${v}`]
+  ];
+  // pieces inside longer strings (room names, venue names)
+  const PARTS = [
+    [/\bRooms ([\d, ]+) and (\d+)/g, 'Sale $1 e $2'], [/\bRoom (\d+)/g, 'Sala $1'], [/\bRooms (\d+)/g, 'Sale $1'], [/Central Pavilion/g, 'Padiglione Centrale'],
+    [/ · layout, click a number$/, ' · allestimento, clicca un numero'], [/, not to scale$/, ', non in scala'], [/^Layout of /, 'Pianta di '], [/, page (\d+)$/, ', pagina $1'], [/^e\.g\. /, 'es. ']
+  ];
+  const tr = s => {
+    const k = s.trim(); if (!k) return s;
+    let out = IT[k];
+    if (out === undefined) for (const [re, f] of RX) { const m = k.match(re); if (m) { out = f(...m); break; } }
+    if (out === undefined) { out = k; for (const [re, r] of PARTS) out = out.replace(re, r); }
+    return out === k ? s : s.replace(k, out);
+  };
+  const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  const SKIP = 'script,style,textarea,[data-raw]';
+  function apply(root) {
+    if (root.nodeType === 3) { if (!(root.parentElement && root.parentElement.closest(SKIP))) { const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; } return; }
+    if (root.nodeType !== 1 || root.closest(SKIP)) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest(SKIP) ? 2 : 1 });
+    let n; while ((n = w.nextNode())) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+    [root, ...root.querySelectorAll('[placeholder],[title],[aria-label],[alt]')].forEach(el => ATTRS.forEach(a => { if (el.hasAttribute && el.hasAttribute(a)) { const v = el.getAttribute(a), t = tr(v); if (t !== v) el.setAttribute(a, t); } }));
+  }
+  let obs;
+  function start() {
+    // the switch in the header: "EN / IT", the current language in black
+    document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b) return; e.preventDefault();
+      if (b.dataset.lang === lang) return; try { localStorage.setItem('asterism-lang', b.dataset.lang); } catch (er) {} location.reload(); });
+    document.querySelectorAll('[data-lang]').forEach(a => { a.classList.toggle('cur', a.dataset.lang === lang); a.setAttribute('aria-current', a.dataset.lang === lang); });
+    if (lang !== 'it') return;
+    const t = document.title.split(' · '); document.title = t.map(x => IT[x] || x).join(' · ');
+    apply(document.body);
+    obs = new MutationObserver(ms => { obs.disconnect(); ms.forEach(m => { if (m.type === 'childList') m.addedNodes.forEach(apply); else if (m.type === 'characterData') apply(m.target); else apply(m.target); });
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS }); });
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+  const sw = () => `<span class="lang" role="group" aria-label="Language"><a href="#" data-lang="en" class="${lang === 'en' ? 'cur' : ''}" aria-current="${lang === 'en'}" lang="en">EN</a><a href="#" data-lang="it" class="${lang === 'it' ? 'cur' : ''}" aria-current="${lang === 'it'}" lang="it">IT</a></span>`;
+  return { lang, tr, start, sw };
+})();
+ASTI18N.start();
+
+/* No orphans: in every paragraph the last word is tied to the one before with a non-breaking space,
+   so no browser leaves a single word alone on the last line. Runs on load and whenever a page redraws. */
+(() => {
+  const SEL = 'p,li,h1,h2,h3,.t-body,.t-body-l,.lab,.desc,.tagline,.statement,figcaption,.dl-name,.pn-intro';
+  const tie = el => {
+    if (el.closest('svg,textarea,[contenteditable],.marquee,.ticker')) return;
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), ts = []; let n;
+    while ((n = tw.nextNode())) if (n.nodeValue.trim()) ts.push(n);
+    if (!ts.length) return;
+    // short words (1-2 letters, and a few articles of 3) never stay at the end of a line: they go with the next word
+    ts.forEach(t => { let v = t.nodeValue, p; do { p = v; v = v.replace(/(^|[\s\u00A0(«“"])([\p{L}’'.]{1,2}|[Tt]he|[Ii]ts|[Aa]nd|[Uu]na|[Gg]li|[Dd]el|[Dd]ei) (?=\S)/gu, '$1$2\u00A0'); } while (v !== p); if (v !== t.nodeValue) t.nodeValue = v; });
+    const all = ts.map(t => t.nodeValue).join('');
+    if (all.trim().split(/\s+/).length < 4) return;
+    // the last regular space before the last word
+    for (let i = ts.length - 1; i >= 0; i--) {
+      const v = ts[i].nodeValue.replace(/\s+$/, ''), j = v.lastIndexOf(' ');
+      if (j < 0) { if (/\S/.test(v) && i < ts.length - 1) continue; continue; }
+      const last = v.slice(j + 1);
+      if (last.length > 14 || last.includes('\u00A0')) return; // already a bound group: no longer block
+      ts[i].nodeValue = v.slice(0, j) + ' ' + v.slice(j + 1) + ts[i].nodeValue.slice(v.length);
+      return;
+    }
+  };
+  const run = root => (root.querySelectorAll ? root : document).querySelectorAll(SEL).forEach(tie);
+  let q = 0;
+  const go = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; run(document); }); };
+  const start = () => { run(document); new MutationObserver(go).observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+/* The logo in the header switches the whole site between black on white and white on black; the choice is kept between pages. */
+document.addEventListener('click', e => {
+  const m = e.target.closest('a.mark'); if (!m) return;
+  e.preventDefault();
+  const dark = document.documentElement.classList.toggle('dark');
+  try { localStorage.setItem('asterism-theme', dark ? 'dark' : 'light'); } catch (x) {}
+  m.setAttribute('aria-pressed', dark);
+});

@@ -1,0 +1,28 @@
+/* Asterism — design tokens, taken from the Figma file (variables + text styles).
+   When a style changes in Figma, change it here: every page reads these values. */
+:root{
+  /* colours (Figma variables) */
+  --ink:#0B0B0B; --paper:#F2F1EE; --soft:#DADAD5; --muted:#6B6A66;
+  --on-ink:#FFFFFF; --white:#FFFFFF; --lime:#C9F68F; /* lime: paused for now */
+  --line:rgba(11,11,11,.14); /* very light rules inside the sections */
+  /* one font for the whole site */
+  --sans:'Akzidenz-Grotesk Next','Akzidenz-Grotesk Pro','Akzidenz-Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif;
+  /* the five text styles of the platform (Figma: Platform/…) */
+  --fs-display:96px;  /* Display — page titles */
+  --fs-heading:25px;  /* Heading — section rows, step navigation */
+  --fs-large:20px;    /* Body L — intro, values, names */
+  --fs-body:16px;     /* Body — descriptions, files, buttons */
+  --fs-label:15px;    /* Label — field names, links, status, header, steps strip (uppercase) */
+  /* layout */
+  --gutter:24px; --head:56px; --tick:24px; --indent:96px; --col-left:420px;
+}
+.t-display{font-size:clamp(56px,6.4vw,var(--fs-display));line-height:.84;letter-spacing:-.045em;text-transform:uppercase;font-weight:400}
+.t-heading{font-size:var(--fs-heading);line-height:1.2;letter-spacing:-.01em;text-transform:uppercase;font-weight:400}
+.t-body-l{font-size:var(--fs-large);line-height:1.25;letter-spacing:-.01em}
+.t-body{font-size:var(--fs-body);line-height:1.3}
+.t-label{font-size:var(--fs-label);line-height:1.2;letter-spacing:.03em;text-transform:uppercase}
+.t-medium{font-weight:500} /* Akzidenz-Grotesk Next Medium: header links and names */
+
+/* white on black: switched with the logo in the header, kept between pages */
+html.dark{--ink:#F2F1EE;--paper:#0B0B0B;--soft:#2A2A27;--muted:#9C9B95;--on-ink:#0B0B0B;--white:#161615;--line:rgba(242,241,238,.16)}
+html.dark{color-scheme:dark}
