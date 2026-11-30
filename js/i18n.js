@@ -32,14 +32,11 @@ window.ASTI18N = (() => {
     'Download': 'Download', 'Publish': 'Pubblica', 'Back': 'Indietro', 'Continue': 'Continua', 'Generate the map': 'Genera la mappa',
     'Steps': 'Fasi', 'Step': 'Fase', 'Step navigation': 'Navigazione tra le fasi', 'Asterism — back to the landing': 'Asterism — torna alla pagina iniziale',
     'The exhibition': 'La mostra', 'New exhibition': 'Nuova mostra', 'Completed': 'Completato', 'To complete': 'Da completare',
-    'Upload the exhibition’s documents: Asterism fills in the sections, you check them.':
-      'Carica i documenti della mostra: Asterism compila le sezioni, tu le controlli.',
-    'Upload the floor plans: Asterism fills in venues and rooms, you check them.':
-      'Carica le planimetrie delle sedi: Asterism compila sedi e sale, tu le controlli.',
-    'Upload the list of works: Asterism places them in the rooms, you check them.':
-      'Carica l’elenco delle opere: Asterism le colloca nelle sale, tu le controlli.',
-    'Everything you uploaded, in one place. Check it before the map is drawn.':
-      'Tutto quello che hai caricato, in un unico posto. Controllalo prima di generare la mappa.',
+    'Upload the exhibition texts.': 'Carica i testi della mostra.', 'Asterism draws the concept, themes and cores from them.': 'Asterism ne ricava concept, temi e nuclei curatoriali.', 'Upload the floor plans.': 'Carica le planimetrie.', 'Asterism recognises the venues and the rooms.': 'Asterism riconosce le sedi e le sale.', 'Upload the list of works.': 'Carica l’elenco delle opere.', 'Asterism places each one in its room.': 'Asterism colloca ognuna nella sua sala.', 'Read through texts, spaces and works.': 'Rileggi testi, spazi e opere.', 'From here Asterism draws the map.': 'Da qui Asterism traccia la mappa.', 
+    'Upload the exhibition texts: Asterism draws the concept, themes and cores from them.': 'Carica i testi della mostra: Asterism ne ricava concept, temi e nuclei curatoriali.',
+    'Upload the floor plans: Asterism recognises the venues and the rooms.': 'Carica le planimetrie: Asterism riconosce le sedi e le sale.',
+    'Upload the list of works: Asterism places each one in its room.': 'Carica l’elenco delle opere: Asterism colloca ognuna nella sua sala.',
+    'Read through texts, spaces and works: from here Asterism draws the map.': 'Rileggi testi, spazi e opere: da qui Asterism traccia la mappa.',
     /* sections */
     'Sources': 'Fonti', 'Details': 'Dettagli', 'Concept and overall theme': 'Concept e tema generale', 'Curatorial cores': 'Nuclei curatoriali',
     'Venues': 'Sedi', 'Rooms': 'Sale', 'Works list': 'Elenco delle opere', 'Entries': 'Schede', 'Original files': 'File originali', 'Sheets': 'Schede', 'Concept and theme': 'Concept e tema', 'Plans': 'Piante', 'Work sheets': 'Schede opere', 'Artworks': 'Opere d’arte', 'Placement': 'Collocazione',
@@ -184,3 +181,22 @@ document.addEventListener('click', e => {
   try { localStorage.setItem('asterism-theme', dark ? 'dark' : 'light'); } catch (x) {}
   m.setAttribute('aria-pressed', dark);
 });
+
+/* Buttons: the words sit in the optical middle of every button, whatever font the computer has.
+   A font keeps different space above and below its letters, so the capitals of a label are never exactly in the middle of its line.
+   Here the page measures the font it is really using (on a canvas) and moves the words of every button by that difference.
+   Each word of a button goes in its own span, so the shift can be applied. */
+(() => {
+  const BTN = '.cta, button.btn, a.btn, .btn, .madd, .mzoom button, .segs button, .chip, .sty-opt, .txt-btn, .ac-tabs button, .next, .prev, .dd-btn, .pv-tab, .ac-plus';
+  const measure = () => { try {
+    const fam = getComputedStyle(document.body).fontFamily, c = document.createElement('canvas').getContext('2d'); c.font = `100px ${fam}`;
+    const m = c.measureText('H'), A = m.fontBoundingBoxAscent, D = m.fontBoundingBoxDescent, C = m.actualBoundingBoxAscent;
+    if (A && C) document.documentElement.style.setProperty('--cap-shift', ((C - A + D) / 200).toFixed(4) + 'em');
+  } catch (e) {} };
+  const wrap = root => (root.querySelectorAll ? root : document).querySelectorAll(BTN).forEach(b => {
+    [...b.childNodes].forEach(n => { if (n.nodeType === 3 && n.nodeValue.trim()) { const s = document.createElement('span'); s.className = 'btx'; n.replaceWith(s); s.appendChild(n); } }); });
+  let q = 0;
+  const go = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; wrap(document); }); };
+  const start = () => { measure(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure); wrap(document); new MutationObserver(go).observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

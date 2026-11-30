@@ -185,15 +185,24 @@ window.ASTMAP = (() => {
       o += `<path class="ln ${cls}" stroke-width="${f1(w)}" stroke-linejoin="miter" d="M${f1(x - Math.cos(dir - .45) * s)},${f1(y - Math.sin(dir - .45) * s)} L${f1(x)},${f1(y)} L${f1(x - Math.cos(dir + .45) * s)},${f1(y - Math.sin(dir + .45) * s)}"/>`; }
     // theme is the category that matters most: its line carries the theme itself, written small along it
     const th = cat === 'tema' && ends[0] !== null && (l.content || l.content_it) ? X(l.content || l.content_it, l.content_it || l.content) : '';
-    if (th && len > 110 * k) { const fs = 17 * k, room = len - 90 * k, max = Math.max(8, Math.floor(room / (fs * .5)));
-      const tx = th.length > max ? th.slice(0, max - 1).replace(/\s+\S*$/, '') + '…' : th, a = ang * 180 / Math.PI, flip = Math.abs(a) > 90, deg = a + (flip ? 180 : 0);
-      // try a few places along the line: the first that touches neither a star nor another theme
-      const hw = tx.length * fs * .26, nx = -dy, ny = dx, off = -9 * k - fs * .35, R = THS ? THS : { stars: [], pts: [] };
-      const sample = t => { const cx = p[0] + (q[0] - p[0]) * t + nx * off * (flip ? -1 : 1), cy = p[1] + (q[1] - p[1]) * t + ny * off * (flip ? -1 : 1); const n = Math.max(3, Math.ceil(hw * 2 / (fs * .7))); return Array.from({ length: n + 1 }, (_, i) => -1 + 2 * i / n).map(u => [cx + dx * hw * u, cy + dy * hw * u]); };
-      const free = pts => pts.every(([x, y]) => R.stars.every(s2 => Math.hypot(s2[0] - x, s2[1] - y) > 26 * k) && R.pts.every(([u, v]) => Math.hypot(u - x, v - y) > fs * 1.05));
-      const ts = [.5, .4, .6, .32, .68, .26, .74].filter(t => Math.min(t, 1 - t) * len > hw + 20 * k), t = ts.find(t => free(sample(t)));
-      if (t !== undefined) { R.pts.push(...sample(t)); const mx = p[0] + (q[0] - p[0]) * t, my = p[1] + (q[1] - p[1]) * t;
-        o += `<text class="th-w ${cls}" style="font-size:${f1(fs)}px" transform="translate(${f1(mx)},${f1(my)}) rotate(${f1(deg)})" text-anchor="middle" dy="${f1(-9 * k)}">${esc(tx)}</text>`; } }
+    // every theme line carries its name: first the full name in a free spot (either side of the line), then smaller, then shortened; if nothing is free it goes in the middle anyway, on its halo
+    if (THS && THS.dry) { THS.segs.push({ id: l.id, p: [...p], q: [...q] }); return o; }
+    if (th && len > 40 * k && !(THS && THS.only && !THS.only(l))) { const R = THS ? THS : { stars: [], pts: [] }, a = ang * 180 / Math.PI, flip = Math.abs(a) > 90, deg = a + (flip ? 180 : 0), nx = -dy, ny = dx;
+      const SW = /^(the|of|a|an|and|or|with|for|to|by|il|lo|la|i|gli|le|un|una|di|del|della|dei|degli|delle|e|o|per|con|da|in|su)$/i;
+      const cut = (s, m) => { if (s.length <= m) return s; const ws = s.slice(0, m).split(/\s+/); if (s[m] && !/\s/.test(s[m])) ws.pop(); while (ws.length > 1 && SW.test(ws[ws.length - 1].replace(/[,:;]$/, ''))) ws.pop(); return (ws.join(' ').replace(/[,:;]$/, '') || s.slice(0, m - 1)) + '…'; };
+      const tries = [];
+      for (const [fs, cap] of [[14 * k, 40], [14 * k, 26]]) { const m = Math.min(cap, Math.max(4, Math.floor((len - 46 * k) / (fs * .52)))); const tx = cut(th, m); for (const side of [1, -1]) tries.push({ fs, tx, side }); }
+      const sample = (o2, tt) => { const hw = o2.tx.length * o2.fs * .26, off = (-9 * k - o2.fs * .35) * o2.side, cx = p[0] + (q[0] - p[0]) * tt + nx * off * (flip ? -1 : 1), cy = p[1] + (q[1] - p[1]) * tt + ny * off * (flip ? -1 : 1), n = Math.max(3, Math.ceil(hw * 2 / (o2.fs * .7)));
+        return Array.from({ length: n + 1 }, (_, i) => -1 + 2 * i / n).map(u => [cx + dx * hw * u, cy + dy * hw * u]); };
+      const dseg = (x, y, a2, b2) => { const vx = b2[0] - a2[0], vy = b2[1] - a2[1], L2 = vx * vx + vy * vy || 1, u = Math.max(0, Math.min(1, ((x - a2[0]) * vx + (y - a2[1]) * vy) / L2)); return Math.hypot(a2[0] + vx * u - x, a2[1] + vy * u - y); };
+      // a star or another theme under the words is a clash; crossing a line is only a small one (the words have a halo)
+      const hits = (pts, fs) => pts.reduce((h, [x, y]) => h + (R.stars.some(s2 => Math.hypot(s2[0] - x, s2[1] - y) <= 24 * k) || R.pts.some(([u, v]) => Math.hypot(u - x, v - y) <= fs * 1.05) ? 10 : (R.segs || []).some(s2 => s2.id !== l.id && dseg(x, y, s2.p, s2.q) < fs * .6) ? 1 : 0), 0);
+      // the first spot with no clash; failing that, the one with the fewest
+      let pick = null, best = null;
+      for (const o2 of tries) { const hw = o2.tx.length * o2.fs * .26; for (const tt of [.5, .42, .58, .34, .66, .27, .73, .2, .8].filter(tt => Math.min(tt, 1 - tt) * len > hw + 14 * k)) { const h = hits(sample(o2, tt), o2.fs) + (o2.tx !== th ? 1.5 : 0); if (h < 6 && o2.tx === th || !h) { pick = { ...o2, t: tt }; break; } if (!best || h < best.h) best = { ...o2, t: tt, h }; } if (pick) break; }
+      if (!pick) pick = best || { ...tries[tries.length - 2], t: .5 };
+      R.pts.push(...sample(pick, pick.t)); const mx = p[0] + (q[0] - p[0]) * pick.t, my = p[1] + (q[1] - p[1]) * pick.t, dyy = pick.side > 0 ? -9 * k : 9 * k + pick.fs * .72;
+      o += `<text class="th-w ${cls}" style="font-size:${f1(pick.fs)}px" transform="translate(${f1(mx)},${f1(my)}) rotate(${f1(deg)})" text-anchor="middle" dy="${f1(dyy)}"><title>${esc(th)}</title>${esc(pick.tx)}</text>`; }
     return o;
   }
   // small samples for the legend, the filters and the panel
@@ -238,7 +247,9 @@ window.ASTMAP = (() => {
     const k = .62, L = [...links().filter(visible), ...allX().filter(visibleAll)].filter(l => P[l.a] && P[l.b]);
     THS = { stars: Object.values(P).flatMap(([x, y]) => [[x, y], [x, y - 26 * K0()], [x - 34 * K0(), y - 26 * K0()], [x + 34 * K0(), y - 26 * K0()], [x, y + 30 * K0()], [x - 34 * K0(), y + 30 * K0()], [x + 34 * K0(), y + 30 * K0()]]), pts: [] };
     const focus = sel && (sel.kind === 'node' ? sel.id : sel.kind === 'onode' ? sel.id : null), fl = sel && sel.kind === 'link' ? sel.id : null;
-    let lines = '', dots = '', labs = '';
+    let lines = '', dots = '', labs = '', LB = [];
+    // on the whole exhibition the theme names appear only on the lines of the work (or the connection) you pick: otherwise they would cover everything
+    THS.only = l => !!(focus || fl) && (l.id === fl || l.a === focus || l.b === focus);
     [...L].sort((x, y) => ((fl === y.id || (focus && (y.a === focus || y.b === focus))) ? 1 : 0) - ((fl === x.id || (focus && (x.a === focus || x.b === focus))) ? 1 : 0)).forEach(l => { const on = fl === l.id || (focus && (l.a === focus || l.b === focus)), dim = (focus || fl) && !on;
       lines += `<g class="lk${dim ? ' dim' : ''}${on ? ' on' : ''}">${line(P[l.a], P[l.b], l, k, true, '', [14, 14])}<path class="hit" data-link="${l.id}" d="M${f1(P[l.a][0])},${f1(P[l.a][1])} L${f1(P[l.b][0])},${f1(P[l.b][1])}" stroke-width="12"><title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title></path></g>`; });
     // every work is the same small asterisk (six arms); its connections are the lines that leave its centre. Room 2 in black, the others in grey
@@ -246,21 +257,35 @@ window.ASTMAP = (() => {
       const on = focus === w.a || mine.some(l => l.a === focus || l.b === focus || l.id === fl), dim = (focus || fl) && !on;
       const R = inR ? 9 : 6.5, arms = [0, 1, 2, 3, 4, 5].map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return `M${f1(p[0] - Math.cos(a) * R * .15)},${f1(p[1] - Math.sin(a) * R * .15)} L${f1(p[0] + Math.cos(a) * R)},${f1(p[1] + Math.sin(a) * R)}`; }).join(' ');
       dots += `<g class="anode${inR ? ' r2' : ' ot'}${d ? '' : ' alone'}${dim ? ' dim' : ''}${focus === w.a ? ' on' : ''}" ${inR ? `data-node="${esc(w.a)}"` : `data-onode="${esc(w.a)}"`} tabindex="0" role="button" aria-label="${esc(w.a)}"><path class="ar" d="${arms}" stroke-width="${inR ? 1.8 : 1.3}"/><circle class="hub" cx="${f1(p[0])}" cy="${f1(p[1])}" r="14"/><title>${esc(w.a)} · ${esc(fullRoom(w.a))}</title></g>`;
-      labs += `<text class="al${inR ? ' r2' : ' ot'}${d ? '' : ' alone'}${dim ? ' dim' : ''}${on || focus === w.a ? ' hl' : ''}" x="${f1(p[0])}" y="${f1(p[1] - R - 4)}" text-anchor="middle">${esc(w.a.split(' ').slice(-1)[0])}</text>`; });
+      LB.push({ n: w.a, p, R, dim, pr: focus === w.a ? 3 : on && focus ? 2 : inR ? 1 : 0 }); });
+    // names: all the same size; each tries above, below, right, left of its asterisk and is left out where it would cover another
+    // (the chosen work and its connections first, then Room 2, then the rest). A name left out shows on hover, or when you pick the work
+    const FS = 10, box = [], stars = Object.entries(P).map(([n, q]) => ({ n, q }));
+    LB.sort((a, b) => b.pr - a.pr).forEach(o => { const w = o.n.length * FS * .64 + 4, h = FS + 2, [x, y] = o.p;
+      const cand = [[x, y - o.R - 4, 'middle'], [x, y + o.R + FS + 2, 'middle'], [x + o.R + 4, y + FS * .35, 'start'], [x - o.R - 4, y + FS * .35, 'end']];
+      const rect = ([cx, cy, an]) => { const x0 = an === 'middle' ? cx - w / 2 : an === 'start' ? cx : cx - w; return [x0, cy - FS, x0 + w, cy - FS + h]; };
+      const free = r => box.every(b => r[2] < b[0] || r[0] > b[2] || r[3] < b[1] || r[1] > b[3]) && stars.every(s => s.n === o.n || s.q[0] < r[0] - 5 || s.q[0] > r[2] + 5 || s.q[1] < r[1] - 5 || s.q[1] > r[3] + 5);
+      let c = cand.find(c => free(rect(c))); if (!c && o.pr >= 2) c = cand[0];
+      if (!c) return; box.push(rect(c));
+      labs += `<text class="al${o.dim ? ' dim' : ''}${o.pr >= 2 ? ' hl' : ''}" x="${f1(c[0])}" y="${f1(c[1])}" text-anchor="${c[2]}">${esc(o.n)}</text>`; });
     return `<svg class="mapsvg allx" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="${X('Map of the exhibition', 'Mappa della mostra')}">${bg}${lines}${dots}${labs}${coreLabs}</svg>`;
   }
   function svg() {
     if (scope !== 'room') return svgAll();
-    const P0 = positions(), k = K(), E = ext().filter(visibleExt), L = links().filter(visible);
+    const RV = rvOn() ? rvCur() : null, P0 = positions(), k = K(), E = RV ? ext().filter(l => l.status !== 'rejected' && (l.a === RV || l.b === RV)) : ext().filter(visibleExt), L = RV ? links().filter(l => l.status !== 'rejected' && (l.a === RV || l.b === RV)) : links().filter(visible);
     let [vw, vh] = W[view], P = P0, O = {}, ox = 0, oy = 0;
-    if (outM === 2 && E.length) ({ P, O, vw, vh, ox, oy } = withOutside(P0, E, vw, vh));
-    const focus = sel && sel.kind === 'node' ? sel.id : null, fl = sel && sel.kind === 'link' ? sel.id : null;
+    // while reviewing, the other rooms' works sit around the room with their names, like in “with the other rooms”
+    const OUT2 = RV ? E.length > 0 : outM === 2;
+    if (OUT2 && E.length) ({ P, O, vw, vh, ox, oy } = withOutside(P0, E, vw, vh));
+    const focus = RV && !(sel && sel.kind === 'link') ? RV : sel && sel.kind === 'node' ? sel.id : null, fl = sel && sel.kind === 'link' ? sel.id : null;
     const lit = l => (!focus && !fl) || (focus && (l.a === focus || l.b === focus)) || fl === l.id;
     let g = ''; THS = { stars: Object.values(P).flatMap(([x, y]) => [[x, y], [x, y - 26 * K0()], [x - 34 * K0(), y - 26 * K0()], [x + 34 * K0(), y - 26 * K0()], [x, y + 30 * K0()], [x - 34 * K0(), y + 30 * K0()], [x + 34 * K0(), y + 30 * K0()]]), pts: [] };
     if (view === 'plan') { const p = Object.values(A.D.plans).find(q => q.spots); g += `<image href="${p.src}" x="${ox}" y="${oy}" width="${p.w}" height="${p.h}" opacity=".14"/>`; }
     // the lines between two stars: an arm of each, continuing until it reaches the other
     let lines = '';
     // the chosen work's lines go first, so their themes get the free places
+    // first where every line goes, so a theme does not sit across another line
+    THS.segs = []; THS.dry = true; L.forEach(l => { if (P[l.a] && P[l.b]) line(P[l.a], P[l.b], l, k); }); THS.dry = false;
     [...L].sort((x, y) => (lit(y) ? 1 : 0) - (lit(x) ? 1 : 0)).forEach(l => { const p = P[l.a], q = P[l.b]; if (!p || !q) return;
       const tip = `<title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title>`;
       lines += `<g class="lk ${l.status}${lit(l) ? '' : ' dim'}${fl === l.id ? ' on' : ''}">${line(p, q, l, k)}<path class="hit" data-link="${l.id}" d="M${f1(p[0])},${f1(p[1])} L${f1(q[0])},${f1(q[1])}" stroke-width="${16 * k}">${tip}</path></g>`; });
@@ -269,7 +294,7 @@ window.ASTMAP = (() => {
     works().forEach(w => { const p = P[w.artist]; if (!p) return;
       const mine = L.filter(l => l.a === w.artist || l.b === w.artist);
       const used = mine.map(l => { const o = P[l.a === w.artist ? l.b : l.a]; return o ? Math.atan2(o[1] - p[1], o[0] - p[0]) : null; }).filter(a => a != null);
-      const away = outM === 2 ? [] : E.filter(l => l.a === w.artist || l.b === w.artist);
+      const away = OUT2 ? [] : E.filter(l => l.a === w.artist || l.b === w.artist);
       // short arms towards the rest of the exhibition, put in the widest gaps between the lines
       const arms = []; away.forEach((l, i) => { let best = 0, gap = -1;
         for (let s = 0; s < 36; s++) { const a = s / 36 * Math.PI * 2 + rnd(w.artist + i) * .17, d = Math.min(9, ...[...used, ...arms.map(o => o.a)].map(u => Math.abs(Math.atan2(Math.sin(a - u), Math.cos(a - u)))));
@@ -280,17 +305,17 @@ window.ASTMAP = (() => {
       const armsSvg = arms.map(o => { const q = [p[0] + Math.cos(o.a) * o.len, p[1] + Math.sin(o.a) * o.len], other = o.l.a === w.artist ? o.l.b : o.l.a;
         const dimA = (focus && focus !== w.artist) || (fl && fl !== o.l.id);
         const word = focus === w.artist ? (() => { const fl2 = Math.cos(o.a) < 0, x = p[0] + Math.cos(o.a) * (o.len + 6 * k), y = p[1] + Math.sin(o.a) * (o.len + 6 * k);
-          return `<text class="aw" style="font-size:${12 * k}px" transform="translate(${f1(x)},${f1(y)}) rotate(${f1(o.a * 180 / Math.PI + (fl2 ? 180 : 0))})" text-anchor="${fl2 ? 'end' : 'start'}" dy="${f1(4 * k)}">${esc(other.split(' ').slice(-1)[0])}</text>`; })() : '';
+          return `<text class="aw" style="font-size:${12 * k}px" transform="translate(${f1(x)},${f1(y)}) rotate(${f1(o.a * 180 / Math.PI + (fl2 ? 180 : 0))})" text-anchor="${fl2 ? 'end' : 'start'}" dy="${f1(4 * k)}">${esc(other)}</text>`; })() : '';
         return `<g class="xa${dimA && !off ? ' dim' : ''}">${line(p, q, o.l, k, o.l.a === w.artist, '', [null, 0])}<path class="hit" data-link="${o.l.id}" d="M${f1(p[0])},${f1(p[1])} L${f1(q[0])},${f1(q[1])}" stroke-width="${12 * k}"><title>${esc(w.artist)} — ${esc(other)} · ${esc(o.l.content)}</title></path>${word}</g>`; }).join('');
       // a work with no connection on the map still shows as a small, faint asterisk
       const bare = !mine.length && !arms.length ? `<g opacity=".35">${[0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3 + .3; return `<path class="ln" stroke-width="${1.2 * k}" d="M${f1(p[0])},${f1(p[1])} L${f1(p[0] + Math.cos(a) * 9 * k)},${f1(p[1] + Math.sin(a) * 9 * k)}"/>`; }).join('')}</g>` : '';
-      const lab = view === 'plan' ? '' : `<text class="nl" x="${f1(p[0])}" y="${f1(p[1] + 38)}" text-anchor="middle">${esc(w.artist.split(' ').slice(-1)[0])}</text>`;
+      const lab = view === 'plan' ? '' : `<text class="nl" x="${f1(p[0])}" y="${f1(p[1] + 38)}" text-anchor="middle">${esc(w.artist)}</text>`;
       stars += `<g class="node${on ? ' on' : ''}${off ? ' dim' : ''}" data-node="${esc(w.artist)}" tabindex="0" role="button" aria-label="${w.pos || ''} ${esc(w.artist)}">
         ${armsSvg}${bare}<circle class="hub" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${20 * k}"/>${on ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${16 * k}" fill="none" stroke="var(--ink)" stroke-width="${1.2 * k}"/>` : ''}
         <text class="nn" x="${f1(p[0] + 13 * k)}" y="${f1(p[1] - 12 * k)}" style="font-size:${17 * k}px">${w.pos || ''}</text>${lab}<title>${esc(w.artist)}</title></g>`; });
     // level 3: a thin line to each work of another room, and the work as a small named point
     let outs = '';
-    if (outM === 2) {
+    if (OUT2) {
       const ofocus = sel && sel.kind === 'onode' ? sel.id : null;
       E.forEach(l => { const p = P[inName(l)], q = O[outName(l)]; if (!p || !q) return;
         const on = fl === l.id || (focus && inName(l) === focus) || (ofocus && outName(l) === ofocus), dim = (focus || fl || ofocus) && !on;
@@ -318,6 +343,81 @@ window.ASTMAP = (() => {
       ${scope !== 'room' ? `<div class="pn-sec"><p class="t-body h">${X('Larger asterisks: Room 2. The connections of the other rooms are simulated.', 'Asterischi più grandi: Sala 2. Le connessioni delle altre sale sono simulate.')}</p></div>` : ''}`;
   }
   const other = (l, a) => l.a === a ? l.b : l.a;
+  /* review, one work at a time: the curator never faces the whole network first.
+     Each work shows only its own connections; the full map is what you get at the end */
+  const rvOn = () => false;
+  const rvWorks = () => works().slice().sort((a, b) => (a.pos || 99) - (b.pos || 99));
+  const rvCur = () => { const W = rvWorks(); return (W.find(w => w.artist === A.S.revAt) || W[0] || {}).artist; };
+  const rvLinks = n => [...links(), ...allX()].filter(l => l.a === n || l.b === n);
+  /* the works of the space in view, grouped by room: the list on the right is how you move through the map */
+  const sameRoom = (a, b) => fullRoom(a) === fullRoom(b);
+  // room names come in Italian from the plans: in English they are said in English
+  const roomEn = s => A.ITL ? s : String(s || '').replace(/Padiglione Centrale/g, 'Central Pavilion').replace(/Spazi esterni/g, 'Outdoor spaces').replace(/Sale d’Armi/g, 'Sale d’Armi').replace(/\bSala\b/g, 'Room').replace(/\bSpazio\b/g, 'Space');
+  function listNames() { const T = window.AST_TREE || { works: [] };
+    if (scope === 'room') return rvWorks().map(w => w.artist);
+    const ns = [...new Set([...T.works.map(w => w.a), ...works().map(w => w.artist)])].filter(inScope);
+    const vo = n => ['giardini', 'corderie', 'artiglierie'].indexOf(venueOf(n));
+    return ns.sort((a, b) => vo(a) - vo(b) || roomNo(a) - roomNo(b) || fullRoom(a).localeCompare(fullRoom(b)) || ((byArtist(a) || {}).pos || 0) - ((byArtist(b) || {}).pos || 0) || a.localeCompare(b)); }
+  const todoOf = n => rvLinks(n).filter(l => l.status !== 'rejected').length;
+  let OPEN = null, LASTW = null, Q = '';  // which room groups are open; the work you came from; the search
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const allNames = () => { const T = window.AST_TREE || { works: [] }; return [...new Set([...works().map(w => w.artist), ...T.works.map(w => w.a)])]; };
+  // filter a list in place, without redrawing: the field keeps the focus while you type
+  function filterList(box, q) { if (!box) return; const k = norm(q).trim();
+    box.querySelectorAll('[data-q]').forEach(li => { li.hidden = !!k && !li.dataset.q.includes(k); });
+    box.querySelectorAll('.wk-g').forEach(g => { const ul = g.querySelector('.wk-list'), any = [...g.querySelectorAll('[data-q]')].some(li => !li.hidden);
+      g.hidden = !!k && !any; if (ul) ul.hidden = k ? false : !g.classList.contains('open'); });
+    const none = box.querySelector('.wk-none'); if (none) none.hidden = !k || [...box.querySelectorAll('[data-q]')].some(li => !li.hidden); }
+  // a new connection between any two works: in Room 2 it joins the room's map, otherwise the exhibition's
+  function connect(a, b) {
+    if (!a || !b || a === b) return;
+    const both = byArtist(a) && byArtist(b), pool = both ? links() : allX();
+    const ex = pool.find(l => key(l.a, l.b) === key(a, b));
+    if (ex) { if (ex.status === 'rejected') ex.status = 'suggested'; sel = { kind: 'link', id: ex.id }; adding = null; save(); draw(); return; }
+    const l = { id: (both ? 'u' : 's') + Date.now(), a, b, cat: 'theme', type: 'affinity', rel: 2, status: 'added', from: 'added', content: '', content_it: '', note: '', ev: [], ev_it: [] };
+    pool.push(l); adding = null; sel = { kind: 'link', id: l.id }; LAY = null; save(); draw(); const i = document.getElementById('pn-content'); if (i) i.focus();
+  }
+  // the legend, always visible under the map: what the pattern says, what the sign says
+  function legendBar() {
+    const it = (sv, l) => `<span class="ml-i">${sv}<span>${esc(l)}</span></span>`;
+    return `<div class="mleg" aria-label="${X('Legend', 'Legenda')}">
+      <div class="ml-r"><p class="ml-h">${X('Work', 'Opera')}</p>${it(`<svg class="smp" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return `<path class="ln" stroke-width="1.2" d="M8,8 L${f1(8 + Math.cos(a) * 7)},${f1(8 + Math.sin(a) * 7)}"/>`; }).join('')}</svg>`, X('A work, one arm per connection', 'Un’opera, un braccio per connessione'))}</div>
+      <div class="ml-r"><p class="ml-h">${X('What they share', 'Che cosa le unisce')}</p>${CATS.map(c => it(lineSample('', 2, 30, c), t('cat', c))).join('')}</div>
+      <div class="ml-r"><p class="ml-h">${X('Relation', 'Rapporto')}</p>${TYPES.map(y => it(lineSample(y, 2, 30), t('typeShort', y))).join('')}${scope === 'room' && outM === 1 ? it(`<svg class="smp" viewBox="0 0 30 16" width="30" height="16" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return `<path class="ln" stroke-width="1.2" d="M6,8 L${f1(6 + Math.cos(a) * 5)},${f1(8 + Math.sin(a) * 5)}"/>`; }).join('')}<path class="ln" stroke-width="1.3" d="M6,8 L26,8"/></svg>`, X('to a work in another room', 'verso un’opera di un’altra sala')) : ''}</div></div>`;
+  }
+  function worksPanel() {
+    const ns = listNames(), groups = []; ns.forEach(n => { const r = fullRoom(n) || X('Other', 'Altro'); let g = groups.find(x => x.r === r); if (!g) groups.push(g = { r, ns: [] }); g.ns.push(n); });
+    if (!OPEN) OPEN = new Set([fullRoom((works()[0] || {}).artist || '')]);
+    const one = groups.length === 1, inL = new Set(ns), todo = [...links(), ...allX()].filter(l => l.status !== 'rejected' && (inL.has(l.a) || inL.has(l.b))).length;
+    const item = n => { const w = byArtist(n), d = todoOf(n);
+      return `<li data-q="${esc(norm(n + ' ' + (w ? A.Lw(w, 'work') : '') + ' ' + fullRoom(n)))}"><button class="wk" data-wk="${esc(n)}"><span class="wk-a">${esc(n)}</span>${w ? `<span class="wk-t">${esc(A.Lw(w, 'work'))}</span>` : ''}<span class="wk-s">${d}</span></button></li>`; };
+    return `<div class="pn-sec wk-head"><p class="lab">${X('Works', 'Opere')} · ${ns.length}</p><input class="wk-q" type="search" value="${esc(Q)}" placeholder="${X('Search an artist or a work', 'Cerca un artista o un’opera')}" aria-label="${X('Search the works', 'Cerca tra le opere')}"><p class="t-body h">${todo} ${todo === 1 ? X('connection', 'connessione') : X('connections', 'connessioni')}</p></div>
+      ${groups.map(g => { const open = one || OPEN.has(g.r), d = g.ns.reduce((s, n) => s + todoOf(n), 0), short = roomEn(g.r.split(' · ').slice(-2).join(' · '));
+        return `<div class="wk-g${open ? ' open' : ''}">${one ? '' : `<button class="wk-gh" data-wkg="${esc(g.r)}" aria-expanded="${open}"><span>${esc(short)}</span><span class="wk-gc">${g.ns.length} ${g.ns.length === 1 ? X('work', 'opera') : X('works', 'opere')} · ${d} ${d === 1 ? X('connection', 'connessione') : X('connections', 'connessioni')}</span></button>`}
+          <ul class="wk-list"${open ? '' : ' hidden'}>${g.ns.map(item).join('')}</ul></div>`; }).join('')}<p class="t-body h wk-none" hidden>${X('No work with this name.', 'Nessuna opera con questo nome.')}</p>
+`;
+  }
+  const rvDone = n => !rvLinks(n).some(l => l.status === 'suggested');
+  function reviewPanel(name) {
+    LASTW = name;
+    const W = listNames().map(n => byArtist(n) || { artist: n, ext: true }), i = W.findIndex(w => w.artist === name), w = W[i] || { artist: name, ext: true };
+    const Ls = rvLinks(name).filter(l => l.status !== 'rejected');
+    const last = i < 0 || i === W.length - 1;
+    // each connection: who, what they share, how; you can edit it or delete it
+    const item = l => { const o = other(l, name), away = !sameRoom(o, name);
+      return `<li class="rv-it"><div class="rv-h">${lineSample(l.type, l.rel, 40, l.type === 'proximity' ? '' : c4(l))}<b>${esc(o)}${away && roomOf(o) ? `<span class="rv-room">${esc(roomEn(roomOf(o)))}</span>` : ''}</b></div>
+        <p class="t-body rv-c">${esc(lc(l, 'content'))}</p><p class="t-body h rv-k">${l.type === 'proximity' ? '' : t('cat', c4(l)) + ', '}${typeWord(l, name)}</p>
+        <div class="rv-act"><button class="btn ghost" data-pick="${l.id}">${X('Edit', 'Modifica')}</button><button class="link rv-del" data-rv="${l.id}|rejected">${X('Delete', 'Elimina')}</button></div></li>`; };
+    const next = last ? `<button class="btn" data-wk-back>${X('All the works', 'Tutte le opere')}</button>` : `<button class="btn" data-wk="${esc(W[i + 1].artist)}">${X('Next work', 'Opera successiva')} →</button>`;
+    const tw = treeWork(name);
+    return `<button class="link pn-back" data-wk-back>← ${X('All the works', 'Tutte le opere')}</button>
+      <div class="pn-sec pn-work">${w.img ? `<img src="${w.img}" alt="">` : ''}<div><p class="lab">${esc(roomEn(fullRoom(name).split(' · ').slice(-2).join(' · ')))}</p><h3>${esc(name)}</h3>${w.ext ? (tw && tw.d ? `<p class="t-body h">${esc(tw.d)}</p>` : '') : `<p class="t-body">${esc(A.Lw(w, 'work'))}</p>`}</div></div>
+      <div class="pn-sec rv-sec"><p class="lab">${Ls.length ? `${Ls.length} ${Ls.length === 1 ? X('connection', 'connessione') : X('connections', 'connessioni')}` : X('No connection yet', 'Ancora nessuna connessione')}</p>
+        ${(() => { const In = Ls.filter(l => sameRoom(other(l, name), name)), Out = Ls.filter(l => !sameRoom(other(l, name), name));
+          return `${In.length ? `<p class="rv-g">${X('In the same room', 'Nella stessa sala')} · ${In.length}</p><ul class="rv-list">${In.map(item).join('')}</ul>` : ''}${Out.length ? `<p class="rv-g">${X('With the other rooms', 'Con le altre sale')} · ${Out.length}</p><ul class="rv-list">${Out.map(item).join('')}</ul>` : ''}`; })()}
+        ${byArtist(name) ? `<div class="rv-more"><button class="madd" data-add-from="${esc(name)}">${A.PLUS}<span>${X('Add a connection', 'Aggiungi una connessione')}</span></button></div>` : ''}</div>
+      <div class="rv-nav">${i > 0 ? `<button class="btn ghost" data-wk="${esc(W[i - 1].artist)}">← ${X('Previous', 'Precedente')}</button>` : '<span></span>'}${next}</div>`;
+  }
   const typeWord = (l, from) => l.type === 'sequence' ? (from === l.a ? X('comes before', 'viene prima') : X('comes after', 'viene dopo')) : t('type', l.type).toLowerCase();
   function workPanel(name) {
     const w = byArtist(name); if (!w) return legend();
@@ -343,9 +443,9 @@ window.ASTMAP = (() => {
   function linkPanel(id) {
     const l = anyLink(id); if (!l) return legend();
     const ev = A.ITL ? (l.ev_it || l.ev || []) : (l.ev || []);
-    return `<div class="pn-sec"><p class="lab pn-head"><span>${X('Connection', 'Connessione')}</span>${l.status === 'suggested' ? '' : `<span class="st ${l.status}">${t('status', l.status)}</span>`}</p>
+    return `${LASTW && (l.a === LASTW || l.b === LASTW) ? `<button class="link pn-back" data-wk="${esc(LASTW)}">← ${esc(LASTW)}</button>` : `<button class="link pn-back" data-wk-back>← ${X('All the works', 'Tutte le opere')}</button>`}<div class="pn-sec"><p class="lab pn-head"><span>${X('Connection', 'Connessione')}</span></p>
         <h3 class="pn-pair">${pick(l.a)}<span class="pn-b"><span class="pn-dir">—</span>${pick(l.b)}</span></h3>
-        ${isX(l.id) ? `<p class="t-body h pn-other">${[l.a, l.b].filter(n => !byArtist(n)).map(n => `${esc(n.split(' ').slice(-1)[0])}: ${esc(roomOf(n))}`).join(' · ')}</p>` : ''}
+        ${isX(l.id) ? `<p class="t-body h pn-other">${[l.a, l.b].filter(n => !byArtist(n)).map(n => `${esc(n)}: ${esc(roomEn(roomOf(n)))}`).join(' · ')}</p>` : ''}
         <div class="pn-big">${pairSample(l)}</div></div>
       ${l.type === 'proximity' ? `<div class="pn-sec"><label class="lab" for="pn-content">${X('Why they are next to each other', 'Perché sono vicine')}</label><textarea id="pn-content" class="pn-in" data-edit="content" rows="3" placeholder="${X('The spatial reason: the wall, the light, the path, what one sees from the other…', 'La ragione spaziale: la parete, la luce, il percorso, cosa si vede dall’una all’altra…')}">${esc(lc(l, 'content'))}</textarea></div>`
         : `<div class="pn-sec"><label class="lab" for="pn-content">${X('What they share', 'Che cosa condividono')}</label><input id="pn-content" class="pn-in" data-edit="content" value="${esc(lc(l, 'content'))}"></div>`}
@@ -355,9 +455,7 @@ window.ASTMAP = (() => {
         <textarea id="pn-note" class="pn-in" data-edit="note" rows="3" placeholder="${X('Why do these two works speak to each other?', 'Perché queste due opere si parlano?')}">${esc(l.note || '')}</textarea></div>
       <div class="pn-sec"><p class="lab">${l.from === 'added' ? X('Added by you', 'Aggiunto da te') : l.from === 'near' ? X('Why Asterism drew it · from the plan', 'Perché Asterism l’ha tracciata · dalla pianta') : isX(l.id) ? X('Why Asterism drew it · from the whole exhibition', 'Perché Asterism l’ha tracciata · da tutta la mostra') : X('Why Asterism drew it · from your material', 'Perché Asterism l’ha tracciato · dai tuoi materiali')}</p>
         ${ev.length ? `<ul class="pn-ev">${ev.map(e => `<li class="t-body">${esc(e)}</li>`).join('')}</ul>` : l.from === 'near' ? `<p class="t-body h">${X('The two works are next to each other on the plan of Room 2. The reason above is simulated for the prototype: write the real one.', 'Le due opere sono vicine sulla pianta della Sala 2. La ragione qui sopra è simulata per il prototipo: scrivi quella vera.')}</p>` : isX(l.id) ? `<p class="t-body h">${X('Both works sit in the same curatorial core of the alberatura, and their descriptions share this point. The other room’s materials are not loaded yet: check it against them when you can.', 'Le due opere stanno nello stesso nucleo curatoriale dell’alberatura e le loro descrizioni condividono questo punto. I materiali dell’altra sala non sono ancora caricati: verificala con quelli quando puoi.')}</p>` : `<p class="t-body h">${X('No evidence: you drew this connection.', 'Nessuna evidenza: questa connessione l’hai tracciata tu.')}</p>`}</div>
-      <div class="pn-act">${l.status === 'rejected'
-        ? `<button class="btn" data-status="suggested">${X('Restore', 'Ripristina')}</button>`
-        : `<button class="btn ghost" data-status="rejected">${l.from === 'added' ? X('Delete', 'Elimina') : X('Reject', 'Rifiuta')}</button><button class="btn ${l.status === 'confirmed' ? 'ghost' : ''}" data-status="${l.status === 'confirmed' ? (l.from === 'added' ? 'added' : 'suggested') : 'confirmed'}">${l.status === 'confirmed' ? X('Confirmed ✓', 'Confermato ✓') : X('Confirm', 'Conferma')}</button>`}</div>`;
+      <div class="pn-act"><button class="link rv-del" data-rv="${l.id}|rejected">${X('Delete', 'Elimina')}</button><button class="btn primary" data-lsave>${X('Save changes', 'Salva le modifiche')}</button></div>`;
   }
   function outPanel(n) {
     const E = (scope !== 'room' ? allX().filter(visibleAll) : ext().filter(visibleExt)).filter(l => l.a === n || l.b === n), tw = treeWork(n);
@@ -365,11 +463,17 @@ window.ASTMAP = (() => {
       <div class="pn-sec"><p class="lab">${X('Connections', 'Connessioni')} · ${E.length}</p><ul class="pn-list ro">${E.map(l => { const o = l.a === n ? l.b : l.a; return `<li><button data-pick="${l.id}">${lineSample(l.type, l.rel, 48)}<span><b>${esc(o)}</b><span class="h">${esc(roomOf(o))} · ${esc(lc(l, 'content'))} · ${t('cat', c4(l))}, ${t('type', l.type).toLowerCase()}</span></span></button></li>`; }).join('')}</ul></div>`;
   }
   function panel() {
-    if (sel && sel.kind === 'onode') return outPanel(sel.id);
-    if (adding) return `<div class="pn-sec"><p class="lab">${X('New connection', 'Nuova connessione')}</p><p class="t-body-l">${adding.first ? X(`From ${adding.first}: now click the second work.`, `Da ${adding.first}: ora clicca la seconda opera.`) : X('Click the first work on the map.', 'Clicca la prima opera sulla mappa.')}</p><button class="btn ghost" data-add-cancel>${X('Cancel', 'Annulla')}</button></div>`;
-    if (sel && sel.kind === 'node') return workPanel(sel.id);
+    if (sel && sel.kind === 'onode') return reviewPanel(sel.id);
+    if (adding) { const ns = allNames().filter(n => n !== adding.first).sort((a, b) => a.localeCompare(b));
+      return `<div class="pn-sec ad-sec"><p class="lab">${X('New connection', 'Nuova connessione')}</p><p class="t-body-l">${adding.first ? X(`From <b>${esc(adding.first)}</b> to…`, `Da <b>${esc(adding.first)}</b> a…`) : X('Which work does it start from?', 'Da quale opera parte?')}</p>
+        <input class="wk-q ad-q" type="search" placeholder="${X('Search an artist or a work', 'Cerca un artista o un’opera')}" aria-label="${X('Search the works', 'Cerca tra le opere')}">
+        <p class="t-body h">${X('Or click it on the map.', 'Oppure cliccala sulla mappa.')}</p>
+        <ul class="wk-list ad-list">${ns.map(n => { const w = byArtist(n); return `<li data-q="${esc(norm(n + ' ' + (w ? A.Lw(w, 'work') : '') + ' ' + fullRoom(n)))}"><button class="wk" data-pick2="${esc(n)}"><span class="wk-a">${esc(n)}</span><span class="wk-t">${esc(roomEn(fullRoom(n).split(' · ').slice(-2).join(' · ')))}</span></button></li>`; }).join('')}</ul>
+        <p class="t-body h wk-none" hidden>${X('No work with this name.', 'Nessuna opera con questo nome.')}</p>
+        <button class="btn ghost" data-add-cancel>${X('Cancel', 'Annulla')}</button></div>`; }
+    if (sel && sel.kind === 'node') return reviewPanel(sel.id);
     if (sel && sel.kind === 'link') return linkPanel(sel.id);
-    return legend();
+    return worksPanel();
   }
 
   /* ---------- page ---------- */
@@ -386,6 +490,16 @@ window.ASTMAP = (() => {
     // Row 1: view and how much to show (the main choices) · Row 2: the two filters · Row 3: the count, with the two dropdowns on the right
     const seg = (key, cur, opts, label) => `<div class="segs mf" role="radiogroup" aria-label="${esc(label)}">${opts.map(([v, l, tip]) => `<button type="button" role="radio" aria-checked="${cur === v}" class="${cur === v ? 'on' : ''}" data-${key}="${v}"${tip ? ` title="${esc(tip)}"` : ''}><span>${l}</span></button>`).join('')}</div>`;
     const nKey = all.filter(l => isKey(l)).length;
+    if (rvOn()) { const W = rvWorks(), cur = rvCur(), done = W.filter(w => rvDone(w.artist)).length;
+      return `<div class="mtool rv">
+      <div class="mrow">
+        <div class="mg"><span class="lab">${X('View', 'Vista')}</span>${seg('view', view, [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')]], X('View', 'Vista'))}</div>
+        <div class="mg"><span class="lab">${X('Works of Room 2', 'Opere della Sala 2')} · ${done} ${X('of', 'di')} ${W.length} ${X('reviewed', 'riviste')}</span><div class="rvs" role="list">${W.map(w => `<button type="button" role="listitem" class="${rvDone(w.artist) ? 'ok' : ''}${w.artist === cur ? ' cur' : ''}" data-rv-to="${esc(w.artist)}" title="${esc(w.artist)}" aria-current="${w.artist === cur}">${w.pos || ''}</button>`).join('')}</div></div></div>
+      <div class="mrow mrow-s">
+        <p class="t-body mstat">${(() => { const r = n('suggested') + ext().filter(l => l.status === 'suggested').length;
+          return r ? X(`${r} connections to review`, `${r} connessioni da rivedere`) : X('All connections reviewed', 'Tutte le connessioni riviste'); })()}</p>
+        <div class="mdd2"><button class="madd" data-add>${A.PLUS}<span>${X('New connection', 'Nuova connessione')}</span></button><button class="madd" data-mode="all"><span>${X('See the whole map', 'Vedi tutta la mappa')}</span></button></div></div>
+    </div>`; }
     return `<div class="mtool">
       <div class="mrow">
         <div class="mg"><span class="lab">${X('Space', 'Spazio')}</span>${(() => { const T = window.AST_TREE || { works: [] }, cnt = v => v === 'room' ? works().filter(w => w.pos).length : T.works.filter(w => v === 'all' || venueOf(w.a) === v).length;
@@ -395,9 +509,10 @@ window.ASTMAP = (() => {
         <div class="mg"><span class="lab">${X('Category', 'Categoria')}</span>${chips('cat', [['', X('All', 'Tutto')], ...CATS.map(c => [c, t('cat', c), lineSample('', 2, 26, c)])])}</div>
         <div class="mg"><span class="lab">${X('Relation', 'Rapporto')}</span>${chips('type', [['', X('All', 'Tutti')], ...TYPES.map(y => [y, t('typeShort', y), lineSample(y, 2, 26)])])}</div></div>
       <div class="mrow mrow-s">
-        <p class="t-body mstat">${X('Generated from the data you loaded', 'Generata dai dati caricati')} · ${scope !== 'room' ? (() => { const T = window.AST_TREE || { works: [] }, ns = T.works.map(w => w.a).filter(inScope), inS = l => ns.includes(l.a) && ns.includes(l.b);
-          const n2 = links().filter(visible).filter(inS).length, ax = allX().filter(visibleAll).filter(inS).length;
-          return X(`${ns.length} works · ${n2 + ax} connections`, `${ns.length} opere · ${n2 + ax} connessioni`); })() + (active ? ` <button class="link" data-mreset>${X('Reset filters', 'Azzera i filtri')}</button>` : '') : `${X(`${shown} of ${all.length} connections in Room 2`, `${shown} di ${all.length} connessioni nella Sala 2`)}${outM >= 1 ? X(` · ${ext().filter(visibleExt).length} with ${nOut} works of other rooms (${ext().filter(l => l.status === 'suggested').length} to review)`, ` · ${ext().filter(visibleExt).length} con ${nOut} opere di altre sale (${ext().filter(l => l.status === 'suggested').length} da rivedere)`) : ''} · ${n('confirmed')} ${X('confirmed', 'confermate')} · ${n('suggested')} ${X('to review', 'da rivedere')}${n('added') ? ` · ${n('added')} ${X('added', 'aggiunte')}` : ''}${n('rejected') ? ` · ${n('rejected')} ${X('rejected', 'rifiutate')}` : ''}${active ? ` <button class="link" data-mreset>${X('Reset filters', 'Azzera i filtri')}</button>` : ''}`}</p>
+        <p class="t-body mstat">${(() => { const inL = new Set(listNames()), rv = [...links(), ...allX()].filter(l => l.status !== 'rejected' && (inL.has(l.a) || inL.has(l.b))).length;
+          const s = `${rv} ${rv === 1 ? X('connection', 'connessione') : X('connections', 'connessioni')}`;
+          const r = active ? `<button class="link" data-mreset>${X('Reset filters', 'Azzera i filtri')}</button>` : '';
+          return s && r ? `${s} · ${r}` : s + r; })()}</p>
         <div class="mdd2">${ddCore}<button class="madd" data-add>${A.PLUS}<span>${X('New connection', 'Nuova connessione')}</span></button></div></div>
     </div>`;
   }
@@ -408,8 +523,33 @@ window.ASTMAP = (() => {
       A.S.links.push({ id: 'p' + i, a: a.artist, b: b.artist, type: 'proximity', rel: 2, content: en, content_it: it, status: 'suggested', from: 'near' }); });
     A.S.nearV = 1; A.save();
   }
+  // zoom and drag on the map: the viewBox moves, so the lines stay sharp at every scale
+  let ZM = { key: '', z: 1, x: 0, y: 0 }, PAN = null, NOCLICK = false;
+  const zKey = () => [scope, view, outM].join('|');
+  function zBase(s) { if (!s.dataset.vb0) s.dataset.vb0 = s.getAttribute('viewBox'); return s.dataset.vb0.split(/[\s,]+/).map(Number); }
+  function zApply(root) {
+    const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return;
+    if (ZM.key !== zKey()) ZM = { key: zKey(), z: 1, x: 0, y: 0 };
+    const [bx, by, bw, bh] = zBase(s), w = bw / ZM.z, h = bh / ZM.z;
+    // keep at least half of the map inside the frame
+    ZM.x = Math.min(Math.max(ZM.x, -w / 2), bw - w / 2); ZM.y = Math.min(Math.max(ZM.y, -h / 2), bh - h / 2);
+    if (ZM.z === 1 && !PAN) { ZM.x = 0; ZM.y = 0; }
+    s.setAttribute('viewBox', `${bx + ZM.x} ${by + ZM.y} ${w} ${h}`);
+    const c = root.querySelector('.mcanvas'); c.classList.toggle('zoomed', ZM.z > 1);
+    const o = root.querySelector('.mzoom [data-mz="0"]'); if (o) o.disabled = ZM.z === 1;
+  }
+  function zTo(root, nz, cx, cy) { // cx, cy: client point that stays still
+    const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return;
+    nz = Math.min(Math.max(nz, 1), 8); if (nz === ZM.z) return;
+    const [bx, by, bw, bh] = zBase(s), m = s.getScreenCTM(); if (!m) return;
+    if (cx == null) { const r = s.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+    const pt = new DOMPoint(cx, cy).matrixTransform(m.inverse()), k = ZM.z / nz;
+    const vx = bx + ZM.x, vy = by + ZM.y;
+    ZM.x = pt.x - (pt.x - vx) * k - bx; ZM.y = pt.y - (pt.y - vy) * k - by; ZM.z = nz; zApply(root);
+  }
   function draw() {
     addNear();
+    if (rvOn()) { scope = 'room'; if (!sel || (sel.kind === 'node' && !byArtist(sel.id)) || sel.kind === 'onode') sel = { kind: 'node', id: rvCur() }; if (sel.kind === 'node') A.S.revAt = sel.id; }
     // also after the demo is loaded: no sequence left
     [...(A.S.links || []), ...(A.S.xlinks || [])].forEach(l => { if (l.type === 'sequence') l.type = 'affinity'; });
     const root = document.querySelector('.mapapp'); if (!root) return;
@@ -418,8 +558,10 @@ window.ASTMAP = (() => {
     const empty = !works().length ? `<div class="mempty"><p class="lab">${X('No works yet', 'Ancora nessuna opera')}</p><h2>${X('The map needs the works', 'La mappa ha bisogno delle opere')}</h2>
       <p class="t-body-l">${X('Asterism draws the connections from the works you load in step 03 and from your texts. Load them, or try the map with the case study.', 'Asterism traccia le connessioni a partire dalle opere caricate nella fase 03 e dai tuoi testi. Caricale, oppure prova la mappa con il caso studio.')}</p>
       <div class="row"><button class="btn" data-demo>${X('Use the case study · Room 2', 'Usa il caso studio · Sala 2')}</button><a class="btn ghost" href="works.html">${X('Go to step 03 · Works', 'Vai alla fase 03 · Opere')}</a></div></div>` : '';
-    root.innerHTML = toolbar() + `<div class="mwrap"><div class="mcanvas ${adding ? 'adding' : ''}">${empty || svg()}</div><aside class="mpanel" aria-live="polite">${panel()}</aside></div>`;
+    root.innerHTML = toolbar() + `<div class="mwrap"><div class="mcanvas ${adding ? 'adding' : ''}">${empty || svg() + `${legendBar()}<div class="mzoom" role="group" aria-label="${X('Zoom', 'Zoom')}"><button type="button" data-mz="+" aria-label="${X('Zoom in', 'Ingrandisci')}">+</button><button type="button" data-mz="-" aria-label="${X('Zoom out', 'Riduci')}">−</button><button type="button" data-mz="0" aria-label="${X('Fit the map', 'Adatta la mappa')}">${X('Fit', 'Adatta')}</button></div>`}</div><aside class="mpanel" aria-live="polite">${panel()}</aside></div>`;
     root.querySelector('.mpanel').scrollTop = scrollP;
+    if (Q && !adding && !sel) filterList(root.querySelector('.mpanel'), Q);
+    zApply(root);
   }
   function save() { A.save(); }
   function mount(api) {
@@ -439,6 +581,49 @@ window.ASTMAP = (() => {
     draw();
   }
   function bind(root) {
+    // zoom buttons, wheel / trackpad pinch, drag to move
+    root.addEventListener('click', e => {
+      if (NOCLICK) { NOCLICK = false; e.stopPropagation(); e.preventDefault(); return; }
+      const b = e.target.closest('[data-mz]'); if (!b) return; e.stopPropagation();
+      const v = b.dataset.mz;      if (v === '0') { ZM.z = 1; ZM.x = 0; ZM.y = 0; zApply(root); } else zTo(root, ZM.z * (v === '+' ? 1.5 : 1 / 1.5));
+    }, true);
+    root.addEventListener('wheel', e => {
+      if (!e.target.closest('.mcanvas .mapsvg')) return; e.preventDefault();
+      zTo(root, ZM.z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY);
+    }, { passive: false });
+    root.addEventListener('pointerdown', e => {
+      const s = e.target.closest('.mcanvas .mapsvg'); if (!s || e.button !== 0 || ZM.z === 1) return;
+      const m = s.getScreenCTM(); if (!m) return;
+      PAN = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: ZM.x, y: ZM.y, k: 1 / m.a, moved: false, s };
+    });
+    window.addEventListener('pointermove', e => {
+      if (!PAN || e.pointerId !== PAN.id) return;
+      const dx = e.clientX - PAN.sx, dy = e.clientY - PAN.sy;
+      if (!PAN.moved && Math.hypot(dx, dy) < 5) return;
+      if (!PAN.moved) { PAN.moved = true; try { PAN.s.setPointerCapture(e.pointerId); } catch (x) {} root.querySelector('.mcanvas').classList.add('panning'); }
+      ZM.x = PAN.x - dx * PAN.k; ZM.y = PAN.y - dy * PAN.k; zApply(root);
+    });
+    const end = e => { if (!PAN || e.pointerId !== PAN.id) return; if (PAN.moved) { NOCLICK = true; setTimeout(() => { NOCLICK = false; }, 0); } PAN = null; const c = root.querySelector('.mcanvas'); if (c) c.classList.remove('panning'); };
+    window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    // review: move between works, confirm or remove, switch to the whole map and back
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-wk],[data-wk-back],[data-wkg],[data-add-from],[data-rv],[data-rv-all],[data-lsave],[data-pick2]'); if (!b) return; e.stopPropagation();
+      const d = b.dataset, top = () => { const pn = root.querySelector('.mpanel'); if (pn) pn.scrollTop = 0; };
+      if (d.wk) { adding = null; sel = { kind: byArtist(d.wk) ? 'node' : 'onode', id: d.wk }; draw(); top(); return; }
+      if (d.pick2) { if (!adding.first) { adding.first = d.pick2; draw(); const f = root.querySelector('.ad-q'); if (f) f.focus(); } else connect(adding.first, d.pick2); return; }
+      if (d.lsave !== undefined) { save(); A.toast(X('Changes saved', 'Modifiche salvate')); sel = LASTW ? { kind: byArtist(LASTW) ? 'node' : 'onode', id: LASTW } : null; draw(); top(); return; }
+      if (d.wkBack !== undefined) { adding = null; sel = null; LASTW = null; draw(); return; }
+      if (d.wkg) { OPEN.has(d.wkg) ? OPEN.delete(d.wkg) : OPEN.add(d.wkg); draw(); return; }
+      if (d.addFrom) { sel = null; adding = { first: d.addFrom }; draw(); const f = root.querySelector('.ad-q'); if (f) f.focus(); return; }
+      if (d.rvAll) { rvLinks(d.rvAll).forEach(l => { if (l.status === 'suggested') l.status = 'confirmed'; }); save(); draw(); return; }
+      if (d.rv) { const [id, st] = d.rv.split('|'), l = anyLink(id); if (!l) return;
+        const prev = l.status, at = links().indexOf(l);
+        if (st === 'rejected' && l.from === 'added' && at >= 0) { links().splice(at, 1); LAY = null; }
+        else l.status = st === 'suggested' && l.from === 'added' ? 'added' : st;
+        if (st === 'rejected') A.toast(X('Connection deleted', 'Connessione eliminata'), () => { if (l.from === 'added' && at >= 0) { links().splice(at, 0, l); LAY = null; } else l.status = prev; save(); draw(); });
+        if (st === 'rejected' && sel && sel.kind === 'link' && sel.id === id) sel = LASTW ? { kind: byArtist(LASTW) ? 'node' : 'onode', id: LASTW } : null;
+        save(); draw(); }
+    }, true);
     root.addEventListener('click', e => {
       const el = e.target.closest('[data-catedit],[data-catsave],[data-catcancel],[data-catreset],[data-demo],[data-view],[data-scope],[data-out],[data-key],[data-onode],[data-outside],[data-f],[data-node],[data-link],[data-pick],[data-pick-node],[data-set],[data-status],[data-swap],[data-add],[data-add-cancel],[data-mreset],[data-open-work]');
       if (!el) { if (e.target.closest('.mcanvas') && !adding) { sel = null; draw(); } return; }
@@ -470,11 +655,7 @@ window.ASTMAP = (() => {
       if (d.node !== undefined && e.target.closest('.hit')) { /* a click on an arm picks the connection, not the star */ }
       else if (d.node !== undefined || d.pickNode !== undefined) { const n = d.node || d.pickNode;
         if (adding) { if (!adding.first) { adding.first = n; draw(); return; }
-          if (n === adding.first) return;
-          const ex = links().find(l => key(l.a, l.b) === key(adding.first, n));
-          if (ex) { if (ex.status === 'rejected') ex.status = 'suggested'; sel = { kind: 'link', id: ex.id }; adding = null; save(); draw(); return; }
-          const l = { id: 'u' + Date.now(), a: adding.first, b: n, cat: 'theme', type: 'affinity', rel: 2, status: 'added', from: 'added', content: '', content_it: '', note: '', ev: [], ev_it: [] };
-          links().push(l); adding = null; sel = { kind: 'link', id: l.id }; LAY = null; save(); draw(); const i = document.getElementById('pn-content'); if (i) i.focus(); return; }
+          connect(adding.first, n); return; }
         sel = sel && sel.kind === 'node' && sel.id === n ? null : { kind: 'node', id: n }; draw(); return; }
       const hit = e.target.closest('[data-link],[data-pick]');
       if (hit) { if (adding) return; sel = { kind: 'link', id: hit.dataset.link || hit.dataset.pick }; draw(); return; }
@@ -488,12 +669,13 @@ window.ASTMAP = (() => {
         if (d.status === 'rejected') { sel = null; draw(); A.toast(X('Connection rejected: it leaves the map', 'Connessione rifiutata: esce dalla mappa'), () => { l.status = prev; save(); draw(); }); return; }
         draw(); return; }
     });
-    root.addEventListener('input', e => { const f = e.target.dataset.edit; if (!f) return; const l = sel && anyLink(sel.id); if (!l) return;
+    root.addEventListener('input', e => { if (e.target.matches('.wk-q')) { if (!e.target.matches('.ad-q')) Q = e.target.value; filterList(e.target.closest('.mpanel'), e.target.value); return; }
+      const f = e.target.dataset.edit; if (!f) return; const l = sel && anyLink(sel.id); if (!l) return;
       if (f === 'content') { l[A.ITL ? 'content_it' : 'content'] = e.target.value; if (!A.ITL && !l.content_it) l.content_it = ''; } else l.note = e.target.value; save();
       const tt = document.querySelector(`.hit[data-link="${l.id}"] title`); if (tt) tt.textContent = `${l.a} — ${l.b} · ${lc(l, 'content')}`; });
     root.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.node')) { e.preventDefault(); e.target.querySelector('.hub').dispatchEvent(new MouseEvent('click', { bubbles: true })); }
       if (e.key === 'Escape' && (adding || sel)) { adding = null; sel = null; draw(); } });
   }
-  function filter(k, v) { if (k === 'scope') { scope = v || 'all'; sel = null; draw(); return; } F[k] = v; if (sel && sel.kind === 'link') { const l = anyLink(sel.id); if (l && !(isX(l.id) ? visibleAll(l) : visible(l))) sel = null; } draw(); }
+  function filter(k, v) { if (k === 'scope') { scope = v || 'all'; sel = null; adding = null; LASTW = null; draw(); return; } F[k] = v; if (sel && sel.kind === 'link') { const l = anyLink(sel.id); if (l && !(isX(l.id) ? visibleAll(l) : visible(l))) sel = null; } draw(); }
   return { mount, filter };
 })();

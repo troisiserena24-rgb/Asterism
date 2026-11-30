@@ -1065,3 +1065,121 @@ p .txt-btn,.sty-n .txt-btn{display:inline;vertical-align:baseline;line-height:in
   background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230B0B0B' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 4px center}
 .ac-inv .btn{height:44px}
 html.dark .pmap{background-image:linear-gradient(to bottom,rgba(242,241,238,.7) 1px,transparent 1px),linear-gradient(to right,rgba(242,241,238,.7) 1px,transparent 1px);border-color:rgba(242,241,238,.7)}
+/* header links: no black box on hover, a thin line under the word (same as the other text links) */
+.bar a:not(.mark):hover,.bar a:not(.mark):focus-visible{background:none;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.bar .lang a:hover,.bar .lang a:focus-visible{color:var(--ink)}
+/* header: the same spacing on every page (so the items never move between pages);
+   the page you are on keeps its word underlined */
+.bar .right{gap:0}
+.bar a.cur:not(.mark),.bar a.on:not(.mark),.bar a[aria-current="page"]:not(.mark),.bar .lang a.cur{background:none;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+/* page header, tighter: the grid is a bit smaller and spans from the top of the title to the last line of the intro;
+   the rule follows 28px below, so there is no empty band */
+.head:not(.head-free){height:172px}
+.head .pmap{top:32px;transform:scale(.75);transform-origin:top right}
+.head .meta{top:32px;height:108px;right:calc(var(--gutter) + 180px + 16px)}
+/* upload block: the drop area is as tall as the list beside it (same top, same bottom); the venue names fit on one line */
+.cols>div:first-child{display:flex;flex-direction:column}
+.cols>div:first-child>.drop{flex:1;justify-content:center;box-sizing:border-box}
+.cols .intro{line-height:1.25;margin-top:-2px}
+.frow{grid-template-columns:290px 1fr auto 28px}
+.frow .kind{white-space:nowrap}
+/* intro on two lines (what you do. / what Asterism does.): the header grows by one line, the grid spans title to last line */
+.head.two:not(.head-free){height:197px}
+.head.two .pmap{transform:scale(.92)}
+.head.two .meta{height:133px;right:calc(var(--gutter) + 221px + 16px)}
+
+/* map zoom & drag */
+body[data-page="map"] .mcanvas .mapsvg{touch-action:none;user-select:none;-webkit-user-select:none}
+body[data-page="map"] .mcanvas.zoomed .mapsvg{cursor:grab}
+body[data-page="map"] .mcanvas.panning .mapsvg,body[data-page="map"] .mcanvas.panning .mapsvg *{cursor:grabbing!important}
+.mzoom{position:absolute;left:0;bottom:16px;display:flex;z-index:2}
+.mzoom button{height:32px;min-width:32px;padding:0 10px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mzoom button+button{border-left:0}
+.mzoom button:hover{background:var(--ink);color:var(--paper)}
+.mzoom button:disabled{opacity:.35;cursor:default;background:var(--paper);color:var(--ink)}
+
+/* review work by work */
+body[data-page="map"] .mtool.rv{grid-template-columns:max-content 1fr}
+.rvs{display:flex;gap:6px;flex-wrap:wrap}
+.rvs button{all:unset;box-sizing:border-box;width:32px;height:32px;border:1px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;background:transparent;color:var(--ink)}
+.rvs button.ok{background:var(--ink);color:var(--paper)}
+.rvs button.cur{outline:2px solid var(--ink);outline-offset:2px}
+.rvs button:hover{background:var(--soft);color:var(--ink)}
+.rvs button.ok:hover{background:var(--ink);color:var(--paper);opacity:.8}
+.rv-sec{border-bottom:0}
+.rv-list{list-style:none;margin:8px 0 0;padding:0}
+.rv-it{padding:14px 0;border-top:1px solid var(--line)}
+.rv-it .rv-h{display:flex;align-items:center;gap:12px}
+.rv-it .rv-h b{font-weight:500;flex:1}
+.rv-it .rv-c{margin:6px 0 0 52px}
+.rv-it .rv-k{margin:2px 0 0 52px;font-size:13px}
+.rv-it .rv-act{display:flex;align-items:center;gap:10px;margin:12px 0 0 52px}
+.rv-it .rv-act .btn{height:32px;padding:0 16px;font-size:13px}
+.rv-it .rv-ed{margin-left:auto;font-size:13px}
+.rv-it.rejected .rv-h,.rv-it.rejected .rv-c,.rv-it.rejected .rv-k{opacity:.4}
+.rv-it.confirmed .rv-h svg{opacity:1}
+.rv-all{margin-top:6px;font-size:13px}
+.rv-nav{display:flex;justify-content:space-between;gap:10px;padding:16px 0 8px;border-top:1px solid var(--ink);position:sticky;bottom:0;background:var(--paper)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.pn-back{display:block;margin:4px 0 4px;font-size:13px}
+.st.added{font-size:12px}
+
+.rv-g{margin:14px 0 0;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.rv-g+.rv-list{margin-top:6px}
+.rv-it .rv-room{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+
+
+/* works list, by room */
+.wk-head{border-bottom:0;padding-bottom:6px}
+.wk-head .h{margin:4px 0 0;font-size:13px}
+.wk-g{border-top:1px solid var(--ink)}
+.wk-gh{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;cursor:pointer;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.wk-gh::before{content:'+';width:14px;flex:none}
+.wk-g.open .wk-gh::before{content:'−'}
+.wk-gh span:first-of-type{flex:1}
+.wk-gh .wk-gc{color:var(--muted);text-transform:none;letter-spacing:0}
+.wk-list{list-style:none;margin:0 0 8px;padding:0}
+.wk-list li+li{border-top:1px solid var(--line)}
+.wk{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:1fr auto;column-gap:12px;padding:10px 6px;cursor:pointer}
+.wk:hover,.wk:focus-visible{background:var(--soft)}
+.wk-a{font-weight:500}
+.wk-t{grid-column:1;font-size:13px;color:var(--muted)}
+.wk-s{grid-column:2;grid-row:1;font-size:12px;color:var(--ink);white-space:nowrap}
+.wk-s.ok{color:var(--muted)}
+.wk-leg{border-top:1px solid var(--ink);margin-top:8px}
+.wk-leg>summary{cursor:pointer;padding:12px 0;font-size:13px;letter-spacing:.04em;text-transform:uppercase;list-style:none}
+.wk-leg>summary::-webkit-details-marker{display:none}
+.wk-leg>summary::before{content:'+ '}
+.wk-leg[open]>summary::before{content:'− '}
+.rv-more{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+
+/* legend in a column on the left of the map, always visible */
+body[data-page="map"] .mcanvas .mapsvg{width:calc(100% - 210px);height:100%;margin-left:210px}
+.mleg{position:absolute;left:0;top:16px;width:190px;display:flex;flex-direction:column;gap:18px;font-size:12px;color:var(--ink);pointer-events:none}
+.ml-r{display:flex;flex-direction:column;gap:7px}
+.ml-h{margin:0 0 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ml-i{display:flex;align-items:center;gap:10px;line-height:1.25}
+.ml-i svg{flex:none;width:30px}
+.rv-act .rv-del,.pn-act .rv-del{font-size:13px;color:var(--muted)}
+.rv-act .rv-del:hover,.pn-act .rv-del:hover{color:var(--ink)}
+.pn-act{align-items:center;justify-content:space-between}
+.wk-s{color:var(--muted)}
+
+/* search among the works */
+.wk-q{width:100%;box-sizing:border-box;margin-top:12px;height:38px;padding:0 12px;border:1px solid var(--ink);border-radius:0;background:transparent;font:inherit;font-size:15px;color:var(--ink)}
+.wk-q::placeholder{color:var(--muted)}
+.wk-q:focus{outline:2px solid var(--ink);outline-offset:-2px}
+.wk-g[hidden],.wk-list[hidden],li[hidden]{display:none}
+.ad-sec .ad-list{max-height:min(46vh,420px);overflow:auto;margin:10px 0 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ad-sec .wk-t{grid-column:1}
+.ad-sec .t-body-l b{font-weight:500}
+.wk-none[hidden]{display:none}
+.wk-q::-webkit-search-cancel-button{filter:grayscale(1) brightness(.4);cursor:pointer}
+
+/* whole exhibition: every name the same size and colour */
+.mapsvg.allx .al,.mapsvg.allx .al.ot,.mapsvg.allx .al.ot.hl{font-size:10px;fill:var(--ink);letter-spacing:.03em;opacity:1}
+.mapsvg.allx .al.dim{opacity:.15}
+.mapsvg.allx .al.hl{font-weight:500}
+
+/* every button: words centred on their capitals, measured on the font in use (see i18n.js) */
+:is(button.btn, a.btn, .btn, .madd, .mzoom button, .segs button, .chip, .sty-opt, .txt-btn, .ac-tabs button, .next, .prev, .dd-btn, .pv-tab, .ac-plus) > span{position:relative;top:var(--cap-shift,0)}

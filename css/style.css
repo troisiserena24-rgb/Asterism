@@ -80,7 +80,7 @@ svg.ast .end{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:butt;stroke-lin
 /* CTA: closes the page at the end of the scroll, as a large full-width bar; inverts to ink on hover.
    It sits above the asterisk (z 3 over 2) on an opaque background, so the rays never enter it */
 .cta{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:24px;
-  margin-top:150px;min-height:clamp(72px,6.3vw,96px);padding:14px max(24px, env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(var(--gutter) + 8.8px);
+  margin-top:150px;min-height:clamp(72px,6.3vw,96px);padding:12px max(24px, env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(var(--gutter) + 8.8px);
   border-top:1px solid var(--ink);background:var(--paper);text-decoration:none;
   font-size:clamp(26px,3.2vw,48px);line-height:.9;letter-spacing:-.04em;text-transform:uppercase;transition:background 0s}
 .cta:hover,.cta:focus-visible{background:var(--ink);color:var(--paper);outline:none}
@@ -165,3 +165,13 @@ p{text-wrap:pretty}
 /* white on black: switched with the logo in the header, kept between pages */
 html.dark{--ink:#F2F1EE;--paper:#0B0B0B;--soft:#2A2A27;--muted:#9C9B95;--on-ink:#0B0B0B;--white:#161615;color-scheme:dark}
 html.dark .marks .gridp{background-image:linear-gradient(to bottom,rgba(242,241,238,.7) 1px,transparent 1px),linear-gradient(to right,rgba(242,241,238,.7) 1px,transparent 1px);border-color:rgba(242,241,238,.7)}
+/* header links: no black box on hover, a thin line under the word (same as the other text links) */
+.bar a:not(.mark):hover,.bar a:not(.mark):focus-visible{background:none;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.bar .lang a:hover,.bar .lang a:focus-visible{color:var(--ink)}
+/* header: the same spacing on every page (so the items never move between pages);
+   the page you are on keeps its word underlined */
+.bar .right{gap:0}
+.bar a.cur:not(.mark),.bar a.on:not(.mark),.bar a[aria-current="page"]:not(.mark),.bar .lang a.cur{background:none;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+
+/* every button: words centred on their capitals, measured on the font in use (see i18n.js) */
+:is(button.btn, a.btn, .btn, .madd, .segs button, .chip, .txt-btn, .next, .prev, .cta) > span{position:relative;top:var(--cap-shift,0)}
