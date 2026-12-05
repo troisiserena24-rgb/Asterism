@@ -107,7 +107,7 @@ function chrome() {
   document.querySelector('.top').innerHTML = `
     <div class="bar">
       <a class="home" href="index.html">Asterism</a>
-      <a class="mark" href="#" role="button" aria-label="Switch black on white / white on black"><svg id="spin" viewBox="0 0 60 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"><path class="ring"/><path class="arms"/></svg></a>
+      <a class="mark" href="index.html" aria-label="Asterism home"><svg id="spin" viewBox="0 0 60 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"><path class="ring"/><path class="arms"/></svg></a>
       <span class="right"><a class="acc ${PAGE === 'account' || PAGE === 'login' ? 'cur' : ''}" href="${ACC && ACC.on ? 'account.html' : 'login.html'}">${ACC && ACC.on ? esc((ACC.name || 'Account').split(' ')[0]) : X('Log in', 'Accedi')}</a>${window.ASTI18N ? ASTI18N.sw() : ''}</span>
     </div>
     <nav class="steps" aria-label="Steps">${steps}</nav>`;
@@ -850,7 +850,7 @@ document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t 
 const PAGES = {
   login() {
     if (ACC && ACC.on && !NEXT_NEW) { location.replace('account.html'); return ''; }
-    head(X('Log in', 'Accedi'), NEXT_NEW ? X('To start a new project, log in or create an account: the exhibition will be kept in your profile.', 'Per iniziare un nuovo progetto, accedi o crea un account: la mostra resterà nel tuo profilo.') : X('Log in to continue your exhibitions, or create an account.', 'Accedi per continuare le tue mostre, o crea un account.'));
+    head(X('Log in', 'Accedi'), '');
     const t = AF.tab, f = (k, lb, type = 'text', ac = '', ph = '') => `<label class="ac-f"><span class="lab">${lb}</span><input data-af="${k}" type="${type}" ${ac ? `autocomplete="${ac}"` : ''} placeholder="${esc(ph)}" ${type === 'password' ? '' : ''}></label>`;
     const form = t === 'in' ? `${f('email', 'Email', 'email', 'username')}${f('pw', 'Password', 'password', 'current-password')}
         <button class="btn primary ac-go" data-acin>${X('Log in', 'Accedi')}</button><button class="txt-btn ac-forgot" data-acforgot>${X('Forgot your password?', 'Password dimenticata?')}</button>`
@@ -863,10 +863,8 @@ const PAGES = {
     return `<div class="ac-login"><div class="ac-card">
       <div class="ac-tabs" role="tablist">${[['in', X('Log in', 'Accedi')], ['up', X('Create an account', 'Crea un account')]].map(([k, l]) => `<button role="tab" class="${t === k ? 'on' : ''}" aria-selected="${t === k}" data-actab="${k}">${l}</button>`).join('')}</div>
       <div class="ac-form">${form}</div>
-      <div class="ac-demo"><button class="txt-btn" data-acdemo>${X('Use the demo account', 'Usa l’account di prova')} →</button></div>
 </div>
-      <div class="ac-side"><p class="ac-big">${X('Drawn by curators,<br>told by artists,<br>followed by visitors.', 'Disegnata da chi cura,<br>raccontata da chi crea,<br>seguita da chi visita.')}</p>
-        <ol class="ac-what"><li><span class="no">01</span>${X('Upload what you already have: texts, floor plans, list of works.', 'Carica quello che hai già: testi, planimetrie, lista delle opere.')}</li><li><span class="no">02</span>${X('Draw and check the connections between the works.', 'Disegna e verifica le connessioni tra le opere.')}</li><li><span class="no">03</span>${X('Publish the map and see how visitors follow it.', 'Pubblica la mappa e guarda come la segue il pubblico.')}</li></ol></div></div>`;
+</div>`;
   },
   account() {
     if (!ACC || !ACC.on) { location.replace('login.html'); return ''; }

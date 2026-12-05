@@ -175,3 +175,9 @@ html.dark .marks .gridp{background-image:linear-gradient(to bottom,rgba(242,241,
 
 /* every button: words centred on their capitals, measured on the font in use (see i18n.js) */
 :is(button.btn, a.btn, .btn, .madd, .segs button, .chip, .txt-btn, .next, .prev, .cta) > span{position:relative;top:var(--cap-shift,0)}
+
+/* hierarchy: black for what you read first (headline, tagline, what each step is), grey for what explains it */
+.desc{color:var(--muted)}
+.row p{color:var(--muted)}
+/* the call to action: more air around it */
+.cta{min-height:clamp(104px,8.4vw,132px);padding-top:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}

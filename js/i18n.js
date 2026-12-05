@@ -173,14 +173,9 @@ ASTI18N.start();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
-/* The logo in the header switches the whole site between black on white and white on black; the choice is kept between pages. */
-document.addEventListener('click', e => {
-  const m = e.target.closest('a.mark'); if (!m) return;
-  e.preventDefault();
-  const dark = document.documentElement.classList.toggle('dark');
-  try { localStorage.setItem('asterism-theme', dark ? 'dark' : 'light'); } catch (x) {}
-  m.setAttribute('aria-pressed', dark);
-});
+/* Only the light version: a dark choice kept from before is forgotten. */
+document.documentElement.classList.remove('dark');
+try { localStorage.removeItem('asterism-theme'); } catch (x) {}
 
 /* Buttons: the words sit in the optical middle of every button, whatever font the computer has.
    A font keeps different space above and below its letters, so the capitals of a label are never exactly in the middle of its line.

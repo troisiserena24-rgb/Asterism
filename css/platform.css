@@ -1183,3 +1183,7 @@ body[data-page="map"] .mcanvas .mapsvg{width:calc(100% - 210px);height:100%;marg
 
 /* every button: words centred on their capitals, measured on the font in use (see i18n.js) */
 :is(button.btn, a.btn, .btn, .madd, .mzoom button, .segs button, .chip, .sty-opt, .txt-btn, .ac-tabs button, .next, .prev, .dd-btn, .pv-tab, .ac-plus) > span{position:relative;top:var(--cap-shift,0)}
+
+/* log in: only the fields */
+body[data-page="login"] .head .pmap,body[data-page="login"] .head .meta,body[data-page="login"] .head .explain{display:none}
+body[data-page="login"] .ac-forgot{color:var(--muted)}
