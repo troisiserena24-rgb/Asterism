@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vocabolario della mappa · Asterism</title>
+<link rel="icon" href="assets/img/asterism-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css?v=202612051300">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px var(--gutter);font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase;border-bottom:1px solid var(--ink)}
+.top a{color:inherit;text-decoration:none}.top a:hover{text-decoration:underline}
+main{max-width:1240px;margin:0 auto;padding:48px var(--gutter) 120px}
+h1{margin:0 0 18px}
+.lead{max-width:780px;margin:0}
+.lead b{font-weight:500}
+section{border-top:1px solid var(--ink);margin-top:64px;padding-top:18px}
+.sh{display:grid;grid-template-columns:72px 1fr;gap:0 16px;margin-bottom:24px}
+.sh .no{font-size:var(--fs-heading)}
+.sh h2{margin:0;font-weight:400}
+.sh p{grid-column:2;margin:8px 0 0;max-width:760px;color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+th{font-weight:400;text-align:left;font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase;color:var(--muted);padding:0 12px 10px 0;border-bottom:1px solid var(--line)}
+td{padding:14px 12px 14px 0;border-bottom:1px solid var(--line);vertical-align:middle;font-size:var(--fs-body);line-height:1.35}
+td.w{font-size:var(--fs-large);letter-spacing:-.01em;width:220px}
+td.c{color:var(--muted);width:200px}
+td.s{width:220px}
+td.s svg{display:block}
+tr.grp td{border-bottom:0;padding:22px 0 4px;font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase}
+.formula{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:var(--fs-large);margin:0 0 8px}
+.formula span{border:1px solid var(--ink);padding:8px 12px}
+.formula span.v{background:var(--ink);color:var(--paper)}
+.formula i{font-style:normal;color:var(--muted)}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px;border:1px solid var(--ink);padding:20px 24px}
+.legend h3{margin:0 0 10px;font-weight:400;font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.legend ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.legend li{display:grid;grid-template-columns:80px 1fr;align-items:center;gap:12px}
+.ex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.ex figure{margin:0;border:1px solid var(--line);padding:12px 16px 16px}
+.ex figcaption{font-size:var(--fs-large);line-height:1.3;letter-spacing:-.01em;margin-top:6px;text-wrap:pretty}
+.ex figcaption b{font-weight:500}
+.ex .why{display:block;font-size:var(--fs-body);color:var(--muted);margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:start}
+.two svg{width:100%;height:auto;display:block}
+.sent{list-style:none;margin:0;padding:0}
+.sent li{padding:12px 0;border-bottom:1px solid var(--line);font-size:var(--fs-body);line-height:1.35}
+.sent li b{font-weight:500}
+.sent li span{display:block;color:var(--muted)}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.steps li{border-top:1px solid var(--ink);padding-top:12px;font-size:var(--fs-body);line-height:1.4}
+.steps li::before{counter-increment:s;content:"0" counter(s) "/";display:block;font-size:var(--fs-heading);margin-bottom:8px}
+.steps li b{font-weight:500}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.opts figure{margin:0;border:1px solid var(--line);padding:12px 14px 14px}
+.opts figure.pick{border-color:var(--ink)}
+.opts h3{margin:0 0 4px;font-weight:400;font-size:var(--fs-large)}
+.opts .tag{font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.opts p{margin:6px 0 0;font-size:var(--fs-body);color:var(--muted);text-wrap:pretty}
+.opts svg,.ex svg,.duo svg{width:100%;height:auto;display:block}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.duo figure{margin:0;border:1px solid var(--line);padding:12px 16px 16px}
+.duo figcaption{font-size:var(--fs-body);color:var(--muted);margin-top:8px;text-wrap:pretty}
+.duo figcaption b{color:var(--ink);font-weight:500}
+.refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+.refs article{border-top:1px solid var(--line);padding:14px 0 18px}
+.refs h3{margin:0;font-weight:400;font-size:var(--fs-large)}
+.refs h3 a{color:inherit}
+.refs .by{font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.refs p{margin:0;font-size:var(--fs-body);line-height:1.4;text-wrap:pretty}
+.refs p b{font-weight:500}
+.off td{color:var(--muted)}
+@media (max-width:900px){.opts,.duo,.refs{grid-template-columns:1fr}}
+.note{margin-top:24px;max-width:780px;color:var(--muted)}
+@media (max-width:900px){.legend,.ex,.two,.steps{grid-template-columns:1fr}td.c{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><a href="index.html">Asterism</a><span>Mappa · vocabolario e legenda</span><a href="map.html">La mappa</a></header>
+<main>
+  <h1 class="t-display">Vocabolario</h1>
+  <p class="lead t-body-l">Seconda versione. Una parola per ogni cosa, un segno per ogni parola, <b>e meno cose da guardare</b>: via la rilevanza, via l’area del nucleo. Il numero di collegamenti non è più la grandezza della stella ma il numero dei suoi bracci.</p>
+
+  <section>
+    <div class="sh"><span class="no">01/</span><h2 class="t-heading">Le parole e i segni</h2><p>A sinistra il concetto della tesi, poi la parola che legge il pubblico, il segno e perché si capisce.</p></div>
+    <table id="voc"><thead><tr><th>Concetto</th><th>Parola</th><th>Segno</th><th>Perché si capisce</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <div class="sh"><span class="no">02/</span><h2 class="t-heading">Ogni filo è una frase</h2><p>La legenda è una frase da completare: chi guarda legge il filo come una didascalia.</p></div>
+    <div class="formula"><span>Opera</span><span class="v">si somiglia a · si oppone a</span><span>Opera</span><i>per</i><span class="v">il tema · la materia · il gesto · il contesto</span></div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="no">03/</span><h2 class="t-heading">Il contrasto: quattro prove</h2><p>Lo stesso collegamento vero (Maxim e Neves) con quattro stili. Accanto all’affinità (filo intero) deve distinguersi subito.</p></div>
+    <div class="opts" id="opts"></div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="no">04/</span><h2 class="t-heading">La stella e i suoi bracci</h2><p>Ogni braccio è un collegamento. I bracci verso opere della Sala 2 puntano già verso di loro: quando apri la stella diventano fili.</p></div>
+    <div class="duo" id="duo"></div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="no">05/</span><h2 class="t-heading">La legenda</h2><p>Come comparirà accanto alla mappa: tre righe.</p></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="no">06/</span><h2 class="t-heading">Nella pianta</h2><p>Come userò il vocabolario nello spazio della Sala 2.</p></div>
+    <ol class="steps">
+      <li><b>Si apre con le sole stelle</b> nella loro posizione in sala. Nessun filo: si vede dove stanno le opere e quante relazioni ha ciascuna.</li>
+      <li><b>Clicchi una stella</b>: i bracci verso le opere della sala diventano fili, con la parola sopra; gli altri bracci mostrano il nome dell’opera fuori dalla sala. Il pannello li scrive come frasi.</li>
+      <li><b>Oppure filtri</b> per parola (Tema, Materia, Gesto, Contesto), per tipo di filo o per nucleo: compaiono solo quei fili, in tutta la sala.</li>
+    </ol>
+    <p class="note t-body">Il nucleo non è più disegnato: diventa un filtro e una riga nel pannello. Era un secondo sistema di segni sopra il primo, e confondeva.</p>
+  </section>
+
+  <section>
+    <div class="sh"><span class="no">07/</span><h2 class="t-heading">Riferimenti</h2><p>Progetti riusciti che affrontano lo stesso problema: collegamenti tra persone o opere, letti da un pubblico non esperto. Per ognuno, che cosa prenderei.</p></div>
+    <div class="refs">
+      <article><h3><a href="https://royalconstellations.visualcinnamon.com/" target="_blank" rel="noopener">Royal Constellations</a></h3><p class="by">Nadieh Bremer · 2016</p><p>Mille anni di parentele tra le famiglie reali europee come un cielo di stelle. <b>Da prendere:</b> la metafora delle stelle presa sul serio, e il gesto di cliccare una stella per fissarla e vedere solo i suoi legami.</p></article>
+      <article><h3><a href="https://www.moma.org/explore/inside_out/2013/03/04/innovation-and-collaboration-in-inventing-abstraction-and-beyond/" target="_blank" rel="noopener">Inventing Abstraction, 1910–1925</a></h3><p class="by">MoMA · 2012</p><p>Il grande diagramma all’ingresso della mostra con i legami tra gli 84 artisti esposti. È il caso più vicino al tuo: una rete di artisti di una mostra, per il pubblico. <b>Da prendere:</b> pochissime categorie (solo due tipi di nodo) e, online, il clic su un artista che isola la sua piccola rete. <b>Da evitare:</b> a colpo d’occhio è un groviglio, come la nostra mappa di ieri.</p></article>
+      <article><h3><a href="https://observablehq.com/@sxywu/5-turn-petals-into-flowers-for-each-movie" target="_blank" rel="noopener">Film Flowers</a></h3><p class="by">Shirley Wu</p><p>Ogni film è un fiore; i petali e la loro forma portano i dati. <b>Da prendere:</b> esattamente la tua idea, un numero letto come quantità di petali (per noi bracci). Funziona come impressione (“questa ne ha tanti”), meno per contare con precisione.</p></article>
+      <article><h3><a href="https://medium.com/@federicafragapane/alive-political-visual-words-65a5e00396e3" target="_blank" rel="noopener">Il vocabolario visivo di Federica Fragapane</a></h3><p class="by">Federica Fragapane · scritti e progetti</p><p>Informazione culturale e sociale fatta con forme minime, linee sottili e molto testo scritto sul disegno. <b>Da prendere:</b> le parole dentro la visualizzazione invece che nella legenda, e la cura per il “vocabolario” come lo stai facendo ora.</p></article>
+    </div>
+  </section>
+</main>
+<script src="js/links.js?v=4"></script>
+<script src="js/alberatura-data.js?v=2"></script>
+<script src="js/vocab.js?v=202611300330"></script>
+<script>
+(() => {
+  const V = ASTVOCAB, S = (w, h, body, fluid) => `<svg viewBox="0 0 ${w} ${h}"${fluid ? '' : ` width="${w}" height="${h}"`} aria-hidden="true"><style>${V.CSS}</style>${body}</svg>`;
+  const CS = 'zigzag';
+  const sur = n => { const w = n.split(' '); return w[w.length - 1]; };
+  const L = window.AST_LINKS, find = (a, b) => L.find(l => (l.a.includes(a) && l.b.includes(b)) || (l.a.includes(b) && l.b.includes(a)));
+  const POS = { 'Berni Searle': 1, 'Florence Lazar': 2, 'Georgina Maxim': 3, 'Nicholas Hlobo': 4, 'Daniel Lind-Ramos': 5, 'Cauleen Smith': 6, 'Eustáquio Neves': 7, 'Ranti Bam': 8, 'Guadalupe Maravilla': 9, 'Pauline Oliveros': 10, 'Carrie Schneider': 11 };
+  const away = n => (window.AST_TREE_LINKS || []).filter(([a, b]) => (a === n) !== (b === n) && !(POS[a] && POS[b])).map(([a, b]) => a === n ? b : a);
+  const total = n => L.filter(l => l.a === n || l.b === n).length + away(n).length;
+
+  // 01 · the vocabulary
+  const thr = (type, word) => S(200, 44, V.thread([14, 30], [186, 30], { type }, { bend: .16, ra: 4, rb: 4, word, contrast: CS }));
+  const rows = [
+    ['grp', 'L’opera'],
+    ['Opera', 'Stella', S(60, 44, V.star(30, 22, 14, { n: 6 })), 'Un asterisco, come il segno di Asterism. Il numero accanto è la posizione nella sala.'],
+    ['Numero di collegamenti', 'Numero di bracci', S(200, 44, V.star(26, 22, 15, { n: 3 }) + V.star(96, 22, 15, { n: 6 }) + V.star(166, 22, 15, { n: 9 })), 'Ogni braccio è un collegamento: più bracci, più relazioni. Si legge come densità (“questa ne ha tante”); il numero esatto è nel pannello.'],
+    ['grp', 'Il collegamento'],
+    ['Collegamento', 'Filo', thr('affinity'), 'Un braccio che si allunga fino all’altra opera. È curvo, così non taglia la sala.'],
+    ['Affinità', 'Si somigliano', thr('affinity'), 'Il filo è liscio: le due opere vanno nella stessa direzione.'],
+    ['Contrasto', 'Si oppongono', thr('contrast'), 'Il filo vibra: tensione tra le due opere. Le altre prove sono al punto 03.'],
+    ['Categoria', 'Tema · Materia · Gesto · Contesto', thr('affinity', 'Materia'), 'Scritta sul filo, non codificata: chi guarda non deve imparare nulla. È anche il filtro principale.'],
+    ['grp', 'Tolti dalla mappa'],
+    ['Rilevanza', '—', '', 'Tolta. Due spessori erano un codice in più, e i valori li avevo stabiliti io: non reggono come dato.', 'off'],
+    ['Nucleo dell’alberatura', 'Filtro', '', 'Non più disegnato come area: si sceglie dai filtri e si legge nel pannello dell’opera.', 'off'],
+    ['Sequenza', 'Percorso', '', 'Tolta dai fili: “una viene prima dell’altra” non è un rapporto tra due opere ma un percorso. Diventa una funzione a parte, il percorso consigliato dal curatore.', 'off']
+  ];
+  document.querySelector('#voc tbody').innerHTML = rows.map(r => r[0] === 'grp' ? `<tr class="grp"><td colspan="4">${r[1]}</td></tr>` : `<tr class="${r[4] || ''}"><td class="c">${r[0]}</td><td class="w">${r[1]}</td><td class="s">${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+
+  // 03 · the contrast, four tries
+  const mx = find('Maxim', 'Neves'), af = find('Lazar', 'Neves'), sq = find('Oliveros', 'Smith');
+  const tries = [['zigzag', 'Zigzag', 'La mia scelta', 'Si distingue anche da lontano e dice “tensione” senza spiegazioni. Rischio: a molti fili insieme diventa rumoroso, ma ne vedremo pochi alla volta.'],
+    ['double', 'Doppia linea', '', 'Elegante e leggibile. Però la doppia linea suggerisce “più forte” o “strada a due corsie”, non opposizione.'],
+    ['dots', 'Puntini', '', 'Si distingue bene, ma per tutti il puntinato vuol dire “incerto”, “ipotetico”: il significato sbagliato.'],
+    ['break', 'Spezzato', 'La prova di prima', 'Corretto come idea, ma con un filo sottile la rottura si vede solo da vicino.']];
+  document.getElementById('opts').innerHTML = tries.map(([k, t, tag, why]) => {
+    const g = V.thread([40, 34], [280, 34], af, { bend: .1, ra: 16, rb: 16 }) + V.thread([40, 84], [280, 84], mx, { bend: .1, ra: 16, rb: 16, contrast: k });
+    const lab = (y, w) => `<text class="v-cname" x="300" y="${y + 4}">${w}</text>`;
+    return `<figure class="${k === CS ? 'pick' : ''}">${S(400, 116, g + [34, 84].map(y => V.star(40, y, 9, { n: 5 }) + V.star(280, y, 9, { n: 5 })).join('') + lab(34, 'si somigliano') + lab(84, 'si oppongono'), 1)}<span class="tag">${tag || '&nbsp;'}</span><h3>${t}</h3><p>${why}</p></figure>`; }).join('');
+
+  // 04 · one star at rest and opened: Neves
+  const me = 'Eustáquio Neves', mine = L.filter(l => l.a === me || l.b === me), out = away(me), c = [300, 210];
+  const place = { 'Florence Lazar': [-150, 190], 'Berni Searle': [-35, 190], 'Carrie Schneider': [35, 180], 'Georgina Maxim': [145, 185] };
+  const P = {}; mine.forEach(l => { const o = l.a === me ? l.b : l.a, [deg, R] = place[o] || [90, 180], a = deg * Math.PI / 180; P[o] = [c[0] + Math.cos(a) * R, c[1] + Math.sin(a) * R * .8]; });
+  const aim = Object.values(P).map(p => Math.atan2(p[1] - c[1], p[0] - c[0]));
+  const A = V.arms(total(me), aim, .3);
+  const rest = V.star(c[0], c[1], 34, { angles: A, sw: 1.6 }) + V.label(c[0], c[1], 7, 'Neves', 34);
+  const ghost = Object.entries(P).map(([o, p]) => V.star(p[0], p[1], 14, { n: total(o), seed: POS[o] }) + V.label(p[0], p[1], POS[o], sur(o), 14)).join('');
+  let open = ghost + V.star(c[0], c[1], 34, { angles: A.slice(aim.length), sw: 1.6 });
+  mine.forEach(l => { const o = l.a === me ? l.b : l.a, fwd = l.a === me; open += V.thread(fwd ? c : P[o], fwd ? P[o] : c, l, { bend: .12, ra: 6, rb: 18, contrast: CS, word: V.WORD.cat[V.cat(l)][1] }); });
+  A.slice(aim.length).forEach((a, i) => { const x = c[0] + Math.cos(a) * 42, y = c[1] + Math.sin(a) * 42, fl = Math.cos(a) < 0; open += `<text class="v-out" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(a * 180 / Math.PI + (fl ? 180 : 0)).toFixed(1)})" text-anchor="${fl ? 'end' : 'start'}" dy="4">${sur(out[i] || '')}</text>`; });
+  open += V.label(c[0], c[1], 7, 'Neves', 34);
+  document.getElementById('duo').innerHTML =
+    `<figure>${S(600, 420, ghost.replace(/class="v-star"/g, 'class="v-star" opacity=".25"').replace(/class="v-(num|name)"/g, 'class="v-$1" opacity=".3"') + rest, 1)}<figcaption><b>A riposo.</b> Neves ha ${total(me)} bracci: ${total(me)} collegamenti. ${aim.length} puntano verso opere della Sala 2, ${out.length} verso il resto della mostra.</figcaption></figure>` +
+    `<figure>${S(600, 420, open, 1)}<figcaption><b>Aperta.</b> I ${aim.length} bracci verso la Sala 2 si allungano in fili, con la parola sopra; gli altri ${out.length} mostrano il nome dell’opera fuori dalla sala.</figcaption></figure>`;
+
+  // 05 · the legend
+  const li = (s, w) => `<li>${s}<span>${w}</span></li>`, sm = type => S(80, 20, V.thread([4, 10], [76, 10], { type }, { bend: 0, ra: 0, rb: 0, contrast: CS }));
+  document.getElementById('legend').innerHTML =
+    `<div><h3>Le opere</h3><ul>${li(S(80, 40, V.star(40, 20, 17, { n: 7 })), 'Stella: un’opera. Ogni braccio è un collegamento')}</ul></div>` +
+    `<div><h3>Il filo dice come si legano</h3><ul>${li(sm('affinity'), 'Si somigliano')}${li(sm('contrast'), 'Si oppongono')}</ul></div>` +
+    `<div><h3>Sul filo è scritto che cosa le unisce</h3><p class="t-body" style="margin:0">Tema, materia, gesto o contesto.</p></div>`;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asterismo · Asterism</title>
+<link rel="icon" href="assets/img/asterism-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css?v=202612051300">
+<style>
+:root{--bg:#121212;--fg:#fff;--mid:#8a8a86;--soft:#bdbdb8;--ln:#333}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.top{display:flex;justify-content:space-between;align-items:center;padding:24px var(--gutter);font-size:15px;letter-spacing:.03em;text-transform:uppercase}
+.top a,.top button{all:unset;cursor:pointer}
+.top a:hover,.top button:hover{text-decoration:underline}
+.top .r{display:flex;gap:24px}
+.pick{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;padding:8px var(--gutter) 0;border-bottom:1px solid var(--ln)}
+.pick button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:6px 0 10px;color:var(--mid);border-bottom:2px solid transparent}
+.pick button svg{width:56px;height:56px}
+.pick button span{font-size:12px;letter-spacing:.03em;text-transform:uppercase;text-align:center;line-height:1.2;margin-top:4px}
+.pick button:hover{color:var(--fg)}
+.pick button.on{color:var(--fg);border-bottom-color:var(--fg)}
+.pick button:focus-visible{outline:1px solid #fff}
+.stage{max-width:1240px;margin:0 auto;padding:12px var(--gutter) 0}
+.stage svg{display:block;width:100%;height:auto}
+.stage text{font-family:var(--sans)}
+.nm,.ty,.cat{paint-order:stroke;stroke:#121212;stroke-width:8px;stroke-linejoin:round}
+.cat{font-size:13px;letter-spacing:.06em;text-transform:uppercase;fill:var(--mid)}
+.nm{font-size:15px;fill:var(--mid);cursor:pointer}
+.nm.k{fill:var(--fg);font-weight:500}
+.ty{font-size:12px;fill:var(--mid)}
+.it{cursor:pointer}
+.it:hover .nm,.it.on .nm{text-decoration:underline;fill:var(--fg)}
+.it.dim{opacity:.25}
+.ray{stroke:var(--mid);stroke-width:1;fill:none}
+.ray.k{stroke:var(--fg);stroke-width:1.8}
+.me{font-size:22px;fill:var(--fg);text-transform:uppercase;letter-spacing:.02em}
+.me2{font-size:13px;fill:var(--mid);letter-spacing:.03em;text-transform:uppercase}
+.why{max-width:1240px;margin:0 auto;padding:4px var(--gutter) 24px;min-height:84px;font-size:16px;line-height:1.45;color:var(--soft);text-wrap:pretty}
+.why b{color:var(--fg);font-weight:500}
+.key{max-width:1240px;margin:0 auto;padding:16px var(--gutter) 64px;border-top:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:12px 40px;font-size:14px;color:var(--soft)}
+.key span{display:inline-flex;align-items:center;gap:10px}
+.key svg{width:44px;height:12px}
+@media (max-width:900px){.pick{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="top"><a href="index.html">Asterism</a><span>Sala 2 · Asterismo</span><span class="r"><a href="datavis-asterischi.html">Undici asterischi</a><button id="dl" type="button">Scarica SVG</button></span></header>
+<nav class="pick" id="pick" aria-label="Scegli un’opera"></nav>
+<div class="stage" id="stage"></div>
+<p class="why" id="why" aria-live="polite"></p>
+<div class="key">
+  <span><svg viewBox="0 0 44 12"><path d="M0,6 H44" stroke="#fff" stroke-width="1.8"/></svg>Collegamento chiave</span>
+  <span><svg viewBox="0 0 44 12"><path d="M0,6 H44" stroke="#8a8a86" stroke-width="1"/></svg>Collegamento</span>
+  <span>Senza parole accanto: le due opere si somigliano</span>
+</div>
+<script src="js/links.js?v=3"></script>
+<script src="js/alberatura-data.js?v=1"></script>
+<script>
+(() => {
+  const f = n => (+n).toFixed(1), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const CAT4 = { theme: 'tema', concept: 'tema', material: 'materia', practice: 'gesto', place: 'contesto', time: 'contesto' };
+  const HEAD = { tema: 'Di che cosa parlano', materia: 'Con che cosa sono fatte', gesto: 'Come sono fatte', contesto: 'Da dove e da quando vengono' };
+  const CATN = { tema: 'Tema', materia: 'Materia', gesto: 'Gesto', contesto: 'Contesto' };
+  const S2 = ['Berni Searle', 'Florence Lazar', 'Georgina Maxim', 'Nicholas Hlobo', 'Daniel Lind-Ramos', 'Cauleen Smith', 'Eustáquio Neves', 'Ranti Bam', 'Guadalupe Maravilla', 'Pauline Oliveros', 'Carrie Schneider'];
+  const L = [];
+  (window.AST_TREE_LINKS || []).forEach(([a, b, cat, type, rel, r]) => L.push({ a, b, cat: CAT4[cat], type, key: rel >= 3, r }));
+  (window.AST_LINKS || []).forEach(l => L.push({ a: l.a, b: l.b, cat: CAT4[l.cat], type: l.type, key: l.rel >= 3, r: l.content_it || l.content }));
+  const of = a => L.filter(l => l.a === a || l.b === a).map(l => ({ l, other: l.a === a ? l.b : l.a, first: l.a === a }));
+  const tyword = m => m.l.type === 'contrast' ? 'in contrasto' : m.l.type === 'sequence' ? (m.first ? 'viene prima' : 'viene dopo') : '';
+
+  // the small asterisk used in the selector: one arm per link, at the link's real angle in the big drawing
+  let cur = 0, sel = -1, ITEMS = [];
+  const Wd = 1200, Hd = 760, C = [600, 380];
+
+  function layout(a) {
+    const mine = of(a), by = c => mine.filter(m => m.l.cat === c).sort((x, y) => (y.l.key - x.l.key) || x.other.localeCompare(y.other));
+    const items = [];
+    // top and bottom: names in rows; left and right: names in columns
+    const row = (list, y0, dir) => { const per = 4, colW = 230;
+      list.forEach((m, i) => { const r = Math.floor(i / per), n = Math.min(per, list.length - r * per), k = i % per;
+        const x = C[0] + (k - (n - 1) / 2) * colW, y = y0 + dir * r * 46;
+        items.push(Object.assign({ x, y, anchor: 'middle', side: dir < 0 ? 'top' : 'bottom' }, m)); }); };
+    const col = (list, x, anchor) => { const gap = 46, h = (list.length - 1) * gap;
+      list.forEach((m, i) => items.push(Object.assign({ x, y: C[1] - h / 2 + i * gap, anchor, side: anchor === 'end' ? 'left' : 'right' }, m))); };
+    const t = by('tema'), b = by('gesto');
+    row(t, 150 - (Math.ceil(t.length / 4) - 1) * 46, 1);
+    row(b, 610, 1);
+    col(by('contesto'), 290, 'end');
+    col(by('materia'), 910, 'start');
+    return { items, counts: { tema: t.length, gesto: b.length, contesto: by('contesto').length, materia: by('materia').length }, topY: 150 - (Math.ceil(t.length / 4) - 1) * 46 };
+  }
+  // where the arm ends: just short of the name
+  const tip = it => it.side === 'top' ? [it.x, it.y + 24] : it.side === 'bottom' ? [it.x, it.y - 22] : it.side === 'left' ? [it.x + 14, it.y - 5] : [it.x - 14, it.y - 5];
+  const trim = (p, d) => { const dx = p[0] - C[0], dy = p[1] - C[1], len = Math.hypot(dx, dy); return [C[0] + dx * (len - d) / len, C[1] + dy * (len - d) / len]; };
+
+  function mini(a) {
+    const { items } = layout(a);
+    const g = items.map(it => { const p = tip(it), dx = p[0] - C[0], dy = p[1] - C[1], len = Math.hypot(dx, dy), r = it.l.key ? 26 : 15;
+      return `<path d="M28,28 L${f(28 + dx / len * r)},${f(28 + dy / len * r)}"/>`; }).join('');
+    return `<svg viewBox="0 0 56 56"><g stroke="currentColor" stroke-width="1.3">${g}</g></svg>`;
+  }
+
+  function draw() {
+    const a = S2[cur], { items, counts, topY } = layout(a); ITEMS = items;
+    let rays = '', txt = '';
+    items.forEach((it, i) => { const p = trim(tip(it), 0), cls = it.l.key ? 'ray k' : 'ray';
+      rays += `<path class="${cls}" d="M${C[0]},${C[1]} L${f(p[0])},${f(p[1])}"/>`;
+      const tw = tyword(it), dyT = it.side === 'top' ? -18 : 18;
+      txt += `<g class="it" data-i="${i}" tabindex="0" role="button" aria-label="${esc(it.other)}${tw ? ', ' + tw : ''}">`
+        + `<text class="nm${it.l.key ? ' k' : ''}" x="${f(it.x)}" y="${f(it.y)}" text-anchor="${it.anchor}" dy="${it.side === 'top' ? 0 : 5}">${esc(it.other)}</text>`
+        + (tw ? `<text class="ty" x="${f(it.x)}" y="${f(it.y + (it.side === 'top' ? dyT * 0 + 18 : it.side === 'bottom' ? 22 : 20))}" text-anchor="${it.anchor}">${tw}</text>` : '')
+        + `</g>`; });
+    // the category heads, written where the arms go
+    const heads = [];
+    if (counts.tema) heads.push(`<text class="cat" x="${C[0]}" y="${f(topY - 44)}" text-anchor="middle">${CATN.tema} · ${HEAD.tema}</text>`);
+    if (counts.gesto) heads.push(`<text class="cat" x="${C[0]}" y="${f(610 + (Math.ceil(counts.gesto / 4) - 1) * 46 + 58)}" text-anchor="middle">${CATN.gesto} · ${HEAD.gesto}</text>`);
+    if (counts.contesto) heads.push(`<text class="cat" x="290" y="${f(C[1] - ((counts.contesto - 1) * 46) / 2 - 40)}" text-anchor="end">${CATN.contesto}</text><text class="cat" x="290" y="${f(C[1] - ((counts.contesto - 1) * 46) / 2 - 22)}" text-anchor="end" style="text-transform:none;letter-spacing:0">${HEAD.contesto}</text>`);
+    if (counts.materia) heads.push(`<text class="cat" x="910" y="${f(C[1] - ((counts.materia - 1) * 46) / 2 - 40)}">${CATN.materia}</text><text class="cat" x="910" y="${f(C[1] - ((counts.materia - 1) * 46) / 2 - 22)}" style="text-transform:none;letter-spacing:0">${HEAD.materia}</text>`);
+    const me = `<rect x="${C[0] - 120}" y="${C[1] - 30}" width="240" height="60" fill="#121212"/><text class="me" x="${C[0]}" y="${C[1] + 2}" text-anchor="middle">${esc(a)}</text><text class="me2" x="${C[0]}" y="${C[1] + 22}" text-anchor="middle">Sala 2 · ${cur + 1} · ${items.length} collegamenti</text>`;
+    const minY = Math.min(topY - 70, 40);
+    document.getElementById('stage').innerHTML = `<svg id="sv" xmlns="http://www.w3.org/2000/svg" viewBox="0 ${f(minY)} ${Wd} ${f((counts.gesto ? 610 + (Math.ceil(counts.gesto / 4) - 1) * 46 + 90 : Math.max(C[1] + 80, C[1] + (Math.max(counts.materia, counts.contesto) - 1) * 23 + 40)) - minY)}"><rect x="0" y="${f(minY)}" width="100%" height="100%" fill="#121212"/>${rays}${me}${heads.join('')}${txt}</svg>`;
+    document.querySelectorAll('.pick button').forEach((b, i) => b.classList.toggle('on', i === cur));
+    sel = -1; why();
+  }
+  function why(i) {
+    const el = document.getElementById('why');
+    document.querySelectorAll('.it').forEach((g, j) => { g.classList.toggle('on', j === i); g.classList.toggle('dim', i != null && i >= 0 && j !== i); });
+    if (i == null || i < 0) { el.innerHTML = 'Al centro l’opera scelta. Ogni braccio porta a un’opera della mostra con cui è collegata, raggruppata per ciò che hanno in comune. Passa o clicca su un nome per leggere il motivo.'; return; }
+    const it = ITEMS[i], tw = tyword(it);
+    el.innerHTML = `<b>${esc(S2[cur])} – ${esc(it.other)}</b> · ${CATN[it.l.cat]}${it.l.key ? ' · chiave' : ''}${tw ? ' · ' + tw : ''}<br>${esc(it.l.r || '')}`;
+  }
+  document.getElementById('pick').innerHTML = S2.map((a, i) => `<button type="button" data-n="${i}">${mini(a)}<span>${i + 1}<br>${esc(a.split(' ').slice(-1)[0])}</span></button>`).join('');
+  document.getElementById('pick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cur = +b.dataset.n; draw(); } });
+  const stage = document.getElementById('stage');
+  stage.addEventListener('mouseover', e => { const g = e.target.closest('.it'); if (g && sel < 0) why(+g.dataset.i); });
+  stage.addEventListener('mouseout', e => { if (sel < 0 && e.target.closest('.it') && !e.relatedTarget?.closest?.('.it')) why(); });
+  stage.addEventListener('click', e => { const g = e.target.closest('.it'); if (!g) { sel = -1; why(); return; }
+    const i = +g.dataset.i, o = ITEMS[i].other;
+    if (sel === i && S2.includes(o)) { cur = S2.indexOf(o); draw(); return; }
+    sel = i; why(i); });
+  stage.addEventListener('keydown', e => { if (e.key === 'Enter') { const g = e.target.closest('.it'); if (g) { sel = +g.dataset.i; why(sel); } } });
+  document.getElementById('dl').addEventListener('click', () => { const s = document.getElementById('sv').outerHTML.replace('<svg', '<svg style="font-family:Inter,Helvetica,Arial,sans-serif"');
+    const css = '<style>.nm,.ty,.cat{paint-order:stroke;stroke:#121212;stroke-width:8px;stroke-linejoin:round}.cat{font-size:13px;letter-spacing:.06em;text-transform:uppercase;fill:#8a8a86}.nm{font-size:15px;fill:#8a8a86}.nm.k{fill:#fff;font-weight:500}.ty{font-size:12px;fill:#8a8a86}.ray{stroke:#8a8a86;stroke-width:1;fill:none}.ray.k{stroke:#fff;stroke-width:1.8}.me{font-size:22px;fill:#fff;text-transform:uppercase}.me2{font-size:13px;fill:#8a8a86;text-transform:uppercase}</style>';
+    const blob = new Blob([s.replace(/(<svg[^>]*>)/, '$1' + css)], { type: 'image/svg+xml' });
+    const u = URL.createObjectURL(blob), x = document.createElement('a'); x.href = u; x.download = 'asterismo-' + S2[cur].split(' ').slice(-1)[0].toLowerCase() + '.svg'; x.click(); URL.revokeObjectURL(u); });
+  draw();
+})();
+</script>
+</body>
+</html>

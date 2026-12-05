@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Costellazione · Asterism</title>
+<link rel="icon" href="assets/img/asterism-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css?v=202612051300">
+<style>
+:root{--bg:#121212;--fg:#fff;--mid:#8a8a86;--soft:#bdbdb8;--ln:#333}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.top{display:flex;justify-content:space-between;align-items:center;padding:24px var(--gutter);font-size:15px;letter-spacing:.03em;text-transform:uppercase}
+.top a,.top button{all:unset;cursor:pointer}
+.top a:hover,.top button:hover{text-decoration:underline}
+.top .r{display:flex;gap:24px}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;padding:4px var(--gutter) 14px;border-bottom:1px solid var(--ln);font-size:14px}
+.bar .g{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar .lb{color:var(--mid);text-transform:uppercase;letter-spacing:.03em;font-size:12px;margin-right:8px}
+.bar button{all:unset;cursor:pointer;height:30px;padding:0 13px;border:1px solid #555;border-radius:999px;display:inline-flex;align-items:center}
+.bar button:hover{border-color:#fff}
+.bar button.on{background:#fff;color:#121212;border-color:#fff}
+.bar button:focus-visible{outline:1px solid #fff;outline-offset:2px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:0 var(--gutter);max-width:1500px;margin:0 auto}
+#sky svg{display:block;width:100%;height:auto;max-height:calc(100vh - 150px)}
+#sky text{font-family:var(--sans);paint-order:stroke;stroke:#121212;stroke-width:6px;stroke-linejoin:round}
+.st{cursor:pointer;outline:none}
+.st .arms path{stroke:#fff;fill:none}
+.st .n{font-size:17px;fill:#fff}
+.st .a{font-size:15px;fill:var(--mid);letter-spacing:.03em;text-transform:uppercase}
+.st.ext .a{font-size:13px;text-transform:none;letter-spacing:0}
+.st .hit{fill:transparent}
+.ln{stroke:#fff;fill:none;cursor:pointer}
+.ln.hit{stroke:transparent;stroke-width:14}
+.out{font-size:13px;fill:var(--soft);opacity:0;transition:opacity .15s}
+.dim{opacity:.13;transition:opacity .15s}
+.lg{font-size:16px;fill:var(--soft)}
+.lt{cursor:pointer}
+.lt.off{opacity:.3}
+.lt:hover .lg{fill:#fff}
+.leg .ln{cursor:inherit}
+.show .out{opacity:1}
+aside{border-left:1px solid var(--ln);padding:18px 0 40px 24px;font-size:15px;line-height:1.45;color:var(--soft);position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+aside h2{margin:0 0 6px;font-weight:400;font-size:20px;color:#fff;text-transform:uppercase;line-height:1.15}
+aside .lb{display:block;color:var(--mid);text-transform:uppercase;letter-spacing:.03em;font-size:12px;margin:18px 0 6px}
+aside ul{list-style:none;margin:0;padding:0}
+aside li{padding:8px 0;border-top:1px solid #2a2a2a}
+aside li b,aside p b{color:#fff;font-weight:500}
+aside .m{color:var(--mid);font-size:13px}
+aside p{margin:0 0 10px;text-wrap:pretty}
+@media (max-width:1000px){.wrap{grid-template-columns:1fr}aside{border-left:0;padding-left:0;position:static;max-height:none}}
+</style>
+</head>
+<body>
+<header class="top"><a href="index.html">Asterism</a><span>Sala 2 · Costellazione</span><span class="r"><a href="datavis-asterischi.html">Undici asterischi</a><button id="dl" type="button">Scarica SVG</button></span></header>
+<div class="bar">
+  <div class="g" id="fcat"><span class="lb">Che cosa le unisce</span></div>
+  <div class="g" id="fview"><span class="lb">Mostra</span><button type="button" data-v="s2" class="on">Solo la Sala 2</button><button type="button" data-v="all">Con il resto della mostra</button></div>
+</div>
+<div class="wrap"><div id="sky"></div><aside id="side" aria-live="polite"></aside></div>
+<script src="js/links.js?v=3"></script>
+<script src="js/alberatura-data.js?v=1"></script>
+<script>
+(() => {
+  const f = n => (+n).toFixed(1), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const CAT4 = { theme: 'tema', concept: 'tema', material: 'materia', practice: 'gesto', place: 'contesto', time: 'contesto' };
+  const CATN = { tema: 'Tema', materia: 'Materia', gesto: 'Gesto', contesto: 'Contesto' };
+  const CATQ = { tema: 'di che cosa parlano', materia: 'con che cosa sono fatte', gesto: 'come sono fatte', contesto: 'da dove e da quando vengono' };
+  const S2 = ['Berni Searle', 'Florence Lazar', 'Georgina Maxim', 'Nicholas Hlobo', 'Daniel Lind-Ramos', 'Cauleen Smith', 'Eustáquio Neves', 'Ranti Bam', 'Guadalupe Maravilla', 'Pauline Oliveros', 'Carrie Schneider'];
+  const L = [];
+  (window.AST_LINKS || []).forEach(l => L.push({ a: l.a, b: l.b, cat: CAT4[l.cat], type: l.type, key: l.rel >= 3, r: l.content_it || l.content }));
+  (window.AST_TREE_LINKS || []).forEach(([a, b, cat, type, rel, r]) => L.push({ a, b, cat: CAT4[cat], type, key: rel >= 3, r }));
+  const typeW = (l, from) => l.type === 'contrast' ? 'in contrasto' : l.type === 'sequence' ? (from === l.a ? 'viene prima' : 'viene dopo') : 'si somigliano';
+  const rnd = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
+  const sur = n => /^[a-z]/.test(n) ? n : n.split(/ e /).map(p => { const w = p.trim().split(/\s+/); return /^(wa|de|da|van|von|di)$/i.test(w[w.length - 2] || '') ? w.slice(-2).join(' ') : w[w.length - 1]; }).join(' e ');
+
+  let view = 's2', cat = '', typ = '', focus = null, line = null, NODES = [], EDGES = [];
+  const SZ = 1000;
+
+  // a small force layout, seeded so the sky is always the same
+  // the filters only hide lines: the stars stay where they are, so the sky does not move when you filter
+  const shown = l => (!cat || l.cat === cat) && (!typ || l.type === typ);
+  function build() {
+    const vis = () => true;
+    const names = new Set(S2);
+    if (view === 'all') L.forEach(l => { if (vis(l)) { names.add(l.a); names.add(l.b); } });
+    const nodes = [...names].map((n, i) => { const s2 = S2.includes(n), a = s2 ? (S2.indexOf(n) / S2.length) * Math.PI * 2 : rnd(n) * Math.PI * 2, r = s2 ? 220 : 380 + rnd(n + 'r') * 60;
+      return { n, s2, x: SZ / 2 + Math.cos(a) * r, y: SZ / 2 + Math.sin(a) * r, vx: 0, vy: 0 }; });
+    const ix = Object.fromEntries(nodes.map((d, i) => [d.n, i]));
+    const edges = L.filter(l => vis(l) && l.a in ix && l.b in ix);
+    for (let it = 0; it < 500; it++) {
+      const k = 1 - it / 500;
+      for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+        const A = nodes[i], B = nodes[j]; let dx = B.x - A.x, dy = B.y - A.y, d2 = dx * dx + dy * dy || 1, d = Math.sqrt(d2);
+        const rep = (A.s2 && B.s2 ? 26000 : 14000) / d2; A.vx -= dx / d * rep; A.vy -= dy / d * rep; B.vx += dx / d * rep; B.vy += dy / d * rep; }
+      edges.forEach(l => { const A = nodes[ix[l.a]], B = nodes[ix[l.b]], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1;
+        const want = A.s2 && B.s2 ? 230 : 150, s = (d - want) * .02; A.vx += dx / d * s; A.vy += dy / d * s; B.vx -= dx / d * s; B.vy -= dy / d * s; });
+      nodes.forEach(d => { d.vx += (SZ / 2 - d.x) * (d.s2 ? .006 : .002); d.vy += (SZ / 2 - d.y) * (d.s2 ? .006 : .002);
+        d.x += Math.max(-30, Math.min(30, d.vx)) * k; d.y += Math.max(-30, Math.min(30, d.vy)) * k; d.vx *= .6; d.vy *= .6; });
+    }
+    // fit into the square
+    const xs = nodes.map(d => d.x), ys = nodes.map(d => d.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const sc = Math.min((SZ - 260) / (x1 - x0 || 1), (SZ - 220) / (y1 - y0 || 1));
+    nodes.forEach(d => { d.x = 130 + (d.x - x0) * sc + ((SZ - 260) - (x1 - x0) * sc) / 2; d.y = 100 + (d.y - y0) * sc + ((SZ - 220) - (y1 - y0) * sc) / 2; });
+    NODES = nodes; EDGES = edges.map(l => ({ l, A: nodes[ix[l.a]], B: nodes[ix[l.b]] }));
+  }
+
+  // every arm of an asterisk is a connection: long lines reach another star in the sky, short arms go to works that are not drawn
+  function arms(d) {
+    const vis = l => (!cat || l.cat === cat) && (!typ || l.type === typ);
+    const shown = new Set(NODES.map(x => x.n));
+    const away = L.filter(l => vis(l) && (l.a === d.n || l.b === d.n)).map(l => ({ l, o: l.a === d.n ? l.b : l.a })).filter(m => !shown.has(m.o));
+    const used = EDGES.filter(e => e.A === d || e.B === d).map(e => { const o = e.A === d ? e.B : e.A; return Math.atan2(o.y - d.y, o.x - d.x); });
+    const out = [];
+    away.forEach((m, i) => { let best = 0, bestGap = -1;
+      for (let t = 0; t < 36; t++) { const a = (t / 36) * Math.PI * 2 + rnd(d.n + i) * .17; const gap = Math.min(...[...used, ...out.map(o => o.a)].map(u => Math.abs(Math.atan2(Math.sin(a - u), Math.cos(a - u)))), 9);
+        if (gap > bestGap) { bestGap = gap; best = a; } }
+      out.push({ a: best, len: (m.l.key ? 62 : 40) * (d.s2 ? 1 : .7), m }); });
+    return out;
+  }
+
+  // the type of relation changes the line: solid = they resemble each other, dashed = contrast, arrow = one comes before the other
+  const DASH = '7 5';
+  function seg(x1, y1, x2, y2, l, w, forward) {
+    let o = `<path class="ln" stroke-width="${w}"${l.type === 'contrast' ? ` stroke-dasharray="${DASH}"` : ''} d="M${f(x1)},${f(y1)} L${f(x2)},${f(y2)}"/>`;
+    if (l.type === 'sequence') { const a = Math.atan2(y2 - y1, x2 - x1) + (forward ? 0 : Math.PI), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, s = 7 + w * 2;
+      o += `<path class="ln" stroke-width="${w}" d="M${f(mx - Math.cos(a - .5) * s)},${f(my - Math.sin(a - .5) * s)} L${f(mx)},${f(my)} L${f(mx - Math.cos(a + .5) * s)},${f(my - Math.sin(a + .5) * s)}"/>`; }
+    return o;
+  }
+  function legend() {
+    const y1 = SZ - 66, y2 = SZ - 28, items = [['affinity', 'Si somigliano', 30], ['contrast', 'In contrasto', 270], ['sequence', 'Una viene prima dell’altra', 500]];
+    let o = '<g class="leg">';
+    items.forEach(([t, w, x]) => { o += `<g class="lt${typ && typ !== t ? ' off' : ''}" data-t="${t}" role="button" tabindex="0" aria-label="Mostra solo: ${w}"><rect x="${x - 6}" y="${y1 - 16}" width="${w.length * 8.6 + 72}" height="30" fill="transparent"/>${seg(x, y1, x + 46, y1, { type: t }, 1.4, true)}<text class="lg" x="${x + 58}" y="${y1 + 4}">${w}</text></g>`; });
+    o += `<path class="ln" stroke-width="2.6" d="M30,${y2} L76,${y2}"/><text class="lg" x="88" y="${y2 + 4}">Collegamento chiave</text>`;
+    const star = (cx, r, n, sw) => Array.from({ length: n }, (_, i) => { const a = i * Math.PI * 2 / n + .3; return `<path class="ln" stroke-width="${sw}" d="M${cx},${y2} L${f(cx + Math.cos(a) * r)},${f(y2 + Math.sin(a) * r)}"/>`; }).join('');
+    o += [0, .7, 1.5, 2.3, 3.2, 4.1, 5.0].map((a, i) => `<path class="ln" stroke-width="1.4" d="M286,${y2} L${f(286 + Math.cos(a) * [14, 8, 12, 6, 13, 9, 11][i])},${f(y2 + Math.sin(a) * [14, 8, 12, 6, 13, 9, 11][i])}"/>`).join('') + `<text class="lg" x="306" y="${y2 + 4}">Opera della Sala 2</text>`;
+    o += star(516, 5, 6, 1.2) + `<text class="lg" x="530" y="${y2 + 4}">Opera del resto della mostra</text>`;
+    return o + '</g>';
+  }
+
+  function draw() {
+    build();
+    const nb = focus ? new Set(EDGES.filter(e => shown(e.l)).filter(e => e.A.n === focus || e.B.n === focus).flatMap(e => [e.A.n, e.B.n])) : null;
+    let lines = '', stars = '';
+    EDGES.forEach((e, i) => { if (!shown(e.l)) return; const on = (!focus || e.A.n === focus || e.B.n === focus) && (line == null || line === i);
+      // same weight as the arms, so a line reads as the arm of the star that keeps going until it reaches the other star
+      const w = (e.A.s2 || e.B.s2) ? (e.l.key ? 2.4 : 1.4) : (e.l.key ? 1.6 : 1.1);
+      lines += `<g class="${on ? '' : 'dim'}" data-e="${i}">${seg(e.A.x, e.A.y, e.B.x, e.B.y, e.l, w, true)}<path class="ln hit" d="M${f(e.A.x)},${f(e.A.y)} L${f(e.B.x)},${f(e.B.y)}"/></g>`; });
+    NODES.forEach(d => { const on = !focus || nb.has(d.n) || d.n === focus;
+      const ar = arms(d), sw = d.s2 ? 1.4 : 1.1;
+      // a few still arms give the star its shape even when it has no other links, like the stars of the reference
+      // the star itself, as in Galileo's Sidereus Nuncius: a big asterisk for the works of Sala 2, a small one for the rest of the exhibition
+      const nArm = d.s2 ? 8 : 6, rA = d.s2 ? 13 : 5.5, rot = rnd(d.n + 'rot') * Math.PI;
+      // the works of Sala 2 have no drawn sign: their asterisk is made only of their connections
+      const sign = d.s2 ? '' : Array.from({ length: nArm }, (_, i) => { const a = rot + i * Math.PI * 2 / nArm; return `<path stroke-width="${d.s2 ? 1.6 : 1.2}" d="M${f(d.x)},${f(d.y)} L${f(d.x + Math.cos(a) * rA)},${f(d.y + Math.sin(a) * rA)}"/>`; }).join('');
+      const g = sign + ar.map(o => seg(d.x, d.y, d.x + Math.cos(o.a) * o.len, d.y + Math.sin(o.a) * o.len, o.m.l, o.m.l.key ? (d.s2 ? 2.4 : 1.6) : sw, o.m.l.a === d.n)).join('');
+      const words = d.n === focus ? ar.map(o => { const x = d.x + Math.cos(o.a) * (o.len + 5), y = d.y + Math.sin(o.a) * (o.len + 5), fl = Math.cos(o.a) < 0, deg = o.a * 180 / Math.PI + (fl ? 180 : 0);
+        return `<text class="out" transform="translate(${f(x)},${f(y)}) rotate(${f(deg)})" text-anchor="${fl ? 'end' : 'start'}" dy="3.5">${esc(sur(o.m.o))}</text>`; }).join('') : '';
+      const num = d.s2 ? S2.indexOf(d.n) + 1 : '';
+      stars += `<g class="st${d.s2 ? '' : ' ext'}${on ? '' : ' dim'}${d.n === focus ? ' show' : ''}" data-n="${esc(d.n)}" tabindex="0" role="button" aria-label="${esc(d.n)}">`
+        + `<circle class="hit" cx="${f(d.x)}" cy="${f(d.y)}" r="${d.s2 ? 30 : 18}"/><g class="arms">${g}</g>${words}`
+        + (d.s2 ? `<text class="n" x="${f(d.x + 13)}" y="${f(d.y - 13)}">${num}</text>` : '')
+        + `<text class="a" x="${f(d.x)}" y="${f(d.y + (d.s2 ? 34 : 24))}" text-anchor="middle">${esc(d.s2 ? sur(d.n) : sur(d.n))}</text></g>`; });
+    document.getElementById('sky').innerHTML = `<svg id="sv" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SZ} ${SZ}"><rect width="100%" height="100%" fill="#121212"/>${lines}${stars}${legend()}</svg>`;
+    side();
+  }
+
+  function side() {
+    const el = document.getElementById('side');
+    if (line != null && EDGES[line]) { const { l } = EDGES[line];
+      el.innerHTML = `<h2>${esc(l.a)}<br>${esc(l.b)}</h2><p class="m">${CATN[l.cat]} · ${CATQ[l.cat]}${l.key ? ' · collegamento chiave' : ''} · ${typeW(l, l.a)}</p><p>${esc(l.r || '')}</p>`; return; }
+    if (focus) { const mine = L.filter(l => (!cat || l.cat === cat) && (!typ || l.type === typ) && (l.a === focus || l.b === focus)).sort((x, y) => (y.key - x.key));
+      el.innerHTML = `<h2>${esc(focus)}</h2><p class="m">${S2.includes(focus) ? 'Sala 2 · ' + (S2.indexOf(focus) + 1) + ' · ' : ''}${mine.length} collegamenti</p><span class="lb">Ogni braccio è un’opera</span><ul>`
+        + mine.map(l => { const o = l.a === focus ? l.b : l.a; return `<li><b>${esc(o)}</b><br><span class="m">${CATN[l.cat]}${l.key ? ' · chiave' : ''} · ${typeW(l, focus)}</span><br>${esc(l.r || '')}</li>`; }).join('') + '</ul>'; return; }
+    el.innerHTML = `<h2>Un asterismo</h2><p>Ogni stella è un’opera: le grandi sono le opere della Sala 2, con il numero che hanno nella sala; le piccole sono le opere del resto della mostra. <b>Le linee</b> uniscono due opere collegate e cambiano con il tipo di rapporto: <b>continua</b> se si somigliano, <b>tratteggiata</b> se sono in contrasto, <b>con la freccia</b> se una viene prima dell’altra. Le più spesse sono i collegamenti chiave. Clicca una voce della legenda per vedere solo quel tipo.</p><p>I bracci corti portano a opere che stanno nel resto della mostra: per vederle scegli <b>Con il resto della mostra</b>.</p><p>Clicca una stella per leggere i suoi collegamenti, o una linea per sapere che cosa unisce le due opere.</p>`;
+  }
+
+  document.getElementById('fcat').insertAdjacentHTML('beforeend', `<button type="button" data-c="" class="on">Tutto</button>` + Object.keys(CATN).map(c => `<button type="button" data-c="${c}">${CATN[c]}</button>`).join(''));
+  document.getElementById('fcat').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c; line = null;
+    document.querySelectorAll('#fcat button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+  document.getElementById('fview').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; line = null; focus = null;
+    document.querySelectorAll('#fview button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+  const sky = document.getElementById('sky');
+  sky.addEventListener('click', e => { const t = e.target.closest('.lt'); if (t) { typ = typ === t.dataset.t ? '' : t.dataset.t; focus = null; line = null; draw(); return; }
+    const s = e.target.closest('.st'), g = e.target.closest('[data-e]');
+    if (s) { focus = focus === s.dataset.n ? null : s.dataset.n; line = null; }
+    else if (g) { line = +g.dataset.e; focus = null; }
+    else { focus = null; line = null; }
+    draw(); });
+  sky.addEventListener('keydown', e => { if (e.key === 'Enter') { const s = e.target.closest('.st'); if (s) { focus = s.dataset.n; line = null; draw(); } } });
+  document.getElementById('dl').addEventListener('click', () => {
+    const css = '<style>text{font-family:Inter,Helvetica,Arial,sans-serif;paint-order:stroke;stroke:#121212;stroke-width:6px}.st .arms path,.ln{stroke:#fff;fill:none}.ln.hit{stroke:none}.st .hit{fill:none}.n{font-size:17px;fill:#fff}.a{font-size:15px;fill:#8a8a86;text-transform:uppercase;letter-spacing:.03em}.ext .a{font-size:13px;text-transform:none;letter-spacing:0}.out{font-size:13px;fill:#bdbdb8}.lg{font-size:16px;fill:#bdbdb8}.lt.off{opacity:.3}.dim{opacity:.13}</style>';
+    const s = document.getElementById('sv').outerHTML.replace(/(<svg[^>]*>)/, '$1' + css);
+    const u = URL.createObjectURL(new Blob([s], { type: 'image/svg+xml' })), x = document.createElement('a'); x.href = u; x.download = 'costellazione-sala2.svg'; x.click(); URL.revokeObjectURL(u); });
+  draw();
+})();
+</script>
+</body>
+</html>

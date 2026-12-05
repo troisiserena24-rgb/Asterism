@@ -2,7 +2,7 @@
    When a style changes in Figma, change it here: every page reads these values. */
 :root{
   /* colours (Figma variables) */
-  --ink:#0B0B0B; --paper:#F2F1EE; --soft:#DADAD5; --muted:#6B6A66;
+  --ink:#0B0B0B; --paper:#F2F1EE; --soft:#DADAD5; --muted:#6B6A66; --rule:#0B0B0B;
   --on-ink:#FFFFFF; --white:#FFFFFF; --lime:#C9F68F; /* lime: paused for now */
   --line:rgba(11,11,11,.14); /* very light rules inside the sections */
   /* one font for the whole site */

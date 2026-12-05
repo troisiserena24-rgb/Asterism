@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio data vis · Asterism</title>
+<link rel="icon" href="assets/img/asterism-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css?v=202612051300">
+<link rel="stylesheet" href="css/lab.css?v=6">
+</head>
+<body>
+<header class="lbar">
+  <a href="index.html">Asterism</a>
+  <span>Laboratorio · Data vis</span>
+  <span class="acts"><button id="reset" type="button">Ripristina</button><button type="button" data-dl="matrix">SVG grammatica</button><button type="button" data-dl="preview">SVG Sala 2</button><button type="button" data-dl="json">JSON</button></span>
+</header>
+<div class="strip" aria-hidden="true">Opera → asterisco  *  Collegamento → raggio  *  Categoria → texture del raggio  *  Tipo di rapporto → comportamento del raggio  *  Rilevanza → lunghezza</div>
+
+<main class="lab">
+  <section class="intro">
+    <h1 class="t-display">Grammatica</h1>
+    <p class="t-body-l">Ogni opera è un asterisco, disegnato come quello della home: linee nere sottili dello stesso peso che si incontrano in un punto, ad angoli irregolari e di lunghezze diverse. Ogni collegamento è un raggio che punta verso l’altra opera. Il raggio porta le variabili della relazione, come in Bertin: la <b>categoria</b> (il segno) ne decide la texture, il <b>tipo di rapporto</b> che cosa fa il raggio, la <b>rilevanza</b> la lunghezza.</p>
+    <p class="t-body hint">Per ogni famiglia ci sono più varianti. Clicca quella che preferisci: la scelta resta salvata nel browser, aggiorna la tabella e l’anteprima della Sala 2 in fondo, e sarà quella usata dalla mappa della piattaforma.</p>
+    <p class="t-body summary" id="summary"></p>
+  </section>
+
+  <section class="blk"><div class="bh"><span class="no">01/</span><h2>L’asterisco</h2><p class="t-body">Più collegamenti ha un’opera, più raggi ha il suo asterisco.</p></div><div id="s-star"></div></section>
+  <section class="blk"><div class="bh"><span class="no">02/</span><h2>Categoria → la texture del raggio</h2><p class="t-body">Sei famiglie chiuse: tematica, concettuale, materiale, geografica, temporale, pratica.</p></div><div id="s-cat"></div></section>
+  <section class="blk"><div class="bh"><span class="no">03/</span><h2>Tipo di rapporto → che cosa fa il raggio</h2><p class="t-body">Indipendente dalla categoria: qui tutte le prove usano la categoria tematica.</p></div><div id="s-type"></div></section>
+  <section class="blk"><div class="bh"><span class="no">04/</span><h2>Rilevanza</h2><p class="t-body">Bassa, media, alta.</p></div><div id="s-rel"></div></section>
+  <section class="blk"><div class="bh"><span class="no">05/</span><h2>La grammatica scelta</h2><p class="t-body">Tutte le combinazioni di categoria e tipo, con le varianti scelte.</p></div><div id="s-matrix"></div></section>
+  <section class="blk"><div class="bh"><span class="no">06/</span><h2>Prova sulla Sala 2</h2><p class="t-body">Con la grammatica scelta, sulla pianta della sala.</p></div><div id="s-preview" class="pv"></div></section>
+</main>
+<script src="js/data.js?v=202611221000"></script>
+<script src="js/links.js?v=6"></script>
+<script src="js/grammar.js?v=6"></script>
+<script src="js/datavis-lab.js?v=6"></script>
+</body>
+</html>

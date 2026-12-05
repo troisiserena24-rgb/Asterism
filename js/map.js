@@ -19,7 +19,10 @@ window.ASTMAP = (() => {
      have their works but no connections among them until their materials are loaded */
   let scope = 'room';
   const outsideOn = () => scope !== 'room' || outM >= 1;
-  const F = { cat: '', type: '', core: '', status: '' };
+  const F = { cat: 'tema', type: '-', core: '', status: '' };
+  const typeOk = () => true; // relations are not a filter: the ticks only say which signs to draw
+  const markOn = ty => F.type !== '-' && (!F.type || F.type.split(',').includes(ty));
+  const catOk = l => !F.cat || F.cat.split(',').includes(c4(l));
   const CAT4 = { theme: 'tema', concept: 'tema', material: 'materia', practice: 'gesto', place: 'contesto', time: 'contesto' };
   const CATS = ['tema', 'materia', 'gesto', 'contesto'];
   const CAT_SAVE = { tema: 'theme', materia: 'material', gesto: 'practice', contesto: 'place' };
@@ -88,14 +91,14 @@ window.ASTMAP = (() => {
   const passCore = l => { if (!F.core) return true; return [l.a, l.b].some(n => { const w = byArtist(n); return w && (w.cores || []).includes(F.core); }); };
   const visible = l => {
     if (F.status ? l.status !== F.status : l.status === 'rejected') return false;
-    if (F.cat && c4(l) !== F.cat) return false;
-    if (F.type && l.type !== F.type) return false;
+    if (!catOk(l)) return false;
+    if (!typeOk(l)) return false;
     if (!passCore(l)) return false;
     if (keyOnly && !isKey(l)) return false;
     return !!(byArtist(l.a) && byArtist(l.b));
   };
-  const visibleExt = l => outsideOn() && (F.status ? l.status === F.status : l.status !== 'rejected') && (!F.cat || c4(l) === F.cat) && (!F.type || l.type === F.type) && passCore(l) && (!keyOnly || isKey(l));
-  const visibleAll = l => (F.status ? l.status === F.status : l.status !== 'rejected') && (!F.cat || c4(l) === F.cat) && (!F.type || l.type === F.type) && (!keyOnly || isKey(l)) && (!F.core || passCore(l));
+  const visibleExt = l => outsideOn() && (F.status ? l.status === F.status : l.status !== 'rejected') && catOk(l) && typeOk(l) && passCore(l) && (!keyOnly || isKey(l));
+  const visibleAll = l => (F.status ? l.status === F.status : l.status !== 'rejected') && catOk(l) && typeOk(l) && (!keyOnly || isKey(l)) && (!F.core || passCore(l));
   const anyLink = id => links().find(x => x.id === id) || allX().find(x => x.id === id);
 
   // the works of the other rooms that the visible connections reach (level 3), with their core from the alberatura
@@ -104,7 +107,16 @@ window.ASTMAP = (() => {
   const outName = l => byArtist(l.a) ? l.b : l.a, inName = l => byArtist(l.a) ? l.a : l.b;
 
   /* ---------- geometry ---------- */
-  const W = { constellation: [1100, 820], plan: [2000, 907] };
+  const W = { constellation: [1100, 820], plan: [2000, 907], '3d': [1100, 820] };
+  let ROT3 = -0.5, ROTX = -0.18; // the turn of the 3D constellation: around the vertical axis (Y) and the horizontal one (X), in radians
+  // smooth motion: one drawing per frame, a little inertia after a drag, eased turns from the buttons
+  let R3 = { pend: false, vx: 0, vy: 0, inert: 0, tw: 0 };
+  function frame3d(root) { if (R3.pend) return; R3.pend = true; requestAnimationFrame(() => { R3.pend = false; redraw3d(root); }); }
+  function spin3d(root) { cancelAnimationFrame(R3.inert); const step = () => { R3.vx *= .92; R3.vy *= .92; if (Math.abs(R3.vx) < .0004 && Math.abs(R3.vy) < .0004) return;
+    ROT3 += R3.vx; ROTX = Math.max(-1.2, Math.min(1.2, ROTX + R3.vy)); redraw3d(root); R3.inert = requestAnimationFrame(step); }; R3.inert = requestAnimationFrame(step); }
+  function turn3d(root, dY, dX) { cancelAnimationFrame(R3.inert); cancelAnimationFrame(R3.tw); const y0 = ROT3, x0 = ROTX, t0 = performance.now(), T = 420;
+    const step = now => { const u = Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - u, 3); ROT3 = y0 + dY * e; ROTX = Math.max(-1.2, Math.min(1.2, x0 + dX * e)); redraw3d(root); if (u < 1) R3.tw = requestAnimationFrame(step); };
+    R3.tw = requestAnimationFrame(step); }
   const K = () => view === 'plan' ? 2.0 : 1;
   // a small force layout, seeded and run on every connection that is not rejected, so the stars do not move when you filter
   function layout() {
@@ -168,13 +180,14 @@ window.ASTMAP = (() => {
         d += (i ? 'L' : 'M') + f1(p[0] + (q[0] - p[0]) * t + nx * off) + ',' + f1(p[1] + (q[1] - p[1]) * t + ny * off) + ' '; } }
     else d = seg(0, 0);
     let o = `<path class="ln main${cc} ${cls}" stroke-width="${f1(w)}" d="${d}"/>`;
+    const mk = !!l.sample || markOn(l.type);
     // proximity: two small chevrons in the middle of the line, pointing at each other (the two works drawn close)
-    if (l.type === 'proximity' && len > 16 * k) { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, g = 6 * k, h = 5 * k;
+    if (mk && l.type === 'proximity' && len > 16 * k) { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, g = 6 * k, h = 5 * k;
       [[-1, 1], [1, -1]].forEach(([side, dir]) => { const tx = mx + dx * side * g * .4, ty = my + dy * side * g * .4, bx = tx - dx * dir * h, by = ty - dy * dir * h;
         o += `<path class="ln ${cls}" stroke-width="${f1(w)}" stroke-linejoin="miter" d="M${f1(bx + nx * h)},${f1(by + ny * h)} L${f1(tx)},${f1(ty)} L${f1(bx - nx * h)},${f1(by - ny * h)}"/>`; }); }
     // affinity: a small open circle in the middle of the line
-    if (l.type === 'affinity' && len > 16 * k) { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; o += `<circle class="ln ring ${cls}" cx="${f1(mx)}" cy="${f1(my)}" r="${f1(4.2 * k)}" stroke-width="${f1(w)}"/>`; }
-    if (l.type === 'contrast') { const h = (12 + w / k) * k;
+    if (mk && l.type === 'affinity' && len > 16 * k) { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; o += `<circle class="ln ring ${cls}" cx="${f1(mx)}" cy="${f1(my)}" r="${f1(4.2 * k)}" stroke-width="${f1(w)}"/>`; }
+    if (mk && l.type === 'contrast') { const h = (12 + w / k) * k;
       ['p', 'q'].forEach((e, i) => { if (ends[i] == null || len < (ends[i] * 2 + 8) * k) return; const [x, y] = at(e, ends[i]);
         o += `<path class="ln ${cls}" stroke-width="${f1(w)}" stroke-linecap="butt" d="M${f1(x - dy * h)},${f1(y + dx * h)} L${f1(x + dy * h)},${f1(y - dx * h)}"/>`; }); }
     if (l.type === 'sequence') {
@@ -206,7 +219,7 @@ window.ASTMAP = (() => {
     return o;
   }
   // small samples for the legend, the filters and the panel
-  const lineSample = (type, rel = 2, wpx = 56, cat = '') => `<svg class="smp" viewBox="0 0 ${wpx} 16" width="${wpx}" height="16" aria-hidden="true">${line([4, 8], [wpx - 4, 8], { type, rel, c4: cat }, .9, true, '', [0, 0])}</svg>`;
+  const lineSample = (type, rel = 2, wpx = 56, cat = '') => `<svg class="smp" viewBox="0 0 ${wpx} 16" width="${wpx}" height="16" aria-hidden="true">${line([4, 8], [wpx - 4, 8], { type, rel, c4: cat, sample: 1 }, .9, true, '', [0, 0])}</svg>`;
   const starSample = (n = 7, wpx = 40) => { const c = wpx / 2, L = [16, 9, 13, 7, 15, 10, 12, 8];
     return `<svg class="smp" viewBox="0 0 ${wpx} 36" width="${wpx}" height="36" aria-hidden="true">${Array.from({ length: n }, (_, i) => { const a = i * Math.PI * 2 / n + .4; return `<path class="ln" stroke-width="1.3" d="M${c},18 L${f1(c + Math.cos(a) * L[i])},${f1(18 + Math.sin(a) * L[i])}"/>`; }).join('')}</svg>`; };
   const pairSample = l => { const wpx = 320, a = [20, 26], b = [wpx - 20, 26], arm = (p, ang, len) => `<path class="ln" stroke-width="1.3" d="M${p[0]},${p[1]} L${f1(p[0] + Math.cos(ang) * len)},${f1(p[1] + Math.sin(ang) * len)}"/>`;
@@ -270,7 +283,42 @@ window.ASTMAP = (() => {
       labs += `<text class="al${o.dim ? ' dim' : ''}${o.pr >= 2 ? ' hl' : ''}" x="${f1(c[0])}" y="${f1(c[1])}" text-anchor="${c[2]}">${esc(o.n)}</text>`; });
     return `<svg class="mapsvg allx" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="${X('Map of the exhibition', 'Mappa della mostra')}">${bg}${lines}${dots}${labs}${coreLabs}</svg>`;
   }
+  /* ---------- 3D: the constellation in depth, turning around the vertical (Y) axis ----------
+     depth is not decoration: in a room it is the curatorial core of each work (one plane per core),
+     on the whole exhibition each core is a ring of works and the rings stand around a circle */
+  function nodes3d() {
+    const N = {};
+    if (scope === 'room') { const P0 = layout(), [vw, vh] = W.constellation, cs = [...new Set(works().map(coreOf).filter(Boolean))], n = cs.length;
+      works().forEach(w => { const p = P0[w.artist]; if (!p) return; const i = cs.indexOf(coreOf(w)), z = n > 1 ? (i / (n - 1) - .5) * vw * .42 : 0;
+        N[w.artist] = [(p[0] - vw / 2) * .8, (p[1] - vh / 2) * .8, z * .8]; }); }
+    else { const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope), cores = T.cores.filter(c => T.works.some(w => w.core === c.id && names.includes(w.a)));
+      cores.forEach((c, i) => { const a = i / cores.length * Math.PI * 2, gx = Math.cos(a) * 470, gz = Math.sin(a) * 470, gy = (i % 2 ? 1 : -1) * 120, ws = T.works.filter(w => w.core === c.id && names.includes(w.a)), r = ws.length < 2 ? 0 : 40 + ws.length * 12;
+        ws.forEach((w, j) => { const b = -Math.PI / 2 + j / ws.length * Math.PI * 2; N[w.a] = [(gx + Math.cos(b) * r * Math.cos(a + Math.PI / 2)) * .8, (gy + Math.sin(b) * r * 1.2) * .8, (gz + Math.cos(b) * r * Math.sin(a + Math.PI / 2)) * .8]; }); }); }
+    return N;
+  }
+  function svg3d() {
+    const [vw, vh] = W['3d'], cx = vw / 2, cy = vh / 2, D = 1700, c = Math.cos(ROT3), s = Math.sin(ROT3), cX = Math.cos(ROTX), sX = Math.sin(ROTX), N = nodes3d();
+    const L = (scope === 'room' ? links().filter(visible) : [...links().filter(visible), ...allX().filter(visibleAll)]).filter(l => N[l.a] && N[l.b]);
+    const Q = {}; Object.entries(N).forEach(([n, [x, y, z]]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); Q[n] = { x: cx + x2 * k, y: cy + y3 * k, z: z3, k }; });
+    const zs = Object.values(Q).map(q => q.z), zSorted = [...zs].sort((a, b) => b - a), zFront = zSorted[Math.max(0, Math.ceil(zSorted.length * .35) - 1)], z0 = Math.min(...zs), z1 = Math.max(...zs), fade = z => z1 > z0 ? .3 + .7 * (z - z0) / (z1 - z0) : 1;
+    const focus = sel && (sel.kind === 'node' || sel.kind === 'onode') ? sel.id : null, fl = sel && sel.kind === 'link' ? sel.id : null;
+    const lit = l => (!focus && !fl) || (focus && (l.a === focus || l.b === focus)) || fl === l.id;
+    const big = scope === 'room', items = [];
+    // the lines, each at the depth of its middle, so the near ones pass over the far ones
+    L.forEach(l => { const p = Q[l.a], q = Q[l.b], kk = (p.k + q.k) / 2 * (big ? 1 : .62), op = fade((p.z + q.z) / 2);
+      items.push([(p.z + q.z) / 2, `<g class="lk ${l.status}${lit(l) ? '' : ' dim'}${fl === l.id ? ' on' : ''}" opacity="${op.toFixed(2)}">${line([p.x, p.y], [q.x, q.y], l, kk, true, '', [null, null])}<path class="hit" data-link="${l.id}" d="M${f1(p.x)},${f1(p.y)} L${f1(q.x)},${f1(q.y)}" stroke-width="14"><title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title></path></g>`]); });
+    // the works: an asterisk with one arm towards each connection, smaller and paler when far
+    Object.entries(Q).forEach(([n, q]) => { const mine = L.filter(l => l.a === n || l.b === n), on = focus === n, dim = (focus || fl) && !on && !mine.some(lit), k = q.k * (big ? 1 : .7), op = fade(q.z);
+      const arms = (mine.length ? mine.map(l => { const o = Q[l.a === n ? l.b : l.a]; return Math.atan2(o.y - q.y, o.x - q.x); }) : [0, 1.05, 2.1, 3.14, 4.19, 5.24]).map(a => `<path class="ln" stroke-width="${f1(1.6 * k)}" d="M${f1(q.x)},${f1(q.y)} L${f1(q.x + Math.cos(a) * 16 * k)},${f1(q.y + Math.sin(a) * 16 * k)}"/>`).join('');
+      const w = byArtist(n), lab = true; // every name is always shown, as in the other views
+      items.push([q.z + .01, `<g class="node${on ? ' on' : ''}${dim ? ' dim' : ''}" style="--k:${f1(k)}" opacity="${op.toFixed(2)}" data-${w ? 'node' : 'onode'}="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}"><g class="xa">${arms}${[0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3 + .3; return `<path class="ln" stroke-width="${f1(1.2 * k)}" d="M${f1(q.x)},${f1(q.y)} L${f1(q.x + Math.cos(a) * 8 * k)},${f1(q.y + Math.sin(a) * 8 * k)}"/>`; }).join('')}</g><circle class="hub" cx="${f1(q.x)}" cy="${f1(q.y)}" r="${f1(18 * k)}"/><text class="nl${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y + 30 * k)}" text-anchor="middle" style="font-size:${f1((big ? 13 : 10) * Math.min(1.25, q.k))}px">${esc(n)}</text>${w && w.pos && big ? `<text class="nn${lab ? '' : ' far'}" x="${f1(q.x + 11 * k)}" y="${f1(q.y - 10 * k)}" style="font-size:${f1(15 * k)}px">${w.pos}</text>` : ''}<title>${esc(n)}</title></g>`]); });
+    // lines first, then the works on top (so a work is always clickable), each group from far to near
+    items.sort((a, b) => (a[1].startsWith('<g class="node') - b[1].startsWith('<g class="node')) || a[0] - b[0]);
+    return `<svg class="mapsvg v3d" viewBox="${-40} ${-50} ${vw + 80} ${vh + 90}" role="img" aria-label="${X('The constellation in 3D: drag sideways to turn it', 'La costellazione in 3D: trascina di lato per ruotarla')}">${items.map(i => i[1]).join('')}</svg>`;
+  }
+  function redraw3d(root) { const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return; const vb = s.getAttribute('viewBox'), b0 = s.dataset.vb0; s.outerHTML = svg3d(); const n = root.querySelector('.mcanvas .mapsvg'); if (b0) { n.dataset.vb0 = b0; n.setAttribute('viewBox', vb); } }
   function svg() {
+    if (view === '3d') return svg3d();
     if (scope !== 'room') return svgAll();
     const RV = rvOn() ? rvCur() : null, P0 = positions(), k = K(), E = RV ? ext().filter(l => l.status !== 'rejected' && (l.a === RV || l.b === RV)) : ext().filter(visibleExt), L = RV ? links().filter(l => l.status !== 'rejected' && (l.a === RV || l.b === RV)) : links().filter(visible);
     let [vw, vh] = W[view], P = P0, O = {}, ox = 0, oy = 0;
@@ -285,6 +333,8 @@ window.ASTMAP = (() => {
     let lines = '';
     // the chosen work's lines go first, so their themes get the free places
     // first where every line goes, so a theme does not sit across another line
+    // the theme names appear only when a work (or a connection) is picked
+    THS.only = l => !!(focus || fl) && (l.id === fl || l.a === focus || l.b === focus);
     THS.segs = []; THS.dry = true; L.forEach(l => { if (P[l.a] && P[l.b]) line(P[l.a], P[l.b], l, k); }); THS.dry = false;
     [...L].sort((x, y) => (lit(y) ? 1 : 0) - (lit(x) ? 1 : 0)).forEach(l => { const p = P[l.a], q = P[l.b]; if (!p || !q) return;
       const tip = `<title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title>`;
@@ -310,7 +360,7 @@ window.ASTMAP = (() => {
       // a work with no connection on the map still shows as a small, faint asterisk
       const bare = !mine.length && !arms.length ? `<g opacity=".35">${[0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3 + .3; return `<path class="ln" stroke-width="${1.2 * k}" d="M${f1(p[0])},${f1(p[1])} L${f1(p[0] + Math.cos(a) * 9 * k)},${f1(p[1] + Math.sin(a) * 9 * k)}"/>`; }).join('')}</g>` : '';
       const lab = view === 'plan' ? '' : `<text class="nl" x="${f1(p[0])}" y="${f1(p[1] + 38)}" text-anchor="middle">${esc(w.artist)}</text>`;
-      stars += `<g class="node${on ? ' on' : ''}${off ? ' dim' : ''}" data-node="${esc(w.artist)}" tabindex="0" role="button" aria-label="${w.pos || ''} ${esc(w.artist)}">
+      stars += `<g class="node${on ? ' on' : ''}${off ? ' dim' : ''}" style="--k:${f1(k)}" data-node="${esc(w.artist)}" tabindex="0" role="button" aria-label="${w.pos || ''} ${esc(w.artist)}">
         ${armsSvg}${bare}<circle class="hub" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${20 * k}"/>${on ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${16 * k}" fill="none" stroke="var(--ink)" stroke-width="${1.2 * k}"/>` : ''}
         <text class="nn" x="${f1(p[0] + 13 * k)}" y="${f1(p[1] - 12 * k)}" style="font-size:${17 * k}px">${w.pos || ''}</text>${lab}<title>${esc(w.artist)}</title></g>`; });
     // level 3: a thin line to each work of another room, and the work as a small named point
@@ -359,6 +409,7 @@ window.ASTMAP = (() => {
     const vo = n => ['giardini', 'corderie', 'artiglierie'].indexOf(venueOf(n));
     return ns.sort((a, b) => vo(a) - vo(b) || roomNo(a) - roomNo(b) || fullRoom(a).localeCompare(fullRoom(b)) || ((byArtist(a) || {}).pos || 0) - ((byArtist(b) || {}).pos || 0) || a.localeCompare(b)); }
   const todoOf = n => rvLinks(n).filter(l => l.status !== 'rejected').length;
+  let PANEL = false;  // the side panel (works list) opens with its button, or when you pick something
   let OPEN = null, LASTW = null, Q = '';  // which room groups are open; the work you came from; the search
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const allNames = () => { const T = window.AST_TREE || { works: [] }; return [...new Set([...works().map(w => w.artist), ...T.works.map(w => w.a)])]; };
@@ -378,11 +429,24 @@ window.ASTMAP = (() => {
     pool.push(l); adding = null; sel = { kind: 'link', id: l.id }; LAY = null; save(); draw(); const i = document.getElementById('pn-content'); if (i) i.focus();
   }
   // the legend, always visible under the map: what the pattern says, what the sign says
+  function viewSeg() {
+    const o = [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')], ['3d', '3D']];
+    return `<div class="segs mviewseg" role="radiogroup" aria-label="${X('View', 'Vista')}">${o.map(([v, l]) => `<button type="button" role="radio" aria-checked="${view === v}" class="${view === v ? 'on' : ''}" data-view="${v}"><span>${l}</span></button>`).join('')}</div>`;
+  }
+  function fCount(k, v) { if (k === 'type') return [...links().filter(visible), ...(scope === 'room' ? ext().filter(visibleExt) : allX().filter(visibleAll))].filter(l => l.type === v).length; const s = F[k]; F[k] = v; const n = links().filter(visible).length + (scope === 'room' ? ext().filter(visibleExt) : allX().filter(visibleAll)).length; F[k] = s; return n; }
+  function viewBox() {
+    const grp = (k, all, head, sample, label) => { const on = !F[k] ? all.slice() : F[k] === '-' ? [] : F[k].split(',');
+      return `<p class="ml-h">${head}</p>${all.map(v => { const a = on.includes(v); return `<button type="button" class="mcat-t${a ? ' on' : ''}" data-mtog="${k}" data-v="${v}" aria-pressed="${a}"><span class="mcat-ck" aria-hidden="true"></span>${sample(v)}<span class="mcat-l">${esc(label(v))}</span><span class="mcat-n">${fCount(k, v)}</span></button>`; }).join('')}`; };
+    const onlyTheme = F.cat === 'tema';
+    return `<div class="mviewbox mcats">${grp('cat', CATS, X('What they share', 'Che cosa le unisce'), c => lineSample('', 2, 30, c), c => t('cat', c))}
+      ${onlyTheme ? `<p class="mcat-inv">${X('You are seeing only the connections by theme. Tick the other categories to see more.', 'Stai vedendo solo le connessioni per tema. Spunta le altre categorie per vederne di più.')}</p>` : ''}
+      <div class="mcat-gap"></div>${grp('type', TYPES, X('Relation', 'Rapporto'), y => lineSample(y, 2, 30), y => t('typeShort', y))}
+      <p class="mcat-inv">${X('What you tick here is what you can style in 06 Style.', 'Quello che spunti qui è quello che potrai personalizzare in 06 Stile.')}</p></div>`;
+  }
   function legendBar() {
     const it = (sv, l) => `<span class="ml-i">${sv}<span>${esc(l)}</span></span>`;
     return `<div class="mleg" aria-label="${X('Legend', 'Legenda')}">
       <div class="ml-r"><p class="ml-h">${X('Work', 'Opera')}</p>${it(`<svg class="smp" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return `<path class="ln" stroke-width="1.2" d="M8,8 L${f1(8 + Math.cos(a) * 7)},${f1(8 + Math.sin(a) * 7)}"/>`; }).join('')}</svg>`, X('A work, one arm per connection', 'Un’opera, un braccio per connessione'))}</div>
-      <div class="ml-r"><p class="ml-h">${X('What they share', 'Che cosa le unisce')}</p>${CATS.map(c => it(lineSample('', 2, 30, c), t('cat', c))).join('')}</div>
       <div class="ml-r"><p class="ml-h">${X('Relation', 'Rapporto')}</p>${TYPES.map(y => it(lineSample(y, 2, 30), t('typeShort', y))).join('')}${scope === 'room' && outM === 1 ? it(`<svg class="smp" viewBox="0 0 30 16" width="30" height="16" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return `<path class="ln" stroke-width="1.2" d="M6,8 L${f1(6 + Math.cos(a) * 5)},${f1(8 + Math.sin(a) * 5)}"/>`; }).join('')}<path class="ln" stroke-width="1.3" d="M6,8 L26,8"/></svg>`, X('to a work in another room', 'verso un’opera di un’altra sala')) : ''}</div></div>`;
   }
   function worksPanel() {
@@ -391,7 +455,7 @@ window.ASTMAP = (() => {
     const one = groups.length === 1, inL = new Set(ns), todo = [...links(), ...allX()].filter(l => l.status !== 'rejected' && (inL.has(l.a) || inL.has(l.b))).length;
     const item = n => { const w = byArtist(n), d = todoOf(n);
       return `<li data-q="${esc(norm(n + ' ' + (w ? A.Lw(w, 'work') : '') + ' ' + fullRoom(n)))}"><button class="wk" data-wk="${esc(n)}"><span class="wk-a">${esc(n)}</span>${w ? `<span class="wk-t">${esc(A.Lw(w, 'work'))}</span>` : ''}<span class="wk-s">${d}</span></button></li>`; };
-    return `<div class="pn-sec wk-head"><p class="lab">${X('Works', 'Opere')} · ${ns.length}</p><input class="wk-q" type="search" value="${esc(Q)}" placeholder="${X('Search an artist or a work', 'Cerca un artista o un’opera')}" aria-label="${X('Search the works', 'Cerca tra le opere')}"><p class="t-body h">${todo} ${todo === 1 ? X('connection', 'connessione') : X('connections', 'connessioni')}</p></div>
+    return `<div class="pn-sec wk-head"><button class="madd wk-new" data-add>${A.PLUS}<span>${X('New connection', 'Nuova connessione')}</span></button><p class="lab">${X('Works', 'Opere')} · ${ns.length}</p><input class="wk-q" type="search" value="${esc(Q)}" placeholder="${X('Search an artist or a work', 'Cerca un artista o un’opera')}" aria-label="${X('Search the works', 'Cerca tra le opere')}"><p class="t-body h">${todo} ${todo === 1 ? X('connection', 'connessione') : X('connections', 'connessioni')}</p></div>
       ${groups.map(g => { const open = one || OPEN.has(g.r), d = g.ns.reduce((s, n) => s + todoOf(n), 0), short = roomEn(g.r.split(' · ').slice(-2).join(' · '));
         return `<div class="wk-g${open ? ' open' : ''}">${one ? '' : `<button class="wk-gh" data-wkg="${esc(g.r)}" aria-expanded="${open}"><span>${esc(short)}</span><span class="wk-gc">${g.ns.length} ${g.ns.length === 1 ? X('work', 'opera') : X('works', 'opere')} · ${d} ${d === 1 ? X('connection', 'connessione') : X('connections', 'connessioni')}</span></button>`}
           <ul class="wk-list"${open ? '' : ' hidden'}>${g.ns.map(item).join('')}</ul></div>`; }).join('')}<p class="t-body h wk-none" hidden>${X('No work with this name.', 'Nessuna opera con questo nome.')}</p>
@@ -484,7 +548,7 @@ window.ASTMAP = (() => {
     const chips = (f, opts) => `<div class="segs mf" role="radiogroup" aria-label="${esc(f)}">${opts.map(([v, l, s]) => `<button type="button" role="radio" aria-checked="${F[f] === v}" class="${F[f] === v ? 'on' : ''}" data-f="${f}" data-v="${v}">${s || ''}<span>${esc(l)}</span><span class="c">${cnt(f, v)}</span></button>`).join('')}</div>`;
     const ddCore = A.dd('mcore', { v: '', l: X('All cores', 'Tutti i nuclei'), n: cnt('core', '') }, F.core, inUse.map(c => ({ v: c, l: A.coreName(c), n: cnt('core', c) })));
     const ddStat = A.dd('mstatus', { v: '', l: X('All but rejected', 'Tutte tranne le rifiutate'), n: all.filter(l => l.status !== 'rejected').length }, F.status, STAT.map(s => ({ v: s, l: t('status', s), n: n(s) })));
-    const shown = all.filter(visible).length, active = F.cat || F.type || F.core || F.status || keyOnly || outM !== 1;
+    const shown = all.filter(visible).length, active = F.cat !== 'tema' || F.type !== '-' || F.core || F.status || keyOnly || outM !== 1;
     const nOut = new Set(ext().filter(visibleExt).map(outName)).size;
     // the toolbar, on one grid: label column, then the controls, all the same height.
     // Row 1: view and how much to show (the main choices) · Row 2: the two filters · Row 3: the count, with the two dropdowns on the right
@@ -500,20 +564,17 @@ window.ASTMAP = (() => {
           return r ? X(`${r} connections to review`, `${r} connessioni da rivedere`) : X('All connections reviewed', 'Tutte le connessioni riviste'); })()}</p>
         <div class="mdd2"><button class="madd" data-add>${A.PLUS}<span>${X('New connection', 'Nuova connessione')}</span></button><button class="madd" data-mode="all"><span>${X('See the whole map', 'Vedi tutta la mappa')}</span></button></div></div>
     </div>`; }
-    return `<div class="mtool">
-      <div class="mrow">
-        <div class="mg"><span class="lab">${X('Space', 'Spazio')}</span>${(() => { const T = window.AST_TREE || { works: [] }, cnt = v => v === 'room' ? works().filter(w => w.pos).length : T.works.filter(w => v === 'all' || venueOf(w.a) === v).length;
-          return A.dd('mscope', { v: 'all', l: X('Whole exhibition', 'Tutta la mostra'), n: cnt('all') }, scope, SPACES.filter(x => x[0] !== 'all').map(([v, en, it]) => ({ v, l: X(en, it), n: cnt(v) }))); })()}</div>
-        <div class="mg"><span class="lab">${X('View', 'Vista')}</span>${seg('view', view, [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')]], X('View', 'Vista'))}</div></div>
-      <div class="mrow" role="search" aria-label="${X('Filter the connections', 'Filtra le connessioni')}">
-        <div class="mg"><span class="lab">${X('Category', 'Categoria')}</span>${chips('cat', [['', X('All', 'Tutto')], ...CATS.map(c => [c, t('cat', c), lineSample('', 2, 26, c)])])}</div>
-        <div class="mg"><span class="lab">${X('Relation', 'Rapporto')}</span>${chips('type', [['', X('All', 'Tutti')], ...TYPES.map(y => [y, t('typeShort', y), lineSample(y, 2, 26)])])}</div></div>
-      <div class="mrow mrow-s">
-        <p class="t-body mstat">${(() => { const inL = new Set(listNames()), rv = [...links(), ...allX()].filter(l => l.status !== 'rejected' && (inL.has(l.a) || inL.has(l.b))).length;
-          const s = `${rv} ${rv === 1 ? X('connection', 'connessione') : X('connections', 'connessioni')}`;
-          const r = active ? `<button class="link" data-mreset>${X('Reset filters', 'Azzera i filtri')}</button>` : '';
-          return s && r ? `${s} · ${r}` : s + r; })()}</p>
-        <div class="mdd2">${ddCore}<button class="madd" data-add>${A.PLUS}<span>${X('New connection', 'Nuova connessione')}</span></button></div></div>
+    // one row: where, how, what to show, then the actions; every filter is a dropdown, so the map gets the page
+    const ddCat = A.dd('mcat', { v: '', l: X('All categories', 'Tutte le categorie'), n: cnt('cat', '') }, F.cat, CATS.map(c => ({ v: c, l: t('cat', c), n: cnt('cat', c) })));
+    const ddType = A.dd('mtype', { v: '', l: X('All relations', 'Tutti i rapporti'), n: cnt('type', '') }, F.type, TYPES.map(y => ({ v: y, l: t('typeShort', y), n: cnt('type', y) })));
+    const nAll = (() => { const inL = new Set(listNames()); return [...links(), ...allX()].filter(l => l.status !== 'rejected' && (inL.has(l.a) || inL.has(l.b))).length; })();
+    const pOpen = PANEL || !!sel || !!adding;
+    const lb = (l, c) => `<div class="mg1"><span class="lab">${l}</span>${c}</div>`;
+    return `<div class="mtop">${viewSeg()}<button class="madd mpanel-btn${pOpen ? ' on' : ''}" data-panel aria-expanded="${pOpen}"><span>${X('Works', 'Opere')}</span><svg class="mpb-i" viewBox="0 0 14 14" aria-hidden="true"><path d="${pOpen ? 'M3 3l8 8M11 3l-8 8' : 'M1 3.5h12M1 7h12M1 10.5h12'}" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button></div><div class="mtool mtool1">
+        ${lb(X('Space', 'Spazio'), (() => { const T = window.AST_TREE || { works: [] }, cnt2 = v => v === 'room' ? works().filter(w => w.pos).length : T.works.filter(w => v === 'all' || venueOf(w.a) === v).length;
+          return A.dd('mscope', { v: 'all', l: X('Whole exhibition', 'Tutta la mostra'), n: cnt2('all') }, scope, SPACES.filter(x => x[0] !== 'all').map(([v, en, it]) => ({ v, l: X(en, it), n: cnt2(v) }))); })())}
+        ${lb(X('Core', 'Nucleo'), ddCore)}
+
     </div>`;
   }
   function addNear() {
@@ -533,10 +594,9 @@ window.ASTMAP = (() => {
     const [bx, by, bw, bh] = zBase(s), w = bw / ZM.z, h = bh / ZM.z;
     // keep at least half of the map inside the frame
     ZM.x = Math.min(Math.max(ZM.x, -w / 2), bw - w / 2); ZM.y = Math.min(Math.max(ZM.y, -h / 2), bh - h / 2);
-    if (ZM.z === 1 && !PAN) { ZM.x = 0; ZM.y = 0; }
     s.setAttribute('viewBox', `${bx + ZM.x} ${by + ZM.y} ${w} ${h}`);
-    const c = root.querySelector('.mcanvas'); c.classList.toggle('zoomed', ZM.z > 1);
-    const o = root.querySelector('.mzoom [data-mz="0"]'); if (o) o.disabled = ZM.z === 1;
+    const c = root.querySelector('.mcanvas'); c.classList.toggle('zoomed', true);
+    const o = root.querySelector('.mzoom [data-mz="0"]'); if (o) o.disabled = ZM.z === 1 && !ZM.x && !ZM.y;
   }
   function zTo(root, nz, cx, cy) { // cx, cy: client point that stays still
     const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return;
@@ -558,7 +618,7 @@ window.ASTMAP = (() => {
     const empty = !works().length ? `<div class="mempty"><p class="lab">${X('No works yet', 'Ancora nessuna opera')}</p><h2>${X('The map needs the works', 'La mappa ha bisogno delle opere')}</h2>
       <p class="t-body-l">${X('Asterism draws the connections from the works you load in step 03 and from your texts. Load them, or try the map with the case study.', 'Asterism traccia le connessioni a partire dalle opere caricate nella fase 03 e dai tuoi testi. Caricale, oppure prova la mappa con il caso studio.')}</p>
       <div class="row"><button class="btn" data-demo>${X('Use the case study · Room 2', 'Usa il caso studio · Sala 2')}</button><a class="btn ghost" href="works.html">${X('Go to step 03 · Works', 'Vai alla fase 03 · Opere')}</a></div></div>` : '';
-    root.innerHTML = toolbar() + `<div class="mwrap"><div class="mcanvas ${adding ? 'adding' : ''}">${empty || svg() + `${legendBar()}<div class="mzoom" role="group" aria-label="${X('Zoom', 'Zoom')}"><button type="button" data-mz="+" aria-label="${X('Zoom in', 'Ingrandisci')}">+</button><button type="button" data-mz="-" aria-label="${X('Zoom out', 'Riduci')}">−</button><button type="button" data-mz="0" aria-label="${X('Fit the map', 'Adatta la mappa')}">${X('Fit', 'Adatta')}</button></div>`}</div><aside class="mpanel" aria-live="polite">${panel()}</aside></div>`;
+    root.innerHTML = toolbar() + `<div class="mwrap${PANEL || sel || adding ? ' pon' : ''}"><div class="mcanvas ${adding ? 'adding' : ''}">${empty || svg() + `<div class="mcol">${viewBox()}</div>${view === '3d' ? `<div class="m3d" role="group" aria-label="${X('Turn', 'Ruota')}"><button type="button" data-rot="y|-1" aria-label="${X('Turn left', 'Ruota a sinistra')}">←</button><button type="button" data-rot="x|1" aria-label="${X('Tilt up', 'Inclina in su')}">↑</button><button type="button" data-rot="x|-1" aria-label="${X('Tilt down', 'Inclina in giù')}">↓</button><button type="button" data-rot="y|1" aria-label="${X('Turn right', 'Ruota a destra')}">→</button><span>${X('Drag to turn it', 'Trascina per ruotarla')}</span></div>` : ''}<div class="mzoom" role="group" aria-label="${X('Zoom', 'Zoom')}"><button type="button" data-mz="+" aria-label="${X('Zoom in', 'Ingrandisci')}">+</button><button type="button" data-mz="-" aria-label="${X('Zoom out', 'Riduci')}">−</button><button type="button" data-mz="0" aria-label="${X('Fit the map', 'Adatta la mappa')}">${X('Fit', 'Adatta')}</button></div>`}</div><aside class="mpanel" aria-live="polite"><button class="mpanel-x" data-panel-x aria-label="${X('Close the panel', 'Chiudi il pannello')}">×</button>${panel()}</aside></div>`;
     root.querySelector('.mpanel').scrollTop = scrollP;
     if (Q && !adding && !sel) filterList(root.querySelector('.mpanel'), Q);
     zApply(root);
@@ -576,6 +636,8 @@ window.ASTMAP = (() => {
     [...(A.S.links || []), ...(A.S.xlinks || [])].forEach(l => { if (l.type === 'sequence') l.type = 'affinity'; });
     // generate again when the list is empty but the works are there (e.g. the map was opened before the works were loaded)
     if (!A.S.links || (!A.S.links.length && works().length)) { A.S.links = generate(); save(); }
+    if (typeof A.S.mapCat === 'string') F.cat = A.S.mapCat;
+    if (typeof A.S.mapType === 'string') F.type = A.S.mapType;
     const root = document.querySelector('.mapapp');
     if (!root.dataset.bound) { root.dataset.bound = 1; bind(root); }
     draw();
@@ -584,6 +646,7 @@ window.ASTMAP = (() => {
     // zoom buttons, wheel / trackpad pinch, drag to move
     root.addEventListener('click', e => {
       if (NOCLICK) { NOCLICK = false; e.stopPropagation(); e.preventDefault(); return; }
+      const rb = e.target.closest('[data-rot]'); if (rb) { e.stopPropagation(); const [ax, d] = rb.dataset.rot.split('|'); ax === 'y' ? turn3d(root, +d * Math.PI / 6, 0) : turn3d(root, 0, +d * Math.PI / 10); return; }
       const b = e.target.closest('[data-mz]'); if (!b) return; e.stopPropagation();
       const v = b.dataset.mz;      if (v === '0') { ZM.z = 1; ZM.x = 0; ZM.y = 0; zApply(root); } else zTo(root, ZM.z * (v === '+' ? 1.5 : 1 / 1.5));
     }, true);
@@ -592,27 +655,34 @@ window.ASTMAP = (() => {
       zTo(root, ZM.z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY);
     }, { passive: false });
     root.addEventListener('pointerdown', e => {
-      const s = e.target.closest('.mcanvas .mapsvg'); if (!s || e.button !== 0 || ZM.z === 1) return;
+      const s = e.target.closest('.mcanvas .mapsvg'); if (!s || e.button !== 0) return;
       const m = s.getScreenCTM(); if (!m) return;
-      PAN = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: ZM.x, y: ZM.y, k: 1 / m.a, moved: false, s };
+      PAN = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: ZM.x, y: ZM.y, k: 1 / m.a, moved: false, s, rot: view === '3d' && !e.shiftKey, r0: ROT3, x0: ROTX, lx: e.clientX, ly: e.clientY, lt: performance.now() };
+      if (view === '3d') { cancelAnimationFrame(R3.inert); cancelAnimationFrame(R3.tw); R3.vx = R3.vy = 0; }
     });
     window.addEventListener('pointermove', e => {
       if (!PAN || e.pointerId !== PAN.id) return;
       const dx = e.clientX - PAN.sx, dy = e.clientY - PAN.sy;
       if (!PAN.moved && Math.hypot(dx, dy) < 5) return;
       if (!PAN.moved) { PAN.moved = true; try { PAN.s.setPointerCapture(e.pointerId); } catch (x) {} root.querySelector('.mcanvas').classList.add('panning'); }
+      if (PAN.rot) { const now = performance.now(), dt = Math.max(8, now - PAN.lt);
+        // speed in radians per frame, for the glide after letting go
+        R3.vx = (e.clientX - PAN.lx) * .006 * 16 / dt; R3.vy = -(e.clientY - PAN.ly) * .006 * 16 / dt; PAN.lx = e.clientX; PAN.ly = e.clientY; PAN.lt = now;
+        ROT3 = PAN.r0 + dx * .006; ROTX = Math.max(-1.2, Math.min(1.2, PAN.x0 - dy * .006)); frame3d(root); return; }
       ZM.x = PAN.x - dx * PAN.k; ZM.y = PAN.y - dy * PAN.k; zApply(root);
     });
-    const end = e => { if (!PAN || e.pointerId !== PAN.id) return; if (PAN.moved) { NOCLICK = true; setTimeout(() => { NOCLICK = false; }, 0); } PAN = null; const c = root.querySelector('.mcanvas'); if (c) c.classList.remove('panning'); };
+    const end = e => { if (!PAN || e.pointerId !== PAN.id) return; if (PAN.moved) { NOCLICK = true; setTimeout(() => { NOCLICK = false; }, 0); if (PAN.rot && performance.now() - PAN.lt < 80) spin3d(root); } PAN = null; const c = root.querySelector('.mcanvas'); if (c) c.classList.remove('panning'); };
     window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
     // review: move between works, confirm or remove, switch to the whole map and back
     root.addEventListener('click', e => {
-      const b = e.target.closest('[data-wk],[data-wk-back],[data-wkg],[data-add-from],[data-rv],[data-rv-all],[data-lsave],[data-pick2]'); if (!b) return; e.stopPropagation();
+      const b = e.target.closest('[data-wk],[data-wk-back],[data-wkg],[data-add-from],[data-rv],[data-rv-all],[data-lsave],[data-pick2],[data-panel],[data-panel-x]'); if (!b) return; e.stopPropagation();
       const d = b.dataset, top = () => { const pn = root.querySelector('.mpanel'); if (pn) pn.scrollTop = 0; };
       if (d.wk) { adding = null; sel = { kind: byArtist(d.wk) ? 'node' : 'onode', id: d.wk }; draw(); top(); return; }
+      if (d.panel !== undefined) { const open = PANEL || sel || adding; PANEL = !open; if (open) { sel = null; adding = null; } draw(); return; }
+      if (d.panelX !== undefined) { PANEL = false; sel = null; adding = null; LASTW = null; draw(); return; }
       if (d.pick2) { if (!adding.first) { adding.first = d.pick2; draw(); const f = root.querySelector('.ad-q'); if (f) f.focus(); } else connect(adding.first, d.pick2); return; }
       if (d.lsave !== undefined) { save(); A.toast(X('Changes saved', 'Modifiche salvate')); sel = LASTW ? { kind: byArtist(LASTW) ? 'node' : 'onode', id: LASTW } : null; draw(); top(); return; }
-      if (d.wkBack !== undefined) { adding = null; sel = null; LASTW = null; draw(); return; }
+      if (d.wkBack !== undefined) { adding = null; sel = null; LASTW = null; PANEL = true; draw(); return; }
       if (d.wkg) { OPEN.has(d.wkg) ? OPEN.delete(d.wkg) : OPEN.add(d.wkg); draw(); return; }
       if (d.addFrom) { sel = null; adding = { first: d.addFrom }; draw(); const f = root.querySelector('.ad-q'); if (f) f.focus(); return; }
       if (d.rvAll) { rvLinks(d.rvAll).forEach(l => { if (l.status === 'suggested') l.status = 'confirmed'; }); save(); draw(); return; }
@@ -625,7 +695,7 @@ window.ASTMAP = (() => {
         save(); draw(); }
     }, true);
     root.addEventListener('click', e => {
-      const el = e.target.closest('[data-catedit],[data-catsave],[data-catcancel],[data-catreset],[data-demo],[data-view],[data-scope],[data-out],[data-key],[data-onode],[data-outside],[data-f],[data-node],[data-link],[data-pick],[data-pick-node],[data-set],[data-status],[data-swap],[data-add],[data-add-cancel],[data-mreset],[data-open-work]');
+      const el = e.target.closest('[data-catedit],[data-catsave],[data-catcancel],[data-catreset],[data-demo],[data-view],[data-scope],[data-out],[data-key],[data-onode],[data-outside],[data-f],[data-node],[data-link],[data-pick],[data-pick-node],[data-set],[data-status],[data-swap],[data-add],[data-add-cancel],[data-mreset],[data-mtog],[data-open-work]');
       if (!el) { if (e.target.closest('.mcanvas') && !adding) { sel = null; draw(); } return; }
       const d = el.dataset;
       if (d.catedit !== undefined) { catEdit = true; draw(); const i = root.querySelector('[data-catname]'); if (i) i.focus(); return; }
@@ -650,7 +720,8 @@ window.ASTMAP = (() => {
       if (d.f) { F[d.f] = F[d.f] === d.v ? '' : d.v; if (sel && sel.kind === 'link') { const l = anyLink(sel.id); if (l && !(isX(l.id) ? visibleAll(l) : visible(l))) sel = null; } draw(); return; }
       if (d.add !== undefined) { adding = { first: null }; sel = null; draw(); return; }
       if (d.addCancel !== undefined) { adding = null; draw(); return; }
-      if (d.mreset !== undefined) { F.cat = F.type = F.core = F.status = ''; keyOnly = false; outM = 1; draw(); return; }
+      if (d.mtog !== undefined) { const k = d.mtog, all = k === 'cat' ? CATS : TYPES, v = d.v; const on = !F[k] ? all.slice() : F[k] === '-' ? [] : F[k].split(','); const i = on.indexOf(v); if (i >= 0) on.splice(i, 1); else on.push(v); F[k] = on.length === all.length ? '' : on.length ? all.filter(x => on.includes(x)).join(',') : '-'; if (k === 'cat') { A.S.mapCat = F.cat; save(); } if (k === 'type') { A.S.mapType = F.type; save(); } if (sel && sel.kind === 'link') { const l = anyLink(sel.id); if (l && !(isX(l.id) ? visibleAll(l) : visible(l))) sel = null; } draw(); return; }
+      if (d.mreset !== undefined) { F.cat = 'tema'; A.S.mapCat = 'tema'; F.type = '-'; A.S.mapType = '-'; F.core = F.status = ''; keyOnly = false; outM = 1; draw(); return; }
       if (d.openWork !== undefined) { A.openWork(+d.openWork); return; }
       if (d.node !== undefined && e.target.closest('.hit')) { /* a click on an arm picks the connection, not the star */ }
       else if (d.node !== undefined || d.pickNode !== undefined) { const n = d.node || d.pickNode;
@@ -676,6 +747,6 @@ window.ASTMAP = (() => {
     root.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.node')) { e.preventDefault(); e.target.querySelector('.hub').dispatchEvent(new MouseEvent('click', { bubbles: true })); }
       if (e.key === 'Escape' && (adding || sel)) { adding = null; sel = null; draw(); } });
   }
-  function filter(k, v) { if (k === 'scope') { scope = v || 'all'; sel = null; adding = null; LASTW = null; draw(); return; } F[k] = v; if (sel && sel.kind === 'link') { const l = anyLink(sel.id); if (l && !(isX(l.id) ? visibleAll(l) : visible(l))) sel = null; } draw(); }
+  function filter(k, v) { if (k === 'view') { view = v || 'constellation'; sel = sel; draw(); return; } if (k === 'scope') { scope = v || 'all'; sel = null; adding = null; LASTW = null; draw(); return; } F[k] = v; if (sel && sel.kind === 'link') { const l = anyLink(sel.id); if (l && !(isX(l.id) ? visibleAll(l) : visible(l))) sel = null; } draw(); }
   return { mount, filter };
 })();

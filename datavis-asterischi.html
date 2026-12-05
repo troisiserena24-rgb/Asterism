@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asterischi · Asterism</title>
+<link rel="icon" href="assets/img/asterism-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css?v=202612051300">
+<style>
+/* the eleven works of Sala 2 as eleven asterisks: white thin lines on black, one ray for each connection */
+*{box-sizing:border-box}
+html,body{margin:0;background:#121212;color:#fff;font-family:var(--sans)}
+a,button{color:inherit;font:inherit}
+.top{height:var(--head);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 var(--gutter);font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase;font-weight:500}
+.top a{text-decoration:none}
+.top .r{justify-self:end;display:flex;gap:18px}
+.top button{all:unset;cursor:pointer;text-transform:uppercase}
+.top a:hover,.top button:hover{text-decoration:underline}
+.intro{max-width:880px;padding:12px var(--gutter) 8px;color:#bdbdb8;font-size:var(--fs-body);line-height:1.45;text-wrap:pretty}
+.intro b{color:#fff;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;padding:24px var(--gutter) 40px;max-width:1500px;margin:0 auto}
+.cell{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:8px 0 18px;border-radius:2px}
+.cell:focus-visible{outline:1px solid #fff}
+.cell svg{width:100%;max-width:320px;height:auto;overflow:visible;margin-bottom:84px;position:relative;z-index:1}
+.cell .n{font-size:15px;margin-top:2px}
+.cell .a{font-size:12px;letter-spacing:.03em;text-transform:uppercase;color:#8a8a86;margin-top:4px}
+.cell .tip{opacity:0;transition:opacity .15s}
+.cell:hover .tip,.cell.on .tip,.names .cell .tip{opacity:1}
+.cell .a,.cell .n{transition:color .15s}
+.cell:hover .a,.cell.on .a{color:#fff}
+.tip{font-size:10.5px;fill:#bdbdb8}
+.key{grid-column:span 1;display:flex;flex-direction:column;align-items:center;padding:8px 0 18px;color:#8a8a86}
+.key svg{width:100%;max-width:320px;height:auto;overflow:visible;margin-bottom:84px}
+.key text{fill:#bdbdb8;font-size:11px;letter-spacing:.03em;text-transform:uppercase}
+.key .n{font-size:15px;color:#fff;margin-top:2px}
+.detail{max-width:1500px;margin:0 auto;padding:0 var(--gutter) 80px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 40px;border-top:1px solid #333}
+.detail h3{grid-column:1/-1;font-weight:400;font-size:var(--fs-heading);text-transform:uppercase;margin:22px 0 8px}
+.detail .row{display:grid;grid-template-columns:70px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid #2a2a2a;font-size:14px;line-height:1.35}
+.detail .row b{font-weight:500}
+.detail .row span{color:#8a8a86}
+.detail svg{width:70px;height:20px}
+@media (max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.detail{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="">
+<header class="top"><a href="index.html">Asterism</a><span>Sala 2 · Undici asterischi</span><span class="r"><button id="names" type="button">Mostra i nomi</button><a href="datavis-alberatura.html">Alberatura</a><button id="dl" type="button">Scarica SVG</button></span></header>
+<p class="intro">Ogni opera della Sala 2 è un asterisco, con il numero che ha nella sala. Ogni raggio è un collegamento con un’altra opera della mostra. <b>La direzione dice la categoria</b>: in alto tema, a destra materia, in basso gesto, a sinistra contesto. <b>La lunghezza dice quanto conta</b>: i raggi lunghi sono i collegamenti chiave. <b>Il contrasto attraversa il centro</b> e prosegue dall’altra parte; <b>la sequenza si stacca dal centro</b>, nell’opera che conduce. Passa sopra un asterisco per leggere i nomi, cliccalo per l’elenco.</p>
+<div class="grid" id="grid"></div>
+<section class="detail" id="detail" aria-live="polite"></section>
+<script src="js/links.js?v=3"></script>
+<script src="js/alberatura-data.js?v=1"></script>
+<script>
+(() => {
+  const T = window.AST_TREE, f = n => (+n).toFixed(1), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // the four categories and where they point (degrees, 0 = right, clockwise)
+  const CAT4 = { theme: 'tema', concept: 'tema', material: 'materia', practice: 'gesto', place: 'contesto', time: 'contesto' };
+  const DIR = { tema: -90, materia: 0, gesto: 90, contesto: 180 }, NAME = { tema: 'Tema', materia: 'Materia', gesto: 'Gesto', contesto: 'Contesto' };
+  const TYP = { affinity: 'affinità', contrast: 'contrasto', sequence: 'sequenza' };
+  const pos = { 'Berni Searle': 1, 'Florence Lazar': 2, 'Georgina Maxim': 3, 'Nicholas Hlobo': 4, 'Daniel Lind-Ramos': 5, 'Cauleen Smith': 6, 'Eustáquio Neves': 7, 'Ranti Bam': 8, 'Guadalupe Maravilla': 9, 'Pauline Oliveros': 10, 'Carrie Schneider': 11 };
+  const L = [];
+  (window.AST_TREE_LINKS || []).forEach(([a, b, cat, type, rel, r]) => L.push({ a, b, cat: CAT4[cat], type, key: rel >= 3, r }));
+  (window.AST_LINKS || []).forEach(l => L.push({ a: l.a, b: l.b, cat: CAT4[l.cat], type: l.type, key: l.rel >= 3, r: l.content_it || l.content }));
+  const S2 = Object.keys(pos).sort((x, y) => pos[x] - pos[y]);
+  // a seeded jitter, so each asterisk has its own irregular shape but does not change when the page reloads
+  const rnd = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
+
+  function rays(artist) {
+    const mine = L.filter(l => l.a === artist || l.b === artist).map(l => ({ l, other: l.a === artist ? l.b : l.a, leads: l.a === artist }));
+    const out = [];
+    Object.keys(DIR).forEach(c => {
+      const g = mine.filter(m => m.l.cat === c).sort((x, y) => (y.l.key - x.l.key) || x.other.localeCompare(y.other));
+      const step = Math.min(17, 84 / Math.max(1, g.length));
+      g.forEach((m, i) => { const j = rnd(artist + m.other);
+        const ang = DIR[c] + (i - (g.length - 1) / 2) * step + (j - .5) * 7;
+        const len = (m.l.key ? 104 : 58) + (j - .5) * 18;
+        out.push(Object.assign({ ang, len }, m)); });
+    });
+    return out;
+  }
+  const W = 1.9;
+  // on the rays only the surname, so the words stay short and do not run into the caption
+  const sur = n => /^[a-z]/.test(n) ? n : String(n).split(/ e | & /).map(p => { const w = p.trim().split(/\s+/); return w.length > 2 && /^(wa|de|da|van|von|di)$/i.test(w[w.length - 2]) ? w.slice(-2).join(' ') : w[w.length - 1]; }).join(' e ');
+  function glyph(artist, size = 300, labels = true) {
+    const c = size / 2; let g = '', t = '';
+    rays(artist).forEach(r => { const a = r.ang * Math.PI / 180, u = [Math.cos(a), Math.sin(a)];
+      const s0 = r.l.type === 'sequence' && r.leads ? 13 : 0, e = r.len;
+      g += `<path d="M${f(c + u[0] * s0)},${f(c + u[1] * s0)} L${f(c + u[0] * e)},${f(c + u[1] * e)}"/>`;
+      if (r.l.type === 'contrast') g += `<path d="M${f(c)},${f(c)} L${f(c - u[0] * e * .38)},${f(c - u[1] * e * .38)}"/>`;
+      if (labels) { const d = e + 6, x = c + u[0] * d, y = c + u[1] * d, flip = Math.cos(a) < -.01; let deg = r.ang; if (flip) deg += 180;
+        t += `<text class="tip" transform="translate(${f(x)},${f(y)}) rotate(${f(deg)})" text-anchor="${flip ? 'end' : 'start'}" dy="3.5">${esc(sur(r.other))}</text>`; } });
+    return `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" stroke-width="${W}" fill="none" stroke-linecap="butt">${g}</g>${t}</svg>`;
+  }
+  // the key: an asterisk that explains itself
+  function key() {
+    const s = 300, c = s / 2; let g = '', t = '';
+    Object.entries(DIR).forEach(([k, d]) => { [-14, 0, 14].forEach((o, i) => { const a = (d + o) * Math.PI / 180, len = i === 1 ? 104 : 58; g += `<path d="M${f(c)},${f(c)} L${f(c + Math.cos(a) * len)},${f(c + Math.sin(a) * len)}"/>`; });
+      const a = d * Math.PI / 180; t += `<text x="${f(c + Math.cos(a) * 124)}" y="${f(c + Math.sin(a) * 124 + 4)}" text-anchor="${Math.abs(Math.cos(a)) < .1 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end'}">${NAME[k]}</text>`; });
+    return `<svg viewBox="0 0 ${s} ${s}"><g stroke="#fff" stroke-width="${W}" fill="none" opacity=".55">${g}</g>${t}</svg>`;
+  }
+  const cell = a => `<button class="cell" data-a="${esc(a)}">${glyph(a)}<span class="n">${pos[a]}</span><span class="a">${esc(a)}</span></button>`;
+  document.getElementById('grid').innerHTML = S2.map(cell).join('') + `<div class="key">${key()}<span class="n">Legenda</span><span class="a" style="font-size:12px;letter-spacing:.03em;text-transform:uppercase;margin-top:4px">lungo: collegamento chiave</span></div>`;
+
+  const small = r => { const s0 = r.l.type === 'sequence' && r.leads ? 10 : 2; return `<svg viewBox="0 0 70 20"><g stroke="#fff" stroke-width="1.6"><path d="M${s0},10 L${r.l.key ? 66 : 40},10"/>${r.l.type === 'contrast' ? '<path d="M2,10 L-12,10" transform="translate(14,0)"/>' : ''}</g></svg>`; };
+  function detail(a) {
+    const rs = rays(a).sort((x, y) => Object.keys(DIR).indexOf(x.l.cat) - Object.keys(DIR).indexOf(y.l.cat) || (y.l.key - x.l.key));
+    document.getElementById('detail').innerHTML = `<h3>${pos[a]} · ${esc(a)} · ${rs.length} collegamenti</h3>` + rs.map(r => `<div class="row">${small(r)}<div><b>${esc(r.other)}</b> — ${esc(r.r)}<br><span>${NAME[r.l.cat]} · ${TYP[r.l.type]}${r.l.type === 'sequence' ? (r.leads ? ', conduce' : ', segue') : ''}${r.l.key ? ' · chiave' : ''}</span></div></div>`).join('');
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('.cell'); if (!b) return;
+    document.querySelectorAll('.cell.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); detail(b.dataset.a);
+    document.getElementById('detail').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  document.getElementById('names').addEventListener('click', e => { document.body.classList.toggle('names'); e.target.textContent = document.body.classList.contains('names') ? 'Nascondi i nomi' : 'Mostra i nomi'; });
+  // export: the eleven asterisks as one SVG sheet (white on black), numbered like the room
+  document.getElementById('dl').addEventListener('click', () => {
+    const cw = 320, ch = 380, cols = 4, rows = Math.ceil(S2.length / cols); let g = '';
+    S2.forEach((a, i) => { const x = (i % cols) * cw, y = Math.floor(i / cols) * ch;
+      g += `<g transform="translate(${x + 10},${y + 10})">${glyph(a, 300, false).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}<text x="150" y="330" text-anchor="middle" fill="#fff" font-size="16" font-family="Arial">${pos[a]}</text><text x="150" y="352" text-anchor="middle" fill="#8a8a86" font-size="11" font-family="Arial" letter-spacing=".5">${esc(a.toUpperCase())}</text></g>`; });
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${cols * cw}" height="${rows * ch}" viewBox="0 0 ${cols * cw} ${rows * ch}"><rect width="100%" height="100%" fill="#121212"/>${g}</svg>`;
+    const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); l.download = 'asterism-sala2-asterischi.svg'; document.body.appendChild(l); l.click(); l.remove(); });
+})();
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@ track.innerHTML=seq.repeat(2);
 // like the fireworks poster: lines through the centre at irregular angles, uneven lengths on each side
 const NS='http://www.w3.org/2000/svg',arms=document.getElementById('arms'),stage=document.getElementById('stage');
 const A0=[0,30,90,150,180,210,270,330];
-const lines=A0.map(()=>{const l=document.createElementNS(NS,'line');l.setAttribute('stroke-width',3);arms.appendChild(l);return l;});
+const lines=A0.map(()=>{const l=document.createElementNS(NS,'line');l.setAttribute('stroke-width',1.6);arms.appendChild(l);return l;});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rad=d=>d*Math.PI/180,rn=(a,b)=>a+Math.random()*(b-a),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 // distance from (cx,cy) to the stage edge along angle deg

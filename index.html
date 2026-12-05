@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Asterism</title>
 <link rel="icon" href="assets/img/asterism-mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=202612051110">
+<link rel="stylesheet" href="css/style.css?v=202612051730">
 </head>
 <body>
 
@@ -23,20 +23,21 @@
     <div class="hero" id="hero">
       <h1 class="headline"><span>Make curatorial</span><span class="r">thinking visible</span></h1>
       <div class="intro">
-      <p class="tagline">Drawn by curators,<br>told by artists,<br>followed by visitors.</p>
-      <p class="desc">Asterism is a platform for curators, artists and institutions: it turns the connections between works into a map to follow during the visit. An asterism is a figure drawn by joining a few stars: here the stars are the works, and the lines are drawn by whoever curates the exhibition.</p>
+      <p class="tagline">Every exhibition is held together<br>by links no one sees.<br>Asterism draws them.</p>
+      <p class="desc">Behind every exhibition lies a way of thinking that visitors rarely get to see. Why these works stand side by side, what one says to the other. Asterism turns that thinking into a map. Curators draw the connections, artists give them a voice, visitors follow them room by room.</p>
       </div>
     </div>
     <div class="marks" aria-hidden="true">
       <div class="gridp"></div>
       <div class="bar-l"></div><div class="bar-rt"></div>
+      <p class="meta">Asterism<br>Curatorial mapping platform<br>For curators, artists and visitors</p>
     </div>
   </div>
   <section class="info" aria-label="About Asterism">
     <i class="side-bar r" aria-hidden="true"></i><i class="side-bar l" aria-hidden="true"></i>
     <div class="grid">
       <p class="k l">How it works</p>
-      <p class="statement">Upload the documents, the floor plans and the list of works you already have: Asterism reads them and fills in the exhibition. Then draw the connections between the works, check every link and choose the look. Finally, share it: download the materials, publish the map for visitors and see how they moved through the rooms.</p>
+      <p class="statement">Start from what you already have, the texts, the floor plans and the list of works. Asterism reads them and builds the structure of the exhibition. Then trace the connections between the works, verify them one by one and choose how the map looks. Finally publish it. Visitors follow it in the rooms, and you see which paths they chose.</p>
     </div>
     <div class="feats">
       <p class="k l">Features</p>
@@ -58,14 +59,31 @@
 
 
 
-<script src="js/i18n.js?v=202612051130"></script>
-<script src="js/main.js?v=202611300230"></script>
+<script src="js/i18n.js?v=202612051730"></script>
+<script src="js/main.js?v=202612051630"></script>
 <script>
 /* logged in: "Log in" becomes your name and leads to your profile; "Start a new project" always asks to log in first. */
 (() => { let a = null; try { a = JSON.parse(localStorage.getItem('asterism-account')); } catch (e) {}
   if (!a || !a.on) return;
   const l = document.querySelector('a.login'); if (l) { l.href = 'account.html'; l.textContent = (a.name || 'Account').split(' ')[0]; }
   /* "Start a new project" always passes through the log in: one click on Log in fills it (prototype) */ })();
+</script>
+<script>
+/* the grid lines up with the text beside it: its top on the capitals of the first line of the description, its bottom on the baseline of the last; the small text sits next to it, on the same top */
+(() => {
+  const d = document.querySelector('.desc'), g = document.querySelector('.marks .gridp'), m = document.querySelector('.marks'), meta = document.querySelector('.marks .meta');
+  if (!d || !g || !m) return;
+  const place = () => { if (getComputedStyle(g).display === 'none') return;
+    const cs = getComputedStyle(d), fs = parseFloat(cs.fontSize), c = document.createElement('canvas').getContext('2d'); c.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
+    const k = c.measureText('H'), A = k.fontBoundingBoxAscent / 100, C = k.actualBoundingBoxAscent / 100;
+    const rg = document.createRange(); rg.selectNodeContents(d); const rs = [...rg.getClientRects()].filter(r => r.width); if (!rs.length) return;
+    const mt = m.getBoundingClientRect().top, top = rs[0].top + (A - C) * fs - mt, bot = rs[rs.length - 1].top + A * fs - mt, h = Math.round(bot - top), cell = 16, w = Math.round(h * 1.6 / cell) * cell;
+    Object.assign(g.style, { top: top.toFixed(1) + 'px', bottom: 'auto', height: h + 'px', width: w + 'px', backgroundSize: `${cell}px ${(h / Math.round(h / cell)).toFixed(3)}px` });
+    if (meta) { const ms = getComputedStyle(meta), mf = parseFloat(ms.fontSize), lh = parseFloat(ms.lineHeight) || mf * 1.3; c.font = `${ms.fontWeight} 100px ${ms.fontFamily}`; const k2 = c.measureText('H');
+      Object.assign(meta.style, { top: (top - (lh - (k2.fontBoundingBoxAscent + k2.fontBoundingBoxDescent) * mf / 100) / 2 - (k2.fontBoundingBoxAscent - k2.actualBoundingBoxAscent) * mf / 100).toFixed(1) + 'px', bottom: 'auto', height: 'auto', left: (g.getBoundingClientRect().left - m.getBoundingClientRect().left + w + 24) + 'px' }); } };
+  new ResizeObserver(place).observe(d); new MutationObserver(place).observe(d, { childList: true, subtree: true, characterData: true });
+  addEventListener('resize', place); document.fonts && document.fonts.ready.then(place); place();
+})();
 </script>
 </body>
 </html>
