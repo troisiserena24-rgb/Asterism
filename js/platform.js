@@ -851,8 +851,7 @@ function insData() {
    Filters widen the view to the room or the whole exhibition and choose what the lines show; the view can be changed. */
 const QS = new URLSearchParams(location.search);
 const VI_FRAMED = window.self !== window.top;
-const VS = { n: +(QS.get('opera') || 0), sala: QS.get('sala') || '', scan: QS.has('scan'), qi: 0, scanning: 0,
-  space: '', view: '', cats: null, types: null, sel: '', home: '', hl: '', sheet: 1, filt: false, intro: 0, r3: [.6, -.28], t3: 0 };
+const VS = { n: +(QS.get('opera') || 0), sala: QS.get('sala') || '', space: '', view: '', cats: null, types: null, sel: '', home: '', hl: '', sheet: 1, filt: false, intro: 0, r3: [.6, -.28], t3: 0 };
 const viLive = () => S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos);
 const viByPos = n => viLive().find(w => w.pos === n);
 const viInRoom = n => !!viLive().find(w => w.artist === n);
@@ -915,7 +914,7 @@ document.addEventListener('pointerup', pUp); document.addEventListener('pointerc
 document.addEventListener('click', e => { if (PAGE === 'visit' && PMOVED && e.target.closest('.va-stage')) { e.stopPropagation(); e.preventDefault(); PMOVED = 0; } }, true);
 document.addEventListener('wheel', e => { if (PAGE !== 'visit' || !e.target.closest('.va-stage')) return; e.preventDefault(); const r = e.target.closest('.va-stage').getBoundingClientRect(); pzZoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 // the 3D turns slowly by itself until it is touched
-let V3RAF = 0; const v3Loop = () => { V3RAF = 0; if (PAGE !== 'visit' || viView() !== '3d' || VS.scan) return; if (!PT.size && Date.now() - VS.t3 > 1800) { VS.r3[0] += .0035; viStage(); } V3RAF = requestAnimationFrame(v3Loop); };
+let V3RAF = 0; const v3Loop = () => { V3RAF = 0; if (PAGE !== 'visit' || viView() !== '3d') return; if (!PT.size && Date.now() - VS.t3 > 1800) { VS.r3[0] += .0035; viStage(); } V3RAF = requestAnimationFrame(v3Loop); };
 
 /* the first time: what Asterism is, and how to move around, in four short steps */
 const VI_STEPS = () => { const V = ASTVOCAB, F = dvFam(), thr = (type, c4) => `<svg viewBox="0 0 64 16" width="64" height="16" aria-hidden="true"><style>${V.CSS}</style>${V.thread([2, 8], [62, 8], { type, c4 }, { bend: 0, ra: .01, rb: .01, w: 1.6, contrast: F.con })}</svg>`;
@@ -930,19 +929,6 @@ function viIntro() { if (!VS.intro) return ''; const S1 = VI_STEPS(), i = VS.int
     <div class="vi-dots">${S1.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     <div class="vi-iact">${last ? '' : `<button class="vi-skip" data-vintro="0">${X('Skip', 'Salta')}</button>`}<button class="vi-room" data-vintro="${last ? 0 : i + 2}">${last ? X('Start', 'Inizia') : X('Next', 'Avanti')}</button></div></div></div>`; }
 try { if (PAGE === 'visit' && !localStorage.getItem('asterism-vi-intro')) VS.intro = 1; } catch (x) {}
-
-/* the simulation of the scan: the phone's camera in front of a label (or the entrance) */
-const VI_QRS = () => [{ n: 0, a: X('Entrance', 'Ingresso'), t: X('In Minor Keys · Room 2', 'In Minor Keys · Sala 2') }, ...viLive().map(w => ({ n: w.pos, a: w.artist, t: Lw(w, 'work') }))];
-function viScan() { const Q = VI_QRS(), q = Q[VS.qi] || Q[0], url = DL_URL(q.n), qr = typeof qrcode === 'function' ? `<svg viewBox="0 0 100 100" width="96" height="96" aria-hidden="true">${dlQrPath(url, 0, 0, 100)}</svg>` : '';
-  return `<div class="vs-cam${VS.scanning ? ' go' : ''}">
-    <div class="vs-wall"><div class="vs-label">${q.n ? `<span class="vs-n">${q.n}</span>` : `<span class="vs-n vs-ent">*</span>`}<b>${esc(q.a.toUpperCase())}</b><i>${esc(q.t)}</i>${qr}</div>
-      <div class="vs-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="vs-line"></span></div></div>
-    ${VS.scanning > 1 ? `<button class="vs-pill" data-vopen>${X('Open', 'Apri')} <span>${esc(url.replace(/^https:\/\//, ''))}</span></button>` : ''}
-    <div class="vs-bot"><p>${q.n ? X('You are in front of work ' + q.n, 'Sei davanti all’opera ' + q.n) : X('You are at the entrance', 'Sei all’ingresso')}</p>
-      <div class="vs-pick"><button data-vqi="-1" aria-label="${X('Previous', 'Precedente')}">‹</button><span>${VS.qi + 1} / ${Q.length}</span><button data-vqi="1" aria-label="${X('Next', 'Successivo')}">›</button></div>
-      <button class="vs-shot" data-vshot aria-label="${X('Frame the QR code', 'Inquadra il QR code')}"></button><p class="vs-hint">${X('Frame the QR code', 'Inquadra il QR code')}</p></div></div>`; }
-function viShot() { if (VS.scanning) return; VS.scanning = 1; render(); setTimeout(() => { VS.scanning = 2; render(); }, 900); }
-function viOpen() { const q = VI_QRS()[VS.qi]; VS.scan = false; VS.scanning = 0; VS.n = q.n; VS.sala = ''; viEnter(); history.replaceState(null, '', viURL()); render(); }
 
 /* the filters: how much to see, what the lines show, and which signs */
 function viFilters() { const V = ASTVOCAB, F = dvFam(), w = VS.sel && viInRoom(VS.sel), all = ['tema', 'materia', 'gesto', 'contesto'], L = dvLinks();
@@ -987,7 +973,6 @@ function viSheet() { const V = ASTVOCAB, F = dvFam(), live = viLive(), sel = VS.
 function VISIT() {
   if (!VS.space) viEnter();
   const d = det() || {}, F = dvFam();
-  if (VS.scan) return `<div class="va va-scan" style="${dvVars()}">${viScan()}</div>`;
   const views = [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')], ['3d', '3D']];
   return `<div class="va" style="${dvVars()}">
     <header class="vi-top"><span>${esc(d.title || 'In Minor Keys')} · ${VS.space === 'all' ? X('Exhibition', 'Mostra') : X('Room 2', 'Sala 2')}</span><span class="vi-tr"><button class="vi-help" data-vintro="1" aria-label="${X('How to read the map', 'Come leggere la mappa')}">?</button><button class="vi-lang" data-vlang>${ITL ? 'EN' : 'IT'}</button></span></header>
@@ -998,21 +983,20 @@ function VISIT() {
     <section class="va-sheet s${VS.sheet}">${viSheet()}</section>
     ${VS.filt ? viFilters() : ''}</div>${viIntro()}`;
 }
-// on a computer the page is shown inside a phone, starting from the scan
-function viShell() {
-  const src = 'visita.html' + (location.search || '?scan');
-  return `<div class="vsh"><div class="vsh-l"><p class="vi-chip">${X('Visitor side · simulation', 'Lato visitatore · simulazione')}</p><h1>${X('Scan a QR and follow the threads', 'Inquadra un QR e segui i fili')}</h1>
-    <button class="vsh-re" data-vrestart>${X('Start again from the scan', 'Ricomincia dalla scansione')}</button></div>
-    <div class="pb-phone vsh-ph"><div class="pb-bar">asterism.app</div><iframe src="${esc(src)}" title="${X('The visitor’s phone', 'Il telefono del visitatore')}"></iframe></div></div>`; }
-const VI_SHELL = () => PAGE === 'visit' && !VI_FRAMED && window.innerWidth > 760;
-if (VI_SHELL()) { try { localStorage.removeItem('asterism-vi-intro'); } catch (x) {} }
+// on a computer: the label of a work with its QR, to be framed with a real phone (the visitor's side is tried on a phone)
+let VSH = 0;
+function viShell() { const live = viLive(), w = live[VSH] || live[0]; if (!w) return '';
+  const url = location.origin + location.pathname + '?opera=' + w.pos;
+  return `<div class="vsh" style="${dvVars()}"><div class="vsh-l"><p class="vi-chip">${X('Visitor side', 'Lato visitatore')}</p><h1>${X('Frame the QR with your phone', 'Inquadra il QR col telefono')}</h1>
+    <a class="vsh-re" href="?opera=${w.pos}">${X('Or try it here on the computer', 'Oppure provalo qui sul computer')}</a></div>
+    <div class="vsh-r"><div class="vsh-lab"><span class="vs-n">${w.pos}</span><b>${esc(w.artist.toUpperCase())}</b><i>${esc(Lw(w, 'work'))}</i><svg viewBox="0 0 100 100" width="210" height="210" aria-label="QR">${dlQrPath(url, 0, 0, 100)}</svg></div>
+      <div class="vs-pick vsh-pick"><button data-vshw="-1" aria-label="${X('Previous work', 'Opera precedente')}">‹</button><span>${X('Work', 'Opera')} ${w.pos} / ${live.length}</span><button data-vshw="1" aria-label="${X('Next work', 'Opera successiva')}">›</button></div></div></div>`; }
+// the label is shown when the page is opened on a computer without a work: with a work (the link above) the app opens, in a phone-wide column
+const VI_SHELL = () => PAGE === 'visit' && !VI_FRAMED && window.innerWidth > 760 && !VS.n && !VS.sala;
+document.addEventListener('click', e => { const t = PAGE === 'visit' && e.target.closest('[data-vshw]'); if (!t) return; const n = viLive().length; VSH = (VSH + +t.dataset.vshw + n) % n; document.querySelector('main.content').innerHTML = viShell(); });
 
-document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vlang],[data-vintro],[data-vview],[data-vfilt],[data-vspace],[data-vcat],[data-vtype],[data-vreset],[data-vsel],[data-vhl],[data-vn],[data-vsheet],[data-vz],[data-vqi],[data-vshot],[data-vopen],[data-vrestart]'); if (!t) return; const ds = t.dataset;
-  if (ds.vrestart !== undefined) { try { localStorage.removeItem('asterism-vi-intro'); } catch (x) {} document.querySelector('.vsh iframe').src = 'visita.html?scan&t=' + Date.now(); return; }
+document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vlang],[data-vintro],[data-vview],[data-vfilt],[data-vspace],[data-vcat],[data-vtype],[data-vreset],[data-vsel],[data-vhl],[data-vn],[data-vsheet],[data-vz]'); if (!t) return; const ds = t.dataset;
   if (ds.vlang !== undefined) { try { localStorage.setItem('asterism-lang', ITL ? 'en' : 'it'); } catch (x) {} location.reload(); return; }
-  if (ds.vqi !== undefined) { const n = VI_QRS().length; VS.qi = (VS.qi + +ds.vqi + n) % n; VS.scanning = 0; render(); return; }
-  if (ds.vshot !== undefined) { viShot(); return; }
-  if (ds.vopen !== undefined) { viOpen(); return; }
   if (ds.vintro !== undefined) { VS.intro = +ds.vintro; if (!VS.intro) { try { localStorage.setItem('asterism-vi-intro', '1'); } catch (x) {} } render(); return; }
   if (ds.vz !== undefined) { if (+ds.vz) pzZoom(+ds.vz > 0 ? 1.3 : 1 / 1.3); else { PZ.x = PZ.y = 0; PZ.s = 1; pzApply(); } return; }
   if (ds.vsheet !== undefined) { VS.sheet = (VS.sheet + 1) % 3; render(); return; }
@@ -1601,7 +1585,7 @@ function fitPhone() { const ph = document.querySelector('.pb-phone'), pb = docum
 addEventListener('resize', () => fitPhone());
 function render() {
   applyCats();
-  if (PAGE === 'visit') { const m = document.querySelector('main.content'); if (VI_SHELL()) { if (!m.querySelector('.vsh')) m.innerHTML = viShell(); return; } m.innerHTML = VISIT(); pzApply(); if (viView() === '3d' && !V3RAF && !VS.scan) V3RAF = requestAnimationFrame(v3Loop); return; }
+  if (PAGE === 'visit') { const m = document.querySelector('main.content'); if (VI_SHELL()) { m.innerHTML = viShell(); return; } m.innerHTML = VISIT(); pzApply(); if (viView() === '3d' && !V3RAF) V3RAF = requestAnimationFrame(v3Loop); return; }
   // the columns that scroll on their own keep their place when the page redraws (a click on an option must not jump to the top)
   const KEEP = ['.sty-ctl', '.pb-ctl', '.dv-prev', '.dl2'], kept = KEEP.map(sel => { const e = document.querySelector(sel); return e ? e.scrollTop : 0; }), wy = scrollY;
   document.querySelector('main.content').innerHTML = PAGES[PAGE]();
