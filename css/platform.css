@@ -1639,3 +1639,10 @@ body.visit{overscroll-behavior:none}
 .vsh-pick{color:var(--ink)}
 .vsh-pick button{border-color:var(--rule);color:var(--ink)}
 @media (min-width:761px){.va{left:calc(50% - 215px);right:auto;width:430px;border-left:1px solid var(--rule);border-right:1px solid var(--rule)}}
+.vg{position:absolute;inset:0;z-index:40}
+.vg-hole{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px rgba(11,11,11,.55);transition:all .3s ease;pointer-events:none}
+.vg-card{position:absolute;left:12px;right:12px;background:var(--paper);color:var(--ink);padding:18px 20px 16px;border-radius:16px;box-sizing:border-box;animation:viUp .25s ease-out}
+.vg-card h2{margin:6px 0 6px;font-weight:400;font-size:21px;line-height:1.05;text-transform:uppercase}
+.vg-card .vi-itx{font-size:14.5px}
+.vg-card .vi-iact{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.vg-hole{transition:none}.vg-card{animation:none}}
