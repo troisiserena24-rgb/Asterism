@@ -528,7 +528,7 @@ function dvMap(o = {}) {
     const ring = o.hl === n ? `<circle cx="${p[0]}" cy="${p[1]}" r="${(R * 1.55).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="${(1.4 * z).toFixed(1)}" stroke-dasharray="${(5 * z).toFixed(1)} ${(5 * z).toFixed(1)}"/>` : '';
     g += `<g class="dv-st${off ? ' off' : ''}" data-vn="${esc(n)}"${c}>${ring}${mark}${!st.wNum ? '' : `<text class="dv-num" style="font-size:${30 * z}px" x="${p[0] + (im ? S2 / 2 + 8 * z : 36 * z)}" y="${p[1] - (im ? S2 / 2 : 36 * z)}">${w.pos}</text>`}${nm ? `<text class="dv-nm" style="font-size:${24 * z}px" x="${p[0]}" y="${p[1] + below}" text-anchor="middle">${esc(nm)}</text>` : ''}${dvTitle(w, p, z, (nm ? below / z : im ? S2 / 2 / z : 58), st.wTitle && (on || (sel && inv.has(n))))}</g>`; });
   const VWb = rot ? PH : PW, VHb = rot ? PW : PH;
-  return `<svg class="dvH" viewBox="-60 -70 ${VWb + 120} ${VHb + 150}" role="img" aria-label="${X('Map of the room', 'Mappa della sala')}"><style>${V.CSS}
+  return `<svg class="dvH" viewBox="${rot ? `-16 -16 ${VWb + 32} ${VHb + 32}` : `-60 -70 ${VWb + 120} ${VHb + 150}`}" role="img" aria-label="${X('Map of the room', 'Mappa della sala')}"><style>${V.CSS}
 .dv-num{font-family:var(--sans);font-weight:500;font-size:30px;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:8px;stroke-linejoin:round}
 .dv-nm{font-family:var(--sans);font-size:24px;letter-spacing:.04em;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:8px;stroke-linejoin:round}
 .dv-ex{font-family:var(--sans);fill:var(--muted);paint-order:stroke;stroke:var(--paper);stroke-width:7px;stroke-linejoin:round}
