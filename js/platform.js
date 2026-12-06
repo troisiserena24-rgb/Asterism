@@ -125,7 +125,7 @@ function head(title, text) {
     <h1 class="t-display">${esc(title)}</h1>
     <p class="explain t-body-l">${(() => { const m = String(text).match(/^([^:]+):\s+(.+)$/); return m ? `<span>${esc(m[1])}.</span><br><span>${esc(m[2].charAt(0).toUpperCase() + m[2].slice(1))}</span>` : esc(text); })()}</p>
     <div class="pmap" role="img" aria-label="${n} sections completed">${cells}</div>
-    <p class="meta t-body">${esc(t)}${inst ? '<br>' + esc(inst) : ''}${FROMCHECK ? `<br><span class="edit-tag">${X('Editing from Check', 'In modifica dalla Verifica')}</span>` : CUR ? `<br>Step ${String(CUR).padStart(2, '0')} / ${String(STEPS.length).padStart(2, '0')}` : ''}</p>
+    <p class="meta t-body">${esc(t)}${inst ? '<br>' + esc(inst) : ''}${FROMCHECK ? `<br><span class="edit-tag">${X('Editing from Check', 'In modifica dalla Verifica')}</span>` : CUR ? `<br>${X('Step', 'Fase')} ${String(CUR).padStart(2, '0')} / ${String(STEPS.length).padStart(2, '0')}` : ''}</p>
     <div class="rule"></div>
     <div class="ticks"><i style="left:0"></i><i style="left:6.6%"></i><i style="left:40.4%"></i><i style="left:70.2%"></i><i style="right:0"></i></div>`;
 }
@@ -281,7 +281,7 @@ function plansGallery() {
   const read = S.sp.files.flatMap(f => (f.preview && f.preview.pages) || []);
   // venue plans: one drawing can hold more venues (Corderie and Artiglierie are on the Arsenale plan)
   const vPlans = [...new Set(S.sp.venues.map(v => v.plan).filter(Boolean))].map(k => ({ kind: 'venue', key: k, venues: S.sp.venues.filter(v => v.plan === k).map(v => v.name),
-    rooms: S.sp.venues.filter(v => v.plan === k).flatMap(v => v.rooms.map(r => v.name + '|' + r)), cap: k === 'arsenale' ? 'Arsenale · Corderie and Artiglierie' : 'Giardini · Central Pavilion' }));
+    rooms: S.sp.venues.filter(v => v.plan === k).flatMap(v => v.rooms.map(r => v.name + '|' + r)), cap: k === 'arsenale' ? X('Arsenale · Corderie and Artiglierie', 'Arsenale · Corderie e Artiglierie') : X('Giardini · Central Pavilion', 'Giardini · Padiglione Centrale') }));
   // room layouts: any plan of a single room you uploaded
   const rPlans = Object.entries(D.plans).filter(([k, p]) => p.room && read.includes(p.src)).map(([k, p]) => ({ kind: 'room', key: k, venues: [p.room[0]], rooms: [p.room[0] + '|' + p.room[1]], cap: `${short(p.room[0])} · Room ${p.room[1]}` }));
   const all = [...vPlans, ...rPlans];
@@ -301,7 +301,7 @@ function plansGallery() {
     if (p.kind === 'room') return mapbox(d.w / d.h, `<div class="roomplan"><img src="${d.src}" alt="Layout of ${esc(p.cap)}, not to scale"></div>`, `${esc(p.cap)} · ${X('room layout', 'pianta della sala')}`);
     // a chosen room is marked in black on the venue plan, the others stay grey
     const used = FP.room ? new Set([+rn]) : null;
-    return mapbox(d.w / d.h, plan(p.key, FP.room ? 'placement' : 'rooms', used), `${esc(p.cap)} · ${X('venue plan', 'pianta della sede')}`); };
+    return mapbox(d.w / d.h, plan(p.key, FP.room ? 'placement' : 'rooms', used), `${esc(p.cap)} · ${X('plan', 'pianta')}`); };
   const noLayout = FP.room && !rPlans.some(p => p.rooms.includes(FP.room)) && FP.type !== 'venue'
     ? `<p class="t-body fempty">${X(`No layout of ${short(rv)} · Room ${rn} yet: it is marked on the plan of its venue. Upload its layout in 1 Floor plans.`, `Ancora nessuna pianta di ${short(rv)} · Sala ${rn}: è segnata sulla pianta della sua sede. Carica la sua pianta in 1 Planimetrie.`)}</p>` : '';
   const active = FP.venue || FP.room || FP.type;
@@ -923,7 +923,7 @@ const PAGES = {
       ${sec('03', X('Profile', 'Profilo'), profile)}${sec('04', X('Preferences', 'Preferenze'), prefs)}${out}</div>`;
   },
   publish() {
-    head(X('Publish', 'Pubblica'), X('Choose address and languages: Asterism puts the map online.', 'Scegli indirizzo e lingue: Asterism mette online la mappa, raggiungibile dai QR code.'));
+    head(X('Publish', 'Pubblica'), X('Choose address and languages: Asterism puts the map online, reachable from the QR codes.', 'Scegli indirizzo e lingue: Asterism mette online la mappa, raggiungibile dai QR code.'));
     const c = PUB(), v = VAL(), live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos), pub = S.pub && S.pub.at, locked = !!pub;
     if (!live.length) return `<p class="t-body-l" style="padding:24px 0">${X('Add the works in 3 Works first.', 'Prima aggiungi le opere in 3 Opere.')} <a class="link" href="works.html">${X('Go to works', 'Vai alle opere')}</a></p>`;
     const qrOld = S.dl && S.dl.at && S.dl.slug && S.dl.slug !== c.slug;
@@ -961,13 +961,13 @@ const PAGES = {
     const sim = `<div class="in-sim"><span class="in-tag">${X('Simulated data', 'Dati simulati')}</span><p class="t-body">${X('The exhibition has not opened with Asterism yet. These numbers are generated from the real works and connections of Room 2, to show what the curators would read. None of them happened.', 'La mostra non è ancora stata aperta con Asterism. Questi numeri sono generati dalle opere e dalle connessioni reali della Sala 2, per mostrare cosa leggerebbe la curatela. Nessuno di questi è accaduto.')}</p></div>`;
     const tile = (n, t, s) => `<div class="in-tile"><p class="in-n">${n}</p><p class="t-body"><b>${t}</b></p><p class="t-body m">${s}</p></div>`;
     const tiles = `<div class="in-tiles">${tile(fmt(d.tot), X('QR scans', 'Scansioni dei QR'), X(`about ${fmt(Math.round(d.tot / d.days))} a day`, `circa ${fmt(Math.round(d.tot / d.days))} al giorno`))}${tile(fmt(d.visitors), X('Visitors', 'Visitatori'), X('different phones', 'telefoni diversi'))}
-      ${tile(d.perVisit.toFixed(1).replace('.', ITL ? ',' : '.'), X('Threads followed per visit', 'Fili seguiti per visita'), X('from one work to the next', 'da un’opera alla successiva'))}${tile(d.other + '%', X('Open the other rooms', 'Aprono le altre sale'), X('“Also other rooms”', '“Anche altre sale”'))}</div>`;
+      ${tile(d.perVisit.toFixed(1).replace('.', ITL ? ',' : '.'), X('Threads followed per visit', 'Fili seguiti per visita'), X('from one work to the next', 'da un’opera alla successiva'))}${tile(d.other + '%', X('Of visitors also look at the other rooms', 'Dei visitatori guarda anche le altre sale'), X('turning on “Also other rooms” in the map', 'attivando “Anche altre sale” nella mappa'))}</div>`;
     // 1 · where visits start: horizontal bars, sorted, values at the end
     // the charts are drawn on the grid of the header: 16px cells, black squares for what there is
     const S2 = d.scans.slice().sort((a, b) => b.n - a.n), mx = S2[0].n, CELLS = 30;
     const strip = (k, of, label, val, tip) => `<div class="in-row" title="${esc(tip)}"><span class="in-lb">${label}</span><span class="in-grid" style="width:${of * 16 + 1}px"><i style="width:${k * 16}px"></i></span><span class="in-v">${val}</span></div>`;
     const bars = `<div class="in-bars">${S2.map(x => strip(Math.max(1, Math.round(x.n / mx * CELLS)), CELLS, `${x.w.pos} · ${esc(x.w.artist)}`, fmt(x.n), `${x.w.artist}: ${fmt(x.n)}`)).join('')}</div>
-      <p class="t-body m in-unit">${X(`One square ≈ ${fmt(Math.round(mx / CELLS))} scans`, `Un quadrato ≈ ${fmt(Math.round(mx / CELLS))} scansioni`)}</p>`;
+      <p class="t-body m in-unit">${X(`Each square ≈ ${fmt(Math.round(mx / CELLS))} visits started at that work`, `Ogni quadrato ≈ ${fmt(Math.round(mx / CELLS))} visite partite da quell’opera`)}</p>`;
     // 2 · the threads followed, drawn on the room: thickness = how often (size, the quantitative variable)
     const fmx = d.follows[0].n || 1, fby = Object.fromEntries(d.follows.map(f => [f.l.id, f.n]));
     const never = d.follows.filter(f => f.n < fmx * .06), top = d.follows.slice(0, 5);
@@ -978,29 +978,28 @@ const PAGES = {
     const hm = Math.max(...d.hours.map(h => h.n)), ROWS = 10;
     const hours = `<div class="in-hours"><div class="in-cols">${d.hours.map(h => { const k = Math.max(1, Math.round(h.n / hm * ROWS));
         return `<div class="in-col" title="${h.h}:00–${h.h + 1}:00 · ${fmt(h.n)}"><span class="in-grid v" style="height:${ROWS * 16 + 1}px"><i style="height:${k * 16}px"></i></span><span class="in-cl">${h.h}</span></div>`; }).join('')}</div>
-      <p class="t-body m in-unit">${X(`One square ≈ ${fmt(Math.round(hm / ROWS))} scans · busiest hour 15–16, ${fmt(hm)}`, `Un quadrato ≈ ${fmt(Math.round(hm / ROWS))} scansioni · l’ora più piena 15–16, ${fmt(hm)}`)}</p></div>`;
+      <p class="t-body m in-unit">${X(`Each square ≈ ${fmt(Math.round(hm / ROWS))} QR scans in that hour · busiest 15–16 with ${fmt(hm)}`, `Ogni quadrato ≈ ${fmt(Math.round(hm / ROWS))} scansioni dei QR in quell’ora · la più piena 15–16 con ${fmt(hm)}`)}</p></div>`;
     const langs = `<div class="in-bars in-langs">${[['it', 'Italiano'], ['en', 'English'], ['other', X('Other languages', 'Altre lingue')]].map(([k, t]) => strip(Math.max(1, Math.round(d.langs[k] * 20)), 20, t, pct(d.langs[k]), t)).join('')}
-      <p class="t-body m in-unit">${X('One square = 5% of the phones', 'Un quadrato = 5% dei telefoni')}</p></div>`;
+      <p class="t-body m in-unit">${X('Each square = 5% of visitors, by the language of their phone', 'Ogni quadrato = 5% dei visitatori, secondo la lingua del telefono')}</p></div>`;
     // what the curators can take from it, computed
     const first = S2[0], last = S2[S2.length - 1], con = d.follows.filter(f => f.l.type === 'contrast'), aff = d.follows.filter(f => f.l.type !== 'contrast');
     const avg = a => a.reduce((s, f) => s + f.n, 0) / (a.length || 1);
     // in short: the few conclusions a curator can act on, at the end of the data
-    const tf = d.follows[0], rCon = con.length ? Math.round(avg(aff) / Math.max(1, avg(con))) : 0;
-    const sum = [X(`Most visits start at <b>${esc(first.w.artist)}</b>. It works as the way into the room.`, `La maggior parte delle visite parte da <b>${esc(first.w.artist)}</b>. È di fatto l’ingresso della sala.`),
-      tf ? X(`The thread followed most joins <b>${esc(tf.l.a)}</b> and <b>${esc(tf.l.b)}</b>.`, `Il filo più seguito unisce <b>${esc(tf.l.a)}</b> e <b>${esc(tf.l.b)}</b>.`) : '',
-      rCon > 1 ? X(`Contrasts are followed ${rCon} times less than the other connections. They may need to be easier to see.`, `I contrasti sono seguiti ${rCon} volte meno delle altre connessioni. Forse vanno resi più visibili.`) : '',
-      never.length ? X(`${never.length} ${never.length === 1 ? 'thread is' : 'threads are'} almost never opened. Worth rethinking or removing.`, `${never.length} ${never.length === 1 ? 'filo non viene' : 'fili non vengono'} quasi mai aperti. Da ripensare o togliere.`) : '',
-      X('The busiest hour is between 15 and 16.', 'L’ora più piena è tra le 15 e le 16.')].filter(Boolean);
+    const rCon = con.length ? Math.round(avg(aff) / Math.max(1, avg(con))) : 0;
+    // only what the charts above do not already say, and what can be acted on
+    const sum = [rCon > 1 ? X(`Contrasts are followed ${rCon} times less than the other connections. They may need to be easier to see.`, `I contrasti sono seguiti ${rCon} volte meno delle altre connessioni. Forse vanno resi più visibili.`) : '',
+      never.length ? (() => { const pairs = never.map(f => `<b>${esc(f.l.a)}</b> ${X('and', 'e')} <b>${esc(f.l.b)}</b>`), list = pairs.length > 1 ? pairs.slice(0, -1).join(', ') + ` ${X('and between', 'e tra')} ` + pairs[pairs.length - 1] : pairs[0];
+        return X(`Visitors almost never follow the ${never.length === 1 ? 'connection' : 'connections'} between ${list}. Worth rethinking or removing.`, `Il pubblico non segue quasi mai ${never.length === 1 ? 'la connessione' : 'le connessioni'} tra ${list}. Da ripensare o togliere.`); })() : ''].filter(Boolean);
     const sec = (no, t, intro, body) => `<section class="in-sec"><div class="vsh"><span class="no">${no}/</span><h2>${t}</h2></div>${body}</section>`;
     return `<div class="in-top"><div><p class="lab">${X('Period', 'Periodo')}</p>${period}</div><p class="t-body m in-simnote">${X('Simulated data', 'Dati simulati')}</p></div>${tiles}
       ${sec('01', X('Where visits start', 'Da dove partono le visite'), X('QR scans for each work: the work in front of which a visitor first opened the map.', 'Scansioni del QR per ogni opera: l’opera davanti alla quale il visitatore ha aperto la mappa.'), bars)}
       ${sec('02', X('The threads followed', 'I fili seguiti'), X('The threads visitors followed most, and those almost never opened.', 'I fili che il pubblico ha seguito di più, e quelli quasi mai aperti.'), thr)}
       ${sec('03', X('When and in which language', 'Quando e in che lingua'), X('Scans by hour of the day, and the language of the phones.', 'Scansioni per ora del giorno, e lingua dei telefoni.'), `<div class="in-two in-when"><div><p class="lab">${X('By hour', 'Per ora')}</p>${hours}</div><div><p class="lab">${X('Language', 'Lingua')}</p>${langs}</div></div>`)}
-      <section class="in-sec in-sum"><div class="vsh"><span class="no">04/</span><h2>${X('In short', 'In sintesi')}</h2></div><ul>${sum.map(n => `<li class="t-body-l">${n}</li>`).join('')}</ul></section>
+      
       <div class="in-exp"><button class="btn" data-insx>${X('Download the data (CSV)', 'Scarica i dati (CSV)')}</button></div>`;
   },
   download() {
-    head(X('Download', 'Download'), X('Choose the format: Asterism prepares the maps and a QR code for every work.', 'Scegli il formato: Asterism prepara le mappe di ogni spazio e i QR code delle opere.'));
+    head(X('Download', 'Download'), X('Choose the format: Asterism prepares the maps of every space and the QR codes of the works.', 'Scegli il formato: Asterism prepara le mappe di ogni spazio e i QR code delle opere.'));
     const live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos);
     if (!live.length) return `<p class="t-body-l" style="padding:24px 0">${X('Add the works in 3 Works first.', 'Prima aggiungi le opere in 3 Opere.')} <a class="link" href="works.html">${X('Go to works', 'Vai alle opere')}</a></p>`;
     const items = dlItems();
@@ -1158,7 +1157,7 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
         // one row per room, like the venues; the venue name only on the first row of its group
         return v.rooms.map((r, j) => field(`room:${i}:${j}`, j ? '' : vn, X('Room ', 'Sala ') + r, '', false, `data-del-room="${i}:${j}"`)).join('')
           + (extra ? field(`room:${i}:${v.rooms.length}`, v.rooms.length ? '' : vn, '', X('Type the room number, or upload the floor plan', 'Scrivi il numero della sala, o carica la pianta')) : '')
-          + `<div class="addrow"><button data-add-room="${i}"><span class="plus">${PLUS}</span>${S.sp.venues.length > 1 ? X('Add a room to ', 'Aggiungi una sala a ') + esc(vn) : X('Add a room', 'Aggiungi una sala')}</button></div>`; }).join('')) +
+          + `<div class="addrow"><button data-add-room="${i}"><span class="plus">${PLUS}</span>${S.sp.venues.length > 1 ? X('Add a room to ', /^[aA]/.test(vn) ? 'Aggiungi una sala ad ' : 'Aggiungi una sala a ') + esc(vn) : X('Add a room', 'Aggiungi una sala')}</button></div>`; }).join('')) +
       section(4, 'Plans', d1, plansGallery());
   },
   map() {
@@ -1723,6 +1722,26 @@ function spin() {
     if (e.key === 'Enter' && e.target.matches('[data-styq]')) { e.preventDefault(); pick(e.target.value, true); } });
 })();
 
+/* without works there is nothing to map: the steps after 03 stay closed, and a short notice says why */
+(() => {
+  const LOCK = ['map', 'style', 'download', 'publish'];
+  const hasWorks = () => !!(S.wo && (S.wo.works || []).some(w => !w.removed));
+  const notice = () => { const bg = document.querySelector('.modal-bg'); if (!bg) return;
+    bg.innerHTML = `<div class="modal ask" role="dialog" aria-modal="true" aria-label="${X('The map needs the works', 'La mappa ha bisogno delle opere')}"><p class="lbl">${X('Not yet', 'Non ancora')}</p>
+      <p class="t-body-l">${X('To generate the map, Asterism needs the works.', 'Per generare la mappa Asterism ha bisogno delle opere.')}</p>
+      <p class="t-body m">${X('Upload the list of works in 03 Works. The connections start from there.', 'Carica l’elenco delle opere in 03 Opere. Le connessioni partono da lì.')}</p>
+      <div class="ask-act">${PAGE === 'works' ? '' : `<button class="btn" data-m-close>${X('Close', 'Chiudi')}</button>`}${PAGE === 'works' ? `<button class="btn primary" data-m-close>${X('Upload the works', 'Carica le opere')}</button>` : `<a class="btn primary" href="works.html">${X('Go to 03 Works', 'Vai a 03 Opere')}</a>`}</div></div>`;
+    MODAL = { ask: true }; bg.classList.add('show'); };
+  // opened directly (a link, the address bar): back to the works, with the notice
+  if (LOCK.includes(PAGE) && !hasWorks() && !(PAGE === 'map' && /demo/.test(location.search))) { location.replace('works.html#locked'); return; }
+  if (location.hash === '#locked') { history.replaceState(null, '', location.pathname); setTimeout(notice, 60); }
+  // any way forward to a closed step (the steps bar, Continue, a link) shows the notice instead
+  document.addEventListener('click', e => { if (hasWorks()) return;
+    const a = e.target.closest('a[href]'), nb = e.target.closest('#next-btn');
+    const to = a ? (a.getAttribute('href') || '').split(/[?#]/)[0].replace('.html', '') : nb && PAGE === 'check' ? 'map' : '';
+    if (!LOCK.includes(to) || (a && /demo/.test(a.getAttribute('href')))) return;
+    e.preventDefault(); e.stopImmediatePropagation(); notice(); }, true);
+})();
 if (PAGE !== 'visit') chrome();
 render();
 })();

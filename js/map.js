@@ -628,6 +628,8 @@ window.ASTMAP = (() => {
     A = api;
     // the demo account opens on the case study: the first time it loads In Minor Keys · Room 2, then goes on to the page it was headed to
     let go = null; try { go = localStorage.getItem('asterism-loaddemo'); localStorage.removeItem('asterism-loaddemo'); } catch (x) {}
+    // "try the case study" from the notice: load it here, then open the map
+    if (!go && /demo/.test(location.search)) go = 'map.html';
     if (go && !(A.S.wo && A.S.wo.works && A.S.wo.works.length)) { const D = A.D, c = o => JSON.parse(JSON.stringify(o)), e = D.exhibition;
       Object.assign(A.S.ex, { files: c(e.files), details: c(e.details), details_it: c(e.details_it), concept: e.concept, concept_it: e.concept_it, theme: e.theme, theme_it: e.theme_it, cores: c(e.cores) });
       A.S.sp = { files: c(D.spaces.files), venues: c(D.spaces.venues) }; A.S.wo = { files: c(D.works.files), works: c(D.works.list) };

@@ -721,7 +721,7 @@ body.visit main.content{padding:0;max-width:none}
 .in-grid.v{width:33px}
 .in-grid.v i{top:auto;bottom:0;left:0;right:0}
 .in-row{display:grid;grid-template-columns:240px max-content 80px;justify-content:start;gap:16px;align-items:center;margin:0;height:16px}
-.in-row:hover .in-lb{text-decoration:underline}
+
 .in-lb{font-size:14px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .in-row .in-v{font-size:14px;line-height:16px;text-align:left}
 .in-unit{color:var(--muted);margin:14px 0 0;font-size:14px}
@@ -1544,3 +1544,5 @@ body[data-page="map"] .mcanvas.panning .mapsvg.v3d{cursor:grabbing}
 .btn.pb-delbtn{border-color:#B3261E;color:#B3261E;background:transparent}
 .btn.pb-delbtn:hover,.btn.pb-delbtn:focus-visible{background:#B3261E;border-color:#B3261E;color:#fff}
 .pb-after .t-body.m{font-size:14px;margin-top:4px}
+/* no bold: hierarchy comes from size and grey */
+body[data-page="insights"] b,body[data-page="insights"] strong{font-weight:inherit}

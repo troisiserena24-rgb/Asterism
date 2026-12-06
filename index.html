@@ -24,7 +24,7 @@
       <h1 class="headline"><span>Make curatorial</span><span class="r">thinking visible</span></h1>
       <div class="intro">
       <p class="tagline">Every exhibition is held together<br>by links no one sees.<br>Asterism draws them.</p>
-      <p class="desc">Behind every exhibition lies a way of thinking that visitors rarely get to see. Why these works stand side by side, what one says to the other. Asterism turns that thinking into a map. Curators draw the connections, artists give them a voice, visitors follow them room by room.</p>
+      <p class="desc" data-en="Behind every exhibition lies a way of thinking that visitors rarely get to see. Why these works stand side by side, what one says to the other. Asterism turns that thinking into a map. Curators draw the connections, artists give them a voice, visitors follow them room by room.">Behind every exhibition lies a way of thinking that visitors rarely get to see. Why these works stand side by side, what one says to the other. Asterism turns that thinking into a map. Curators draw the connections, artists give them a voice, visitors follow them room by room.</p>
       </div>
     </div>
     <div class="marks" aria-hidden="true">
@@ -77,7 +77,11 @@
     const cs = getComputedStyle(d), fs = parseFloat(cs.fontSize), c = document.createElement('canvas').getContext('2d'); c.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
     const k = c.measureText('H'), A = k.fontBoundingBoxAscent / 100, C = k.actualBoundingBoxAscent / 100;
     const rg = document.createRange(); rg.selectNodeContents(d); const rs = [...rg.getClientRects()].filter(r => r.width); if (!rs.length) return;
-    const mt = m.getBoundingClientRect().top, top = rs[0].top + (A - C) * fs - mt, bot = rs[rs.length - 1].top + A * fs - mt, h = Math.round(bot - top), cell = 16, w = Math.round(h * 1.6 / cell) * cell;
+    // the grid keeps the same size in every language: as tall as the description when it runs longest (English or Italian)
+    const lh = parseFloat(cs.lineHeight) || fs * 1.06, lines = el => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].filter(x => x.width).map(x => Math.round(x.top))).size; };
+    let N = new Set(rs.map(r => Math.round(r.top))).size;
+    if (d.dataset.en && window.ASTI18N) { [d.dataset.en, ASTI18N.tr ? ASTI18N.tr(d.dataset.en) : d.dataset.en].forEach(s => { const cl = d.cloneNode(false); cl.textContent = s; Object.assign(cl.style, { position: 'absolute', visibility: 'hidden', width: d.getBoundingClientRect().width + 'px', left: '-9999px' }); d.parentNode.appendChild(cl); N = Math.max(N, lines(cl)); cl.remove(); }); }
+    const mt = m.getBoundingClientRect().top, bot = rs[rs.length - 1].top + A * fs - mt, top = bot - ((N - 1) * lh + C * fs), h = Math.round(bot - top), cell = 16, w = Math.round(h * 1.6 / cell) * cell;
     Object.assign(g.style, { top: top.toFixed(1) + 'px', bottom: 'auto', height: h + 'px', width: w + 'px', backgroundSize: `${cell}px ${(h / Math.round(h / cell)).toFixed(3)}px` });
     if (meta) { const ms = getComputedStyle(meta), mf = parseFloat(ms.fontSize), lh = parseFloat(ms.lineHeight) || mf * 1.3; c.font = `${ms.fontWeight} 100px ${ms.fontFamily}`; const k2 = c.measureText('H');
       Object.assign(meta.style, { top: (top - (lh - (k2.fontBoundingBoxAscent + k2.fontBoundingBoxDescent) * mf / 100) / 2 - (k2.fontBoundingBoxAscent - k2.actualBoundingBoxAscent) * mf / 100).toFixed(1) + 'px', bottom: 'auto', height: 'auto', left: (g.getBoundingClientRect().left - m.getBoundingClientRect().left + w + 24) + 'px' }); } };
