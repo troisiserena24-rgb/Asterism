@@ -18,7 +18,9 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
 if (new URLSearchParams(location.search).has('new')) { S = blank(); history.replaceState(null, '', location.pathname); }
 // the visitor's page never writes: on a visitor's phone there is no project, so it reads the published one (here, the case study)
-if (PAGE === 'visit' && !(S.wo && S.wo.works && S.wo.works.length)) S.wo = { files: [], works: clone(D.works.list) };
+if (PAGE === 'visit' && !(S.wo && S.wo.works && S.wo.works.length)) { S.wo = { files: [], works: clone(D.works.list) };
+  // what the curator published (here: the case study as it was published), so a phone sees the same map as the desktop
+  const PUB = window.AST_PUB; if (PUB) ['links', 'xlinks', 'lay', 'style', 'mapCat', 'mapType'].forEach(k => { if (PUB[k] !== undefined) S[k] = clone(PUB[k]); }); }
 /* simulated "why is it here" and "artist's thought" for the case study (js/sim-texts.js): fill only empty fields, once, and mark them as simulated */
 (() => { const SIM = window.AST_SIM || {}; const fill = w => { const t = SIM[w.artist]; if (!t) return; w.sim = w.sim || {};
   ['why', 'thought'].forEach(k => { if (!(w[k] || '').trim() && t[k]) { w[k] = t[k]; w.sim[k] = 1; } }); };
@@ -472,7 +474,7 @@ const dvVars = () => { const st = STY(), [pa, ink, mut, soft] = dvPaper();
 // the connections the map draws: the ones validated, without those that only repeat a curatorial core; "comes before" is read as a connection
 function dvLinks() {
   const src = S.links && S.links.length ? S.links : (window.AST_LINKS || []).map((l, i) => Object.assign({ id: 'a' + i }, l));
-  return src.filter(l => l.status !== 'rejected' && l.from !== 'core').map((l, i) => Object.assign({}, l, { id: l.id || 'd' + i, type: l.type === 'contrast' || l.type === 'proximity' ? l.type : 'affinity', c4: l.type === 'proximity' ? '' : CAT4[l.cat] || 'tema' }));
+  return src.filter(l => l.status !== 'rejected').map((l, i) => Object.assign({}, l, { id: l.id || 'd' + i, type: l.type === 'contrast' || l.type === 'proximity' ? l.type : 'affinity', c4: l.type === 'proximity' ? '' : CAT4[l.cat] || 'tema' }));
 }
 // the connections of a work with works of the other rooms (from the alberatura): [other artist, kind, type, reason]
 // connections towards other rooms: the reviewed ones of the project (S.xlinks), without the rejected; the alberatura if the map was never opened
@@ -493,7 +495,8 @@ function dvMap(o = {}) {
   const live = S.wo.works.filter(w => !w.removed && w.pos && plan.spots[w.pos]);
   const P = n => { const w = live.find(x => x.artist === n); if (!w) return null; const [x, y] = plan.spots[w.pos]; return rot ? [PH - y, x] : [x, y]; };
   const inRoom = new Set(live.map(w => w.artist)), L = dvLinks().filter(l => P(l.a) && P(l.b) && dvPass(l)), mine = n => L.filter(l => l.a === n || l.b === n);
-  const sel = o.sel || '', fl = l => (o.filter ? o.filter(l) : true) && dvPass(l), TH = sel ? mine(sel).filter(fl) : o.all ? L.filter(fl) : [], inv = new Set(TH.flatMap(l => [l.a, l.b]));
+  const sel = o.sel || '', fl = l => (o.filter ? o.filter(l) : true) && dvPass(l), TH = sel && !o.all ? mine(sel).filter(fl) : o.all ? L.filter(fl) : [], inv = new Set((sel ? mine(sel).filter(fl) : TH).flatMap(l => [l.a, l.b]));
+  const tOp = l => { const t = l.a === sel || l.b === sel; return sel && !t ? .14 : o.hl && t && l.a !== o.hl && l.b !== o.hl ? .3 : 1; };
   const col = l => st.color === 'cat' ? dvCCol(l.c4) : st.color === 'accent' ? acc : st.color === 'type' ? dvTCol(l.type) : st.color === 'work' && sel ? dvWCol(sel) : '';
   const CC = dvCores(), coreCol = w => { if (st.color === 'work') return dvWCol(w.artist); const i = CC.indexOf((w.cores || [])[0]); return st.color === 'core' && i >= 0 ? DV_CORE[dark ? 'dark' : 'light'][i % 8] : ''; };
   const wt = l => o.weight ? o.weight(l) : st.wt === 'rel' ? (dvKey(l) ? 1.9 : .9) : 1;
@@ -503,8 +506,8 @@ function dvMap(o = {}) {
       for (let i = 0; i <= 30; i++) { const p = C.at(i / 30); others.forEach(q => { d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1])); }); }
       if (d > 110) return b; if (d > bd) { bd = d; best = b; } } return best; };
   let g = `<g transform="${rot ? `translate(${PH},0) rotate(90)` : ''}"><image href="${plan.src}" width="${PW}" height="${PH}" opacity="${DV_PLAN[st.plan] * (dark ? .7 : 1)}" ${dark ? 'style="filter:invert(1)"' : ''}/></g>`;
-  TH.forEach(l => { const c = col(l);
-    g += V.thread(P(l.a), P(l.b), dvTL(l), { k: 2 * z, w: 1.4 * dvKL() * wt(l), bend: 0, contrast: F.con, ra: 50 * z, rb: 50 * z, attr: c ? ` style="--ink:${c}"` : '' }); });
+  TH.forEach(l => { const c = col(l), op = tOp(l);
+    g += (op < 1 ? `<g opacity="${op}">` : '<g>') + V.thread(P(l.a), P(l.b), dvTL(l), { k: 2 * z, w: 1.4 * dvKL() * wt(l), bend: 0, contrast: F.con, ra: 50 * z, rb: 50 * z, attr: c ? ` style="--ink:${c}"` : '' }) + '</g>'; });
   g += dvThemes(TH, Object.fromEntries(live.map(w => [w.artist, P(w.artist)])), 24 * z, 60 * z, sel);
   live.forEach(w => { const n = w.artist, p = P(n), M = mine(n), on = n === sel, off = (sel && !on && !inv.has(n)) || (!sel && o.all && TH.length && !inv.has(n));
     const aim = M.map(l => { const q = P(l.a === n ? l.b : l.a); return Math.atan2(q[1] - p[1], q[0] - p[0]); });
@@ -522,7 +525,8 @@ function dvMap(o = {}) {
     const mark = im ? ext + `<rect x="${(p[0] - S2 / 2).toFixed(1)}" y="${(p[1] - S2 / 2).toFixed(1)}" width="${S2.toFixed(1)}" height="${S2.toFixed(1)}" fill="var(--paper)" stroke="var(--ink)" stroke-width="${(1.2 * k * z).toFixed(1)}"/><image href="${esc(w.img)}" x="${(p[0] - S2 / 2).toFixed(1)}" y="${(p[1] - S2 / 2).toFixed(1)}" width="${S2.toFixed(1)}" height="${S2.toFixed(1)}" preserveAspectRatio="xMidYMid slice"/>`
       : NT ? ext + dvStar(p[0], p[1], R, { angles: ang, sw: 2.6 * k * z }, F) : `<circle cx="${p[0]}" cy="${p[1]}" r="${(6 * k + 3) * z}" fill="var(--ink)"/>`;
     const nm = st.wName ? n.toUpperCase() : '', below = im ? S2 / 2 + 30 * z : 84 * z;
-    g += `<g class="dv-st${off ? ' off' : ''}"${c}>${mark}${!st.wNum ? '' : `<text class="dv-num" style="font-size:${30 * z}px" x="${p[0] + (im ? S2 / 2 + 8 * z : 36 * z)}" y="${p[1] - (im ? S2 / 2 : 36 * z)}">${w.pos}</text>`}${nm ? `<text class="dv-nm" style="font-size:${24 * z}px" x="${p[0]}" y="${p[1] + below}" text-anchor="middle">${esc(nm)}</text>` : ''}${dvTitle(w, p, z, (nm ? below / z : im ? S2 / 2 / z : 58), st.wTitle && (on || (sel && inv.has(n))))}</g>`; });
+    const ring = o.hl === n ? `<circle cx="${p[0]}" cy="${p[1]}" r="${(R * 1.55).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="${(1.4 * z).toFixed(1)}" stroke-dasharray="${(5 * z).toFixed(1)} ${(5 * z).toFixed(1)}"/>` : '';
+    g += `<g class="dv-st${off ? ' off' : ''}" data-vn="${esc(n)}"${c}>${ring}${mark}${!st.wNum ? '' : `<text class="dv-num" style="font-size:${30 * z}px" x="${p[0] + (im ? S2 / 2 + 8 * z : 36 * z)}" y="${p[1] - (im ? S2 / 2 : 36 * z)}">${w.pos}</text>`}${nm ? `<text class="dv-nm" style="font-size:${24 * z}px" x="${p[0]}" y="${p[1] + below}" text-anchor="middle">${esc(nm)}</text>` : ''}${dvTitle(w, p, z, (nm ? below / z : im ? S2 / 2 / z : 58), st.wTitle && (on || (sel && inv.has(n))))}</g>`; });
   const VWb = rot ? PH : PW, VHb = rot ? PW : PH;
   return `<svg class="dvH" viewBox="-60 -70 ${VWb + 120} ${VHb + 150}" role="img" aria-label="${X('Map of the room', 'Mappa della sala')}"><style>${V.CSS}
 .dv-num{font-family:var(--sans);font-weight:500;font-size:30px;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:8px;stroke-linejoin:round}
@@ -634,6 +638,8 @@ function dvThemes(L, P, fs, starR, sel = '') {
 let DV_FORCE = null;
 /* one space, in constellation or on the plan, with the style of 06. o.out: Room 2 with the works of the other rooms it speaks with */
 function dvMapSpace(space, view = 'plan', o = {}) {
+  // on the phone the constellation keeps the same orientation as on the desktop (same map); only the floor plans turn upright
+  const upr = !!o.phone && view === 'plan';
   const st = STY(), V = window.ASTVOCAB, T = window.AST_TREE || { works: [], cores: [] }; if (!V) return '';
   const F = dvFam(), k = DV_W[st.stroke] || 1, dark = st.bg === 'dark';
   const xl = (S.xlinks || []).filter(l => l.status !== 'rejected').map(l => Object.assign({}, l, { type: l.type === 'contrast' ? 'contrast' : 'affinity', c4: CAT4[l.cat] || 'tema' }));
@@ -651,15 +657,15 @@ function dvMapSpace(space, view = 'plan', o = {}) {
       y += p.h * sc + 40; });
     H2 = y;
   } else if (space === 'room' && !o.out) {
-    // on the phone the same layout, computed upright
-    const live = S.wo.works.filter(w => !w.removed && w.pos).map(w => w.artist), Lr = (S.links || []).filter(l => l.status !== 'rejected');
-    const sig = (o.phone ? 'v' : 'h') + live.join() + '/' + Lr.map(l => l.a + l.b).join(); DV_FORCE = DV_FORCE || {};
-    if (!DV_FORCE[sig]) { const P0 = dvForce(live, Lr); DV_FORCE[sig] = o.phone ? Object.fromEntries(Object.entries(P0).map(([n, p]) => [n, [820 - p[1], p[0]]])) : P0; }
-    P = DV_FORCE[sig]; W2 = o.phone ? 820 : 1100; H2 = o.phone ? 1100 : 820;
+    // on the phone the same layout
+    const live = S.wo.works.filter(w => !w.removed && w.pos).map(w => w.artist), Lr = (S.links && S.links.length ? S.links : (window.AST_LINKS || [])).filter(l => l.status !== 'rejected');
+    const sig = (upr ? 'v' : 'h') + live.join() + '/' + Lr.map(l => l.a + l.b).join(); DV_FORCE = DV_FORCE || {};
+    if (!DV_FORCE[sig]) { const P0 = S.lay && S.lay.P && live.every(n => S.lay.P[n]) ? S.lay.P : dvForce(live, Lr); DV_FORCE[sig] = upr ? Object.fromEntries(Object.entries(P0).map(([n, p]) => [n, [820 - p[1], p[0]]])) : P0; }
+    P = DV_FORCE[sig]; W2 = upr ? 820 : 1100; H2 = upr ? 1100 : 820;
   } else {
     // each curatorial core is a small ring of works; the rings sit on a large ellipse, the name of the core outside
-    if (o.phone) { W2 = 900; H2 = 1300; }
-    const ex = o.phone ? 300 : 470, ey = o.phone ? 470 : 300, lx = o.phone ? 360 : 600, ly = o.phone ? 600 : 405;
+    if (upr) { W2 = 900; H2 = 1300; }
+    const ex = upr ? 300 : 470, ey = upr ? 470 : 300, lx = upr ? 360 : 600, ly = upr ? 600 : 405;
     const cx = W2 / 2, cy = H2 / 2, coreOf = n => { const w = T.works.find(x => x.a === n); if (w) return w.core; const r = S.wo.works.find(x => x.artist === n); return r && (r.cores || [])[0]; };
     const cores = (T.cores || []).filter(c => names.some(n => coreOf(n) === c.id));
     cores.forEach((c, i) => { const a = -Math.PI / 2 + i / cores.length * Math.PI * 2, gx = cx + Math.cos(a) * ex, gy = cy + Math.sin(a) * ey;
@@ -668,14 +674,16 @@ function dvMapSpace(space, view = 'plan', o = {}) {
       const q = [cx + Math.cos(a) * lx, cy + Math.sin(a) * ly], left = Math.cos(a) < -.2, right = Math.cos(a) > .2;
       if (st.wCore !== false) coreLabs += `<text class="dv-core" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" text-anchor="${left ? 'end' : right ? 'start' : 'middle'}">${esc(c.name || c.id)}</text>`; });
   }
-  const L = [...dvLinks(), ...xl].filter(l => P[l.a] && P[l.b] && dvPass(l) && (!o.out || inR(l.a) || inR(l.b)));
+  let L = [...dvLinks(), ...xl].filter(l => P[l.a] && P[l.b] && dvPass(l) && (!o.out || inR(l.a) || inR(l.b)));
   const col = l => st.color === 'cat' ? dvCCol(l.c4) : st.color === 'accent' && o.sel && (l.a === o.sel || l.b === o.sel) ? dvAcc() : st.color === 'type' ? dvTCol(l.type) : st.color === 'work' && o.sel && (l.a === o.sel || l.b === o.sel) ? dvWCol(o.sel) : '';
   const CC = dvCores(), coreCol = n => { if (st.color === 'accent' && o.sel === n) return dvAcc(); if (st.color === 'work') return dvWCol(n); const w = T.works.find(x => x.a === n), i = CC.indexOf(w && w.core); return st.color === 'core' && i >= 0 ? DV_CORE[dark ? 'dark' : 'light'][i % 8] : ''; };
   const wt = l => st.wt === 'rel' ? (dvKey(l) ? 1.9 : .9) : 1, z = view === 'plan' ? .45 : .6, big = space === 'room' && !o.out && view !== 'plan', ZP = o.phone ? (big ? 1.5 : 1.25) : 1;
   const sel = o.sel && P[o.sel] ? o.sel : '', near = new Set(sel ? [sel, ...L.filter(l => l.a === sel || l.b === sel).flatMap(l => [l.a, l.b])] : []);
+  if (o.only && sel) { L = L.filter(l => l.a === sel || l.b === sel); P = Object.fromEntries(Object.entries(P).filter(([n]) => near.has(n))); }
   const dim = on => sel && !on ? ` opacity="${st.color === 'work' ? .35 : .12}"` : '';
+  const lDim = l => { const t = l.a === sel || l.b === sel; return !t ? dim(false) : o.hl && l.a !== o.hl && l.b !== o.hl ? ' opacity=".3"' : ''; };
   let g = bg;
-  L.forEach(l => { const c = col(l); g += `<g${dim(l.a === sel || l.b === sel)}>` + V.thread(P[l.a], P[l.b], dvTL(l), { k: 2 * z * ZP, w: 1.4 * dvKL() * wt(l) * ZP, bend: 0, contrast: F.con, ra: (big ? 22 : 14) * ZP, rb: (big ? 22 : 14) * ZP, attr: c ? ` style="--ink:${c}"` : '' }) + '</g>'; });
+  L.forEach(l => { const c = col(l); g += `<g${lDim(l)}>` + V.thread(P[l.a], P[l.b], dvTL(l), { k: 2 * z * ZP, w: 1.4 * dvKL() * wt(l) * ZP, bend: 0, contrast: F.con, ra: (big ? 22 : 14) * ZP, rb: (big ? 22 : 14) * ZP, attr: c ? ` style="--ink:${c}"` : '' }) + '</g>'; });
   g += dvThemes(L, P, (big ? 15 : 11) * ZP * (view === 'plan' ? .9 : 1), (big ? 26 : 16) * ZP, sel);
   Object.entries(P).forEach(([n, p]) => { const r2 = inR(n), R = (big ? 20 : r2 ? 13 : 10) * ZP;
     const w = S.wo.works.find(x => x.artist === n && !x.removed), img = st.mark === 'image' && w && w.img, S2 = R * 1.8, c = coreCol(n) ? ` style="--ink:${coreCol(n)}"` : '';
@@ -684,9 +692,13 @@ function dvMapSpace(space, view = 'plan', o = {}) {
     // the number sits on its own line, above the name
     const num = r2 && w && w.pos && st.wNum ? String(w.pos) : '', fsz = (big ? 15 : r2 ? 11 : 9) * ZP, yN = p[1] - R - 5, txt = (s, y) => `<text class="dv-nm" style="font-size:${fsz}px;stroke-width:${3 * ZP}px" x="${p[0].toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${esc(s)}</text>`;
     const labs = (st.wName ? txt(n.toUpperCase(), yN) : '') + (num ? txt(num, st.wName ? yN - fsz * 1.15 : yN) : '');
-    g += `<g${c}${dim(near.has(n))}>${mark}${labs}${st.wTitle && w && sel && near.has(n) && Lw(w, 'work') ? `<text class="dv-tt" style="font-size:${(big ? 13 : 9.5) * ZP}px;stroke-width:${3 * ZP}px" x="${p[0].toFixed(1)}" y="${(p[1] + R + (big ? 17 : 12) * ZP).toFixed(1)}" text-anchor="middle">${esc(Lw(w, 'work').length > 46 ? Lw(w, 'work').slice(0, 44) + '…' : Lw(w, 'work'))}</text>` : ''}</g>`; });
+    const ring = o.hl === n ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(R * 1.7).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="${(1 * ZP).toFixed(1)}" stroke-dasharray="${(3 * ZP).toFixed(1)} ${(3 * ZP).toFixed(1)}"/>` : '';
+    g += `<g data-vn="${esc(n)}"${c}${dim(near.has(n))}>${ring}${mark}${labs}${st.wTitle && w && sel && near.has(n) && Lw(w, 'work') ? `<text class="dv-tt" style="font-size:${(big ? 13 : 9.5) * ZP}px;stroke-width:${3 * ZP}px" x="${p[0].toFixed(1)}" y="${(p[1] + R + (big ? 17 : 12) * ZP).toFixed(1)}" text-anchor="middle">${esc(Lw(w, 'work').length > 46 ? Lw(w, 'work').slice(0, 44) + '…' : Lw(w, 'work'))}</text>` : ''}</g>`; });
   const pad = o.phone ? 60 : 0;
-  return `<svg class="dvH" viewBox="${-pad} ${-pad / 2} ${W2 + 2 * pad} ${H2 + pad}" role="img" aria-label="${X('Map of the exhibition', 'Mappa della mostra')}"><style>${V.CSS}.dv-nm{font-family:var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-linejoin:round;letter-spacing:.03em}.dv-tt{font-family:var(--sans);font-style:italic;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-linejoin:round}.dv-core{font-family:var(--sans);font-size:${13 * ZP}px;fill:var(--muted)}</style>${g}${coreLabs}</svg>`;
+  let vb = `${-pad} ${-pad / 2} ${W2 + 2 * pad} ${H2 + pad}`;
+  // on the phone the drawing is fitted to the works it shows (with room for their names)
+  if (o.fit && view !== 'plan') { const xs = Object.values(P).map(p => p[0]), ys = Object.values(P).map(p => p[1]); if (xs.length) { const m = 130, x0 = Math.min(...xs) - m, y0 = Math.min(...ys) - m, w = Math.max(...xs) - Math.min(...xs) + 2 * m, h = Math.max(...ys) - Math.min(...ys) + 2 * m; vb = `${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`; } }
+  return `<svg class="dvH" viewBox="${vb}" role="img" aria-label="${X('Map of the exhibition', 'Mappa della mostra')}"><style>${V.CSS}.dv-nm{font-family:var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-linejoin:round;letter-spacing:.03em}.dv-tt{font-family:var(--sans);font-style:italic;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-linejoin:round}.dv-core{font-family:var(--sans);font-size:${13 * ZP}px;fill:var(--muted)}</style>${g}${coreLabs}</svg>`;
 }
 
 /* ---------- 08 · download ---------- */
@@ -833,39 +845,190 @@ function insData() {
   return { live, L, scans, tot, follows, hours, visitors, perVisit: fol / visitors, other: Math.round(31 + rnd() * 8), langs: { it: .46, en: .41, other: .13 }, days };
 }
 
-/* ---------- the visitor's page: what opens when a QR next to a work is scanned ---------- */
-/* It starts from the work in front of you: you are here, the works of this room it speaks with, and why.
-   From there you can follow a thread to the next work, open the other rooms, or see the whole room. */
-const VS = { n: +(new URLSearchParams(location.search).get('opera') || 0), out: false };
-// the visitor sees the same map chosen in 05 and 06: the same view and the same style, upright for the phone
-const viMap = sel => (STY().view || 'constellation') === 'plan' ? dvMap({ sel, phone: true, out: VS.out }) : dvMapSpace('room', 'constellation', { sel, phone: true, out: VS.out });
-function VISIT() {
-  const st = STY(), V = ASTVOCAB, F = dvFam(), live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos), L = dvLinks(), inRoom = new Set(live.map(w => w.artist));
-  const w = live.find(x => x.pos === VS.n), d = det() || {}, top = `<header class="vi-top"><span>${esc(d.title || 'In Minor Keys')} · ${X('Room 2', 'Sala 2')}</span><button class="vi-lang" data-vlang>${ITL ? 'EN' : 'IT'}</button></header>`;
+/* ---------- the visitor's app: what opens when a QR in the exhibition is scanned ---------- */
+/* One page. The QR at the entrance opens the whole exhibition, the QR next to a work opens that work and its connections.
+   The map fills the screen (drag to move, pinch or + − to zoom), the sheet below says who the work speaks with and why;
+   Filters widen the view to the room or the whole exhibition and choose what the lines show; the view can be changed. */
+const QS = new URLSearchParams(location.search);
+const VI_FRAMED = window.self !== window.top;
+const VS = { n: +(QS.get('opera') || 0), sala: QS.get('sala') || '', scan: QS.has('scan'), qi: 0, scanning: 0,
+  space: '', view: '', cats: null, types: null, sel: '', home: '', hl: '', sheet: 1, filt: false, intro: 0, r3: [.6, -.28], t3: 0 };
+const viLive = () => S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos);
+const viByPos = n => viLive().find(w => w.pos === n);
+const viInRoom = n => !!viLive().find(w => w.artist === n);
+// where the visitor comes in decides what they see first
+function viEnter() { const w = VS.n && viByPos(VS.n);
+  VS.sel = w ? w.artist : ''; VS.home = VS.sel; VS.hl = ''; VS.space = w ? 'work' : VS.sala ? 'room' : 'all'; VS.sheet = 1; PZ.x = PZ.y = 0; PZ.s = 1;
+  if (VS.cats == null) VS.cats = dvMapCats().slice(); if (VS.types == null) VS.types = dvMapTypes().slice(); }
+const viURL = () => { const w = viLive().find(x => x.artist === VS.sel); return w ? '?opera=' + w.pos : VS.space === 'room' ? '?sala=2' : location.pathname; };
+const viView = () => VS.view || (STY().view === 'plan' ? 'plan' : 'constellation');
+// the visitor's filters drive the same renderers as the curator's map
+function viApply() { const j = a => a.length ? a.join(',') : '-'; S.mapCat = VS.cats.length === 4 ? '' : j(VS.cats); S.mapType = j(VS.types); const st = STY(); st.fcat = []; st.ftype = []; }
+
+/* the map */
+function vi3d() { const V = ASTVOCAB, F = dvFam(), st = STY(), T = window.AST_TREE || { works: [], cores: [] }, N = {}, room = VS.space !== 'all';
+  const coreOf = n => { const w = T.works.find(x => x.a === n); if (w) return w.core; const r = S.wo.works.find(x => x.artist === n); return r && (r.cores || [])[0]; };
+  if (room) { const live = viLive().map(w => w.artist), Lr = (S.links && S.links.length ? S.links : (window.AST_LINKS || [])).filter(l => l.status !== 'rejected');
+    const P0 = S.lay && S.lay.P && live.every(n => S.lay.P[n]) ? S.lay.P : dvForce(live, Lr), cs = [...new Set(live.map(coreOf).filter(Boolean))], nc = cs.length;
+    live.forEach(n => { const p = P0[n]; if (!p) return; const i = cs.indexOf(coreOf(n)); N[n] = [(p[0] - 550) * .8, (p[1] - 410) * .8, nc > 1 ? (i / (nc - 1) - .5) * 1100 * .34 : 0]; }); }
+  else { const cores = (T.cores || []).filter(c => T.works.some(w => w.core === c.id));
+    cores.forEach((c, i) => { const a = i / cores.length * Math.PI * 2, gx = Math.cos(a) * 470, gz = Math.sin(a) * 470, gy = (i % 2 ? 1 : -1) * 120, ws = T.works.filter(w => w.core === c.id), r = ws.length < 2 ? 0 : 40 + ws.length * 12;
+      ws.forEach((w, j) => { const b = -Math.PI / 2 + j / ws.length * Math.PI * 2; N[w.a] = [(gx + Math.cos(b) * r * Math.cos(a + Math.PI / 2)) * .8, (gy + Math.sin(b) * r * 1.2) * .8, (gz + Math.cos(b) * r * Math.sin(a + Math.PI / 2)) * .8]; }); }); }
+  const xl = room ? [] : (S.xlinks || []).filter(l => l.status !== 'rejected').map(l => Object.assign({}, l, { type: l.type === 'contrast' ? 'contrast' : 'affinity', c4: CAT4[l.cat] || 'tema' }));
+  let L = [...dvLinks(), ...xl].filter(l => N[l.a] && N[l.b] && dvPass(l)); const sel = N[VS.sel] ? VS.sel : '';
+  const near = new Set(sel ? [sel, ...L.filter(l => l.a === sel || l.b === sel).flatMap(l => [l.a, l.b])] : []);
+  if (VS.space === 'work' && sel) { L = L.filter(l => l.a === sel || l.b === sel); Object.keys(N).forEach(n => { if (!near.has(n)) delete N[n]; }); }
+  const [ry, rx] = VS.r3, c = Math.cos(ry), s = Math.sin(ry), cX = Math.cos(rx), sX = Math.sin(rx), D = 1700, Q = {};
+  Object.entries(N).forEach(([n, [x, y, z]]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); Q[n] = { x: x2 * k, y: y3 * k, z: z3, k }; });
+  const zs = Object.values(Q).map(q => q.z), z0 = Math.min(...zs), z1 = Math.max(...zs), fade = z => z1 > z0 ? .32 + .68 * (z - z0) / (z1 - z0) : 1, big = room ? 1.45 : .8, items = [];
+  L.forEach(l => { const p = Q[l.a], q = Q[l.b], t = l.a === sel || l.b === sel, op = fade((p.z + q.z) / 2) * (sel && !t ? .14 : VS.hl && t && l.a !== VS.hl && l.b !== VS.hl ? .3 : 1), kk = (p.k + q.k) / 2 * big;
+    items.push([(p.z + q.z) / 2, `<g opacity="${op.toFixed(2)}">${V.thread([p.x, p.y], [q.x, q.y], dvTL(l), { k: 1.2 * kk, w: 1.3 * dvKL() * kk, bend: 0, contrast: F.con, ra: 16 * kk, rb: 16 * kk })}</g>`]); });
+  Object.entries(Q).forEach(([n, q]) => { const k = q.k * big, op = fade(q.z) * (sel && !near.has(n) ? .15 : 1), w = viLive().find(x => x.artist === n);
+    const ring = VS.hl === n ? `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(26 * k).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="4 4"/>` : '';
+    items.push([q.z + .01, `<g data-vn="${esc(n)}" opacity="${op.toFixed(2)}">${ring}${dvStar(q.x, q.y, 15 * k, { angles: [-1.57, -.52, .52, 1.57, 2.62, 3.67], sw: 1.5 * k }, F)}${st.wName !== false ? `<text class="dv-nm" style="font-size:${(11 * k).toFixed(1)}px;stroke-width:${(3 * k).toFixed(1)}px" x="${q.x.toFixed(1)}" y="${(q.y - 20 * k).toFixed(1)}" text-anchor="middle">${esc(w && st.wNum ? w.pos + ' · ' : '')}${esc(n.toUpperCase())}</text>` : ''}</g>`]); });
+  items.sort((a, b) => a[0] - b[0]);
+  const R = Math.max(200, ...Object.values(N).map(([x, y, z]) => Math.hypot(x, y, z))) * (room ? .92 : .95);
+  return `<svg class="dvH v3d" viewBox="${(-R).toFixed(0)} ${(-R * 1.1).toFixed(0)} ${(2 * R).toFixed(0)} ${(2.2 * R).toFixed(0)}" role="img" aria-label="${X('The constellation in 3D: drag to turn it', 'La costellazione in 3D: trascina per ruotarla')}"><style>${V.CSS}.dv-nm{font-family:var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-linejoin:round;letter-spacing:.03em}</style>${items.map(i => i[1]).join('')}</svg>`; }
+function viMapSvg() { viApply(); const v = viView(), sel = VS.sel, sp = VS.space;
+  if (v === '3d') return vi3d();
+  if (v === 'plan') return sp === 'all' ? dvMapSpace('all', 'plan', { sel, phone: true, hl: VS.hl }) : viInRoom(sel) || !sel ? dvMap({ sel, phone: true, all: sp === 'room', hl: VS.hl }) : dvMapSpace('all', 'plan', { sel, phone: true, hl: VS.hl });
+  return sp === 'all' || (sel && !viInRoom(sel)) ? dvMapSpace('all', 'constellation', { sel, phone: true, hl: VS.hl }) : dvMapSpace('room', 'constellation', { sel, phone: true, only: sp === 'work', fit: sp === 'work', hl: VS.hl }); }
+
+/* move and zoom the map: one finger moves (or turns the 3D), two fingers zoom */
+const PZ = { x: 0, y: 0, s: 1 }, PT = new Map(); let PDRAG = null, PMOVED = 0;
+const pzApply = () => { const e = document.querySelector('.va-pz'); if (e) e.style.transform = `translate(${PZ.x.toFixed(1)}px,${PZ.y.toFixed(1)}px) scale(${PZ.s.toFixed(3)})`; };
+const pzZoom = (f, cx, cy) => { const st = document.querySelector('.va-stage'); if (!st) return; const r = st.getBoundingClientRect(); if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
+  const s2 = Math.max(.6, Math.min(6, PZ.s * f)); PZ.x = cx - (cx - PZ.x) * s2 / PZ.s; PZ.y = cy - (cy - PZ.y) * s2 / PZ.s; PZ.s = s2; pzApply(); };
+function viStage() { const e = document.querySelector('.va-pz'); if (e) e.innerHTML = viMapSvg(); }
+document.addEventListener('pointerdown', e => { if (PAGE !== 'visit') return; const st = e.target.closest('.va-stage'); if (!st) return;
+  PT.set(e.pointerId, [e.clientX, e.clientY]); PMOVED = 0; const r = st.getBoundingClientRect();
+  PDRAG = PT.size === 1 ? { x: e.clientX, y: e.clientY, px: PZ.x, py: PZ.y, r3: VS.r3.slice() } : (() => { const [a, b] = [...PT.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: PZ.s, mx: (a[0] + b[0]) / 2 - r.left, my: (a[1] + b[1]) / 2 - r.top, px: PZ.x, py: PZ.y }; })(); });
+document.addEventListener('pointermove', e => { if (!PT.has(e.pointerId) || !PDRAG) return; PT.set(e.pointerId, [e.clientX, e.clientY]);
+  if (PT.size === 1 && PDRAG.x != null) { const dx = e.clientX - PDRAG.x, dy = e.clientY - PDRAG.y; if (Math.hypot(dx, dy) > 6) PMOVED = 1; if (!PMOVED) return;
+    if (viView() === '3d') { VS.r3 = [PDRAG.r3[0] + dx * .008, Math.max(-1.2, Math.min(1.2, PDRAG.r3[1] - dy * .006))]; VS.t3 = Date.now(); viStage(); }
+    else { PZ.x = PDRAG.px + dx; PZ.y = PDRAG.py + dy; pzApply(); } }
+  else if (PT.size === 2 && PDRAG.d) { PMOVED = 1; const [a, b] = [...PT.values()], s2 = Math.max(.6, Math.min(6, PDRAG.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / PDRAG.d));
+    PZ.x = PDRAG.mx - (PDRAG.mx - PDRAG.px) * s2 / PDRAG.s; PZ.y = PDRAG.my - (PDRAG.my - PDRAG.py) * s2 / PDRAG.s; PZ.s = s2; pzApply(); } });
+const pUp = e => { if (!PT.has(e.pointerId)) return; PT.delete(e.pointerId); if (PT.size === 1) { const [p] = [...PT.values()]; PDRAG = { x: p[0], y: p[1], px: PZ.x, py: PZ.y, r3: VS.r3.slice() }; } else if (!PT.size) PDRAG = null; };
+document.addEventListener('pointerup', pUp); document.addEventListener('pointercancel', pUp);
+// a drag is not a tap
+document.addEventListener('click', e => { if (PAGE === 'visit' && PMOVED && e.target.closest('.va-stage')) { e.stopPropagation(); e.preventDefault(); PMOVED = 0; } }, true);
+document.addEventListener('wheel', e => { if (PAGE !== 'visit' || !e.target.closest('.va-stage')) return; e.preventDefault(); const r = e.target.closest('.va-stage').getBoundingClientRect(); pzZoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+// the 3D turns slowly by itself until it is touched
+let V3RAF = 0; const v3Loop = () => { V3RAF = 0; if (PAGE !== 'visit' || viView() !== '3d' || VS.scan) return; if (!PT.size && Date.now() - VS.t3 > 1800) { VS.r3[0] += .0035; viStage(); } V3RAF = requestAnimationFrame(v3Loop); };
+
+/* the first time: what Asterism is, and how to move around, in four short steps */
+const VI_STEPS = () => { const V = ASTVOCAB, F = dvFam(), thr = (type, c4) => `<svg viewBox="0 0 64 16" width="64" height="16" aria-hidden="true"><style>${V.CSS}</style>${V.thread([2, 8], [62, 8], { type, c4 }, { bend: 0, ra: .01, rb: .01, w: 1.6, contrast: F.con })}</svg>`;
+  return [
+  [X('Welcome', 'Benvenuti'), X('Asterism is the map of this exhibition, drawn by its curators. It shows why the works are here and what they say to each other.', 'Asterism è la mappa di questa mostra, disegnata da chi l’ha curata. Mostra perché le opere sono qui e cosa si dicono.'), `<svg viewBox="0 0 120 70" width="120" height="70" aria-hidden="true">${dvStar(60, 35, 26, { angles: [0, 1.05, 2.1, 3.14, 4.19, 5.24], sw: 2 }, F)}</svg>`],
+  [X('Every star is a work', 'Ogni stella è un’opera'), X('Each arm of a star is one of its connections. Tap a star to see who it speaks with and why.', 'Ogni braccio di una stella è una delle sue connessioni. Tocca una stella per vedere con chi dialoga e perché.'), `<svg viewBox="0 0 160 70" width="160" height="70" aria-hidden="true">${dvStar(40, 35, 22, { angles: [0, 2.1, 4.19], sw: 2 }, F)}${dvStar(120, 35, 22, { angles: [0, .8, 1.6, 2.4, 3.2, 4, 4.8, 5.6], sw: 2 }, F)}</svg>`],
+  [X('Every line is a connection', 'Ogni linea è una connessione'), X('The kind of line tells you what two works share. A theme, a material, a gesture, a context.', 'Il tipo di linea dice cosa hanno in comune due opere. Un tema, una materia, un gesto, un contesto.'), `<div class="vi-ilines">${['tema', 'materia', 'gesto', 'contesto'].map(c => `<span>${thr('affinity', c)}<i>${X(...CATW[c])}</i></span>`).join('')}</div>`],
+  [X('Look further', 'Allarga lo sguardo'), X('Drag and pinch to move around the map. With Filters you see the whole room or the whole exhibition, and choose which connections to show.', 'Trascina e pizzica per muoverti nella mappa. Con Filtri vedi tutta la sala o tutta la mostra, e scegli quali connessioni mostrare.'), `<svg viewBox="0 0 160 70" width="160" height="70" aria-hidden="true"><path d="M30 38 L130 38" stroke="currentColor" stroke-width="1.6" fill="none"/>${dvStar(30, 38, 18, { angles: [0, 1.6, 2.6, 3.7, 4.7], sw: 2 }, F)}${dvStar(130, 38, 18, { angles: [3.14, 0, 1.2, 5.1], sw: 2 }, F)}</svg>`]]; };
+function viIntro() { if (!VS.intro) return ''; const S1 = VI_STEPS(), i = VS.intro - 1, s = S1[i], last = i === S1.length - 1;
+  return `<div class="vi-intro" role="dialog" aria-modal="true" aria-label="${X('How to read the map', 'Come leggere la mappa')}"><div class="vi-card">
+    <div class="vi-ipic">${s[2]}</div><p class="vi-chip">${i + 1} / ${S1.length}</p><h2>${s[0]}</h2><p class="vi-itx">${s[1]}</p>
+    <div class="vi-dots">${S1.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="vi-iact">${last ? '' : `<button class="vi-skip" data-vintro="0">${X('Skip', 'Salta')}</button>`}<button class="vi-room" data-vintro="${last ? 0 : i + 2}">${last ? X('Start', 'Inizia') : X('Next', 'Avanti')}</button></div></div></div>`; }
+try { if (PAGE === 'visit' && !localStorage.getItem('asterism-vi-intro')) VS.intro = 1; } catch (x) {}
+
+/* the simulation of the scan: the phone's camera in front of a label (or the entrance) */
+const VI_QRS = () => [{ n: 0, a: X('Entrance', 'Ingresso'), t: X('In Minor Keys · Room 2', 'In Minor Keys · Sala 2') }, ...viLive().map(w => ({ n: w.pos, a: w.artist, t: Lw(w, 'work') }))];
+function viScan() { const Q = VI_QRS(), q = Q[VS.qi] || Q[0], url = DL_URL(q.n), qr = typeof qrcode === 'function' ? `<svg viewBox="0 0 100 100" width="96" height="96" aria-hidden="true">${dlQrPath(url, 0, 0, 100)}</svg>` : '';
+  return `<div class="vs-cam${VS.scanning ? ' go' : ''}">
+    <div class="vs-wall"><div class="vs-label">${q.n ? `<span class="vs-n">${q.n}</span>` : `<span class="vs-n vs-ent">*</span>`}<b>${esc(q.a.toUpperCase())}</b><i>${esc(q.t)}</i>${qr}</div>
+      <div class="vs-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="vs-line"></span></div></div>
+    ${VS.scanning > 1 ? `<button class="vs-pill" data-vopen>${X('Open', 'Apri')} <span>${esc(url.replace(/^https:\/\//, ''))}</span></button>` : ''}
+    <div class="vs-bot"><p>${q.n ? X('You are in front of work ' + q.n, 'Sei davanti all’opera ' + q.n) : X('You are at the entrance', 'Sei all’ingresso')}</p>
+      <div class="vs-pick"><button data-vqi="-1" aria-label="${X('Previous', 'Precedente')}">‹</button><span>${VS.qi + 1} / ${Q.length}</span><button data-vqi="1" aria-label="${X('Next', 'Successivo')}">›</button></div>
+      <button class="vs-shot" data-vshot aria-label="${X('Frame the QR code', 'Inquadra il QR code')}"></button><p class="vs-hint">${X('Frame the QR code', 'Inquadra il QR code')}</p></div></div>`; }
+function viShot() { if (VS.scanning) return; VS.scanning = 1; render(); setTimeout(() => { VS.scanning = 2; render(); }, 900); }
+function viOpen() { const q = VI_QRS()[VS.qi]; VS.scan = false; VS.scanning = 0; VS.n = q.n; VS.sala = ''; viEnter(); history.replaceState(null, '', viURL()); render(); }
+
+/* the filters: how much to see, what the lines show, and which signs */
+function viFilters() { const V = ASTVOCAB, F = dvFam(), w = VS.sel && viInRoom(VS.sel), all = ['tema', 'materia', 'gesto', 'contesto'], L = dvLinks();
+  const ln = (type, c4) => `<svg viewBox="0 0 40 14" width="40" height="14" aria-hidden="true"><style>${V.CSS}</style>${V.thread([1, 7], [39, 7], { type, c4 }, { bend: 0, ra: .01, rb: .01, w: 1.5, contrast: F.con })}</svg>`;
+  const box = (on, attr, icon, lab, n) => `<button class="va-row${on ? ' on' : ''}" ${attr} aria-pressed="${on}"><span class="va-box"></span>${icon}<span>${lab.charAt(0).toUpperCase() + lab.slice(1)}</span>${n != null ? `<em>${n}</em>` : ''}</button>`;
+  const spaces = [w ? ['work', X('Only its connections', 'Solo le sue connessioni')] : null, ['room', X('The whole room', 'Tutta la sala')], ['all', X('The whole exhibition', 'Tutta la mostra')]].filter(Boolean);
+  return `<div class="va-fp"><button class="va-fbg" data-vfilt aria-label="${X('Close', 'Chiudi')}"></button><div class="va-fcard" role="dialog" aria-label="${X('Filters', 'Filtri')}">
+    <div class="va-fh"><span>${X('Filters', 'Filtri')}</span><button data-vfilt>${X('Done', 'Fatto')}</button></div>
+    <p class="va-fl">${X('What to see', 'Cosa vedere')}</p>${spaces.map(([k, l]) => `<button class="va-row rad${VS.space === k ? ' on' : ''}" data-vspace="${k}" aria-pressed="${VS.space === k}"><span class="va-box"></span><span>${l}</span></button>`).join('')}
+    <p class="va-fl">${X('What connects them', 'Che cosa le unisce')}</p>${all.map(c => box(VS.cats.includes(c), `data-vcat="${c}"`, ln('affinity', c), X(...CATW[c]), L.filter(l => l.c4 === c).length)).join('')}
+    <p class="va-fl">${X('Relation', 'Rapporto')}</p>${['affinity', 'contrast', 'proximity'].map(y => box(VS.types.includes(y), `data-vtype="${y}"`, ln(y, 'tema'), X(...{ affinity: ['Affinity', 'Affinità'], contrast: ['Contrast', 'Contrasto'], proximity: ['Proximity', 'Vicinanza'] }[y]))).join('')}
+    <button class="va-reset" data-vreset>${X('Back to the curator’s map', 'Torna alla mappa del curatore')}</button></div></div>`; }
+
+/* the sheet: the chosen work and who it speaks with, or the list of works */
+function viSheet() { const V = ASTVOCAB, F = dvFam(), live = viLive(), sel = VS.sel, inRoom = new Set(live.map(w => w.artist)), T = window.AST_TREE || { works: [] };
   const ln = type => `<svg viewBox="0 0 40 14" width="40" height="14" aria-hidden="true"><style>${V.CSS}</style>${V.thread([1, 7], [39, 7], { type }, { bend: 0, ra: .01, rb: .01, w: 1.5, contrast: F.con })}</svg>`;
   const kind = (type, c4) => { const c = CATW[c4] || CATW.tema; if (type === 'proximity') return X('proximity', 'vicinanza'); return type === 'contrast' ? X('contrast of ' + c[0], 'contrasto di ' + c[1]) : X('connection of ' + c[0], 'connessione di ' + c[1]); };
-  if (!w) return `<div class="vi" style="${dvVars()}">${top}<section class="vi-here"><span class="vi-chip">${X('The room', 'La sala')}</span><h1>${X('Room 2', 'Sala 2')}</h1><p class="vi-wk">${X('Arsenale, Corderie', 'Arsenale, Corderie')}</p></section>
-    <div class="vi-map">${viMap('')}</div>
-    <p class="vi-lab">${X('Every star is a work, every arm a connection. Choose a work.', 'Ogni stella è un’opera, ogni braccio una connessione. Scegli un’opera.')}</p>
-    <ul class="vi-list">${live.map(x => `<li><button data-vgo="${x.pos}"><span class="vi-n">${x.pos}</span><span><b>${esc(x.artist)}</b><i>${esc(Lw(x, 'work'))}</i></span><span class="vi-go">→</span></button></li>`).join('')}</ul></div>`;
-  const M = L.filter(l => l.a === w.artist || l.b === w.artist), O = dvOut(w.artist, inRoom);
+  const ok = c4 => VS.cats.includes(c4 || 'tema');
+  const row = (other, type, c4, txt, sub) => `<li class="${VS.hl === other ? 'on' : ''}"><button class="va-c" data-vhl="${esc(other)}">${ln(type)}<span><b>${esc(sub)}</b><em>${kind(type, c4)}</em>${txt ? `<i>${esc(txt)}</i>` : ''}</span></button><button class="va-go" data-vsel="${esc(other)}" aria-label="${X('Open', 'Apri')} ${esc(other)}">→</button></li>`;
+  const grab = `<button class="va-grab" data-vsheet aria-label="${X('Open or close', 'Apri o chiudi')}"><i></i></button>`;
+  const back = VS.home && sel !== VS.home ? `<button class="va-back" data-vsel="${esc(VS.home)}">← ${X('Back to where you are', 'Torna a dove sei')}</button>` : '';
+  if (!sel) { const d = det() || {};
+    return `${grab}<div class="va-sc"><span class="vi-chip">${VS.space === 'all' ? X('The exhibition', 'La mostra') : X('The room', 'La sala')}</span><h1>${VS.space === 'all' ? esc(d.title || 'In Minor Keys') : X('Room 2', 'Sala 2')}</h1>
+      <p class="vi-wk">${VS.space === 'all' ? X('Asterism is active in Room 2, Arsenale', 'Asterism è attivo nella Sala 2, Arsenale') : 'Arsenale, Corderie'}</p>
+      <p class="vi-lab">${X('Tap a star or choose a work', 'Tocca una stella o scegli un’opera')} · ${live.length}</p>
+      <ul class="vi-list">${live.map(x => `<li><button data-vsel="${esc(x.artist)}"><span class="vi-n">${x.pos}</span><span><b>${esc(x.artist)}</b><i>${esc(Lw(x, 'work'))}</i></span><span class="vi-go">→</span></button></li>`).join('')}</ul></div>`; }
+  const w = live.find(x => x.artist === sel);
+  if (!w) { // a work of another room: what it is, and what it says to the works of Room 2
+    const tw = T.works.find(x => x.a === sel), O = xLinks().filter(([a, b]) => (a === sel && inRoom.has(b)) || (b === sel && inRoom.has(a))).map(([a, b, cat, type, rel, r]) => ({ o: a === sel ? b : a, c4: CAT4[cat] || 'tema', type: type === 'contrast' ? 'contrast' : 'affinity', r })).filter(o => ok(o.c4));
+    return `${grab}<div class="va-sc">${back}<span class="vi-chip">${esc(dvRoomOf(sel) || X('Another room', 'Un’altra sala'))}</span><h1>${esc(sel)}</h1>${tw && tw.d ? `<p class="vi-wk">${esc(tw.d)}</p>` : ''}
+      <p class="vi-lab">${X('It speaks with Room 2', 'Dialoga con la Sala 2')} · ${O.length}</p><ul class="vi-list va-cl">${O.map(o => { const x = live.find(y => y.artist === o.o); return row(o.o, o.type, o.c4, o.r, `${x ? x.pos + ' · ' : ''}${o.o}`); }).join('')}</ul>
+      <p class="vi-note">${X('Asterism is not active in this room yet.', 'Asterism non è ancora attivo in questa sala.')}</p></div>`; }
+  const M = dvLinks().filter(l => (l.a === sel || l.b === sel) && ok(l.c4)), O = dvOut(sel, inRoom).filter(o => ok(o.c4));
   const KIND = { site: X('Artist’s website', 'Sito dell’artista'), gallery: X('Gallery page', 'Pagina della galleria'), biennale: X('Biennale page', 'Pagina della Biennale'), archive: X('Archive', 'Archivio') };
-  return `<div class="vi" style="${dvVars()}">${top}
-    <section class="vi-here"><span class="vi-chip">${X('You are here', 'Sei qui')} · ${X('Work', 'Opera')} ${w.pos}</span><h1>${esc(w.artist)}</h1><p class="vi-wk">${esc(Lw(w, 'work'))}</p></section>
-    <div class="vi-map">${viMap(w.artist)}</div>
-    <div class="vi-tog" role="group">${[[0, X('This room', 'Questa sala')], [1, X('Also other rooms', 'Anche altre sale')]].map(([v, t]) => `<button class="${+VS.out === v ? 'on' : ''}" data-vout="${v}" aria-pressed="${+VS.out === v}">${t}</button>`).join('')}</div>
+  return `${grab}<div class="va-sc">${back}<span class="vi-chip">${sel === VS.home ? X('You are here', 'Sei qui') + ' · ' : ''}${X('Work', 'Opera')} ${w.pos}</span><h1>${esc(w.artist)}</h1><p class="vi-wk">${esc(Lw(w, 'work'))}</p>
     <p class="vi-lab">${X('In this room it speaks with', 'In questa sala dialoga con')} · ${M.length}</p>
-    <ul class="vi-list">${M.map(l => { const o = live.find(x => x.artist === (l.a === w.artist ? l.b : l.a)); if (!o) return '';
-      return `<li><button data-vgo="${o.pos}">${ln(l.type)}<span><b>${o.pos} · ${esc(o.artist)}</b><em>${kind(l.type, l.c4)}</em><i>${esc(ITL ? (l.content_it || l.content || '') : (l.content || l.content_it || ''))}</i></span><span class="vi-go">→</span></button></li>`; }).join('')}</ul>
-    ${VS.out ? `<p class="vi-lab">${X('In the other rooms', 'Nelle altre sale')} · ${O.length}</p><ul class="vi-list">${O.map(o => `<li class="ro">${ln(o.type)}<span><b>${esc(o.other)}</b><em>${kind(o.type, o.c4)}</em><i>${esc(o.r)}</i></span></li>`).join('')}</ul>`
-      : O.length ? `<button class="vi-more" data-vout="1">${X(`See also the ${O.length} works of the other rooms`, `Vedi anche le ${O.length} opere delle altre sale`)}</button>` : ''}
-    ${w.link && w.link.url ? `<a class="vi-link" href="${esc(w.link.url)}" target="_blank" rel="noopener">${KIND[w.link.kind] || X('Website', 'Sito')} ↗</a>` : ''}
-    <button class="vi-room" data-vgo="0">${X('The whole room', 'Tutta la sala')}</button></div>`;
+    <ul class="vi-list va-cl">${M.map(l => { const o = live.find(x => x.artist === (l.a === sel ? l.b : l.a)); return o ? row(o.artist, l.type, l.c4, ITL ? (l.content_it || l.content || '') : (l.content || l.content_it || ''), `${o.pos} · ${o.artist}`) : ''; }).join('')}</ul>
+    ${O.length ? `<p class="vi-lab">${X('In the other rooms', 'Nelle altre sale')} · ${O.length}</p><ul class="vi-list va-cl">${O.map(o => row(o.other, o.type, o.c4, o.r, o.other)).join('')}</ul>` : ''}
+    ${!M.length && !O.length ? `<p class="vi-note">${X('No connection with the filters you chose.', 'Nessuna connessione con i filtri che hai scelto.')}</p>` : ''}
+    ${w.link && w.link.url ? `<a class="vi-link" href="${esc(w.link.url)}" target="_blank" rel="noopener">${KIND[w.link.kind] || X('Website', 'Sito')} ↗</a>` : ''}</div>`; }
+
+function VISIT() {
+  if (!VS.space) viEnter();
+  const d = det() || {}, F = dvFam();
+  if (VS.scan) return `<div class="va va-scan" style="${dvVars()}">${viScan()}</div>`;
+  const views = [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')], ['3d', '3D']];
+  return `<div class="va" style="${dvVars()}">
+    <header class="vi-top"><span>${esc(d.title || 'In Minor Keys')} · ${VS.space === 'all' ? X('Exhibition', 'Mostra') : X('Room 2', 'Sala 2')}</span><span class="vi-tr"><button class="vi-help" data-vintro="1" aria-label="${X('How to read the map', 'Come leggere la mappa')}">?</button><button class="vi-lang" data-vlang>${ITL ? 'EN' : 'IT'}</button></span></header>
+    <div class="va-stage${viView() === '3d' ? ' turn' : ''}"><div class="va-pz">${viMapSvg()}</div>
+      <div class="va-views" role="group" aria-label="${X('View', 'Vista')}">${views.map(([v, l]) => `<button class="${viView() === v ? 'on' : ''}" data-vview="${v}" aria-pressed="${viView() === v}">${l}</button>`).join('')}</div>
+      <button class="va-fbtn" data-vfilt>${X('Filters', 'Filtri')}</button>
+      <div class="va-zoom"><button data-vz="1" aria-label="Zoom in">+</button><button data-vz="-1" aria-label="Zoom out">−</button><button data-vz="0">${X('Fit', 'Adatta')}</button></div></div>
+    <section class="va-sheet s${VS.sheet}">${viSheet()}</section>
+    ${VS.filt ? viFilters() : ''}</div>${viIntro()}`;
 }
-document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vgo],[data-vout],[data-vlang]'); if (!t) return;
-  if (t.dataset.vlang !== undefined) { try { localStorage.setItem('asterism-lang', ITL ? 'en' : 'it'); } catch (x) {} location.reload(); return; }
-  if (t.dataset.vout !== undefined) { VS.out = t.dataset.vout === '1'; render(); return; }
-  VS.n = +t.dataset.vgo; history.replaceState(null, '', VS.n ? '?opera=' + VS.n : location.pathname); render(); window.scrollTo(0, 0); });
+// on a computer the page is shown inside a phone, starting from the scan
+function viShell() {
+  const src = 'visita.html' + (location.search || '?scan');
+  return `<div class="vsh"><div class="vsh-l"><p class="vi-chip">${X('Visitor side · simulation', 'Lato visitatore · simulazione')}</p><h1>${X('Scan a QR and follow the threads', 'Inquadra un QR e segui i fili')}</h1>
+    <button class="vsh-re" data-vrestart>${X('Start again from the scan', 'Ricomincia dalla scansione')}</button></div>
+    <div class="pb-phone vsh-ph"><div class="pb-bar">asterism.app</div><iframe src="${esc(src)}" title="${X('The visitor’s phone', 'Il telefono del visitatore')}"></iframe></div></div>`; }
+const VI_SHELL = () => PAGE === 'visit' && !VI_FRAMED && window.innerWidth > 760;
+if (VI_SHELL()) { try { localStorage.removeItem('asterism-vi-intro'); } catch (x) {} }
+
+document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vlang],[data-vintro],[data-vview],[data-vfilt],[data-vspace],[data-vcat],[data-vtype],[data-vreset],[data-vsel],[data-vhl],[data-vn],[data-vsheet],[data-vz],[data-vqi],[data-vshot],[data-vopen],[data-vrestart]'); if (!t) return; const ds = t.dataset;
+  if (ds.vrestart !== undefined) { try { localStorage.removeItem('asterism-vi-intro'); } catch (x) {} document.querySelector('.vsh iframe').src = 'visita.html?scan&t=' + Date.now(); return; }
+  if (ds.vlang !== undefined) { try { localStorage.setItem('asterism-lang', ITL ? 'en' : 'it'); } catch (x) {} location.reload(); return; }
+  if (ds.vqi !== undefined) { const n = VI_QRS().length; VS.qi = (VS.qi + +ds.vqi + n) % n; VS.scanning = 0; render(); return; }
+  if (ds.vshot !== undefined) { viShot(); return; }
+  if (ds.vopen !== undefined) { viOpen(); return; }
+  if (ds.vintro !== undefined) { VS.intro = +ds.vintro; if (!VS.intro) { try { localStorage.setItem('asterism-vi-intro', '1'); } catch (x) {} } render(); return; }
+  if (ds.vz !== undefined) { if (+ds.vz) pzZoom(+ds.vz > 0 ? 1.3 : 1 / 1.3); else { PZ.x = PZ.y = 0; PZ.s = 1; pzApply(); } return; }
+  if (ds.vsheet !== undefined) { VS.sheet = (VS.sheet + 1) % 3; render(); return; }
+  if (ds.vview !== undefined) { VS.view = ds.vview; PZ.x = PZ.y = 0; PZ.s = 1; render(); return; }
+  if (ds.vfilt !== undefined) { VS.filt = !VS.filt; render(); return; }
+  if (ds.vspace !== undefined) { VS.space = ds.vspace; PZ.x = PZ.y = 0; PZ.s = 1; history.replaceState(null, '', viURL()); render(); return; }
+  if (ds.vcat !== undefined) { const c = ds.vcat; VS.cats = VS.cats.includes(c) ? VS.cats.filter(x => x !== c) : [...VS.cats, c]; render(); return; }
+  if (ds.vtype !== undefined) { const c = ds.vtype; VS.types = VS.types.includes(c) ? VS.types.filter(x => x !== c) : [...VS.types, c]; render(); return; }
+  if (ds.vreset !== undefined) { VS.cats = null; VS.types = null; S.mapCat = (window.AST_PUB || {}).mapCat; S.mapType = (window.AST_PUB || {}).mapType; VS.cats = dvMapCats().slice(); VS.types = dvMapTypes().slice(); render(); return; }
+  if (ds.vhl !== undefined) { VS.hl = VS.hl === ds.vhl ? '' : ds.vhl; if (VS.hl && !viInRoom(VS.hl) && VS.space !== 'all') VS.space = 'all'; render(); return; }
+  // a star, or the arrow of a row: that work becomes the chosen one (from another room, the whole exhibition opens)
+  const n = ds.vsel !== undefined ? ds.vsel : ds.vn; if (n === undefined) return;
+  if (n === VS.sel) { VS.sheet = Math.max(VS.sheet, 1); render(); return; }
+  VS.sel = n; VS.hl = ''; if (!viInRoom(n)) VS.space = 'all'; if (VS.sheet === 0) VS.sheet = 1;
+  history.replaceState(null, '', viURL()); render(); const sc = document.querySelector('.va-sheet'); if (sc) sc.scrollTop = 0; });
+document.addEventListener('keydown', e => { if (PAGE === 'visit' && e.key === 'Escape' && VS.filt) { VS.filt = false; render(); } });
 
 /* ---------- pages ---------- */
 const PAGES = {
@@ -1438,7 +1601,7 @@ function fitPhone() { const ph = document.querySelector('.pb-phone'), pb = docum
 addEventListener('resize', () => fitPhone());
 function render() {
   applyCats();
-  if (PAGE === 'visit') { document.querySelector('main.content').innerHTML = VISIT(); return; }
+  if (PAGE === 'visit') { const m = document.querySelector('main.content'); if (VI_SHELL()) { if (!m.querySelector('.vsh')) m.innerHTML = viShell(); return; } m.innerHTML = VISIT(); pzApply(); if (viView() === '3d' && !V3RAF && !VS.scan) V3RAF = requestAnimationFrame(v3Loop); return; }
   // the columns that scroll on their own keep their place when the page redraws (a click on an option must not jump to the top)
   const KEEP = ['.sty-ctl', '.pb-ctl', '.dv-prev', '.dl2'], kept = KEEP.map(sel => { const e = document.querySelector(sel); return e ? e.scrollTop : 0; }), wy = scrollY;
   document.querySelector('main.content').innerHTML = PAGES[PAGE]();

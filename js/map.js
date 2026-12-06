@@ -139,7 +139,10 @@ window.ASTMAP = (() => {
     const xs = N.map(d => d.x), ys = N.map(d => d.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const mx = 90, my = 70, sc = Math.min((vw - 2 * mx) / (x1 - x0 || 1), (vh - 2 * my) / (y1 - y0 || 1));
     const P = {}; N.forEach(d => { P[d.n] = [mx + (d.x - x0) * sc + ((vw - 2 * mx) - (x1 - x0) * sc) / 2, my + (d.y - y0) * sc + ((vh - 2 * my) - (y1 - y0) * sc) / 2]; });
-    LAY = { sig, P }; return P;
+    LAY = { sig, P };
+    // the same positions are used by Style, Download and the visitor's page: one map everywhere
+    try { A.S.lay = { sig, P }; A.save && A.save(); } catch (x) {}
+    return P;
   }
   function positions() {
     if (view === 'plan') { const P = {}, p = Object.values(A.D.plans).find(q => q.spots); works().forEach(w => { if (w.pos && p.spots[w.pos]) P[w.artist] = p.spots[w.pos]; }); return P; }

@@ -1546,3 +1546,113 @@ body[data-page="map"] .mcanvas.panning .mapsvg.v3d{cursor:grabbing}
 .pb-after .t-body.m{font-size:14px;margin-top:4px}
 /* no bold: hierarchy comes from size and grey */
 body[data-page="insights"] b,body[data-page="insights"] strong{font-weight:inherit}
+/* visitor page · aligned with the platform: no boxed tags, rounded toggles and buttons, no bold, touch-size targets */
+.vi-chip{border:0;padding:0;color:var(--muted)}
+.vi-tog{border:1px solid var(--ink);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.vi-tog button{padding:0;height:42px;display:flex;align-items:center;justify-content:center}
+.vi-tog button+button{border-left:1px solid var(--ink)}
+.vi-list b{font-weight:400}
+.vi-more,.vi-room{border-radius:999px;height:46px;padding:0 18px;display:flex;align-items:center;justify-content:center;border:1px solid var(--ink);margin-top:16px}
+.vi-room{margin-top:10px}
+.vi-link{border-bottom:0;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+/* visitor · header help, views, intro */
+.vi-tr{display:flex;align-items:center;gap:14px}
+.vi-help{all:unset;cursor:pointer;width:24px;height:24px;border:1px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1}
+.vi-views{margin:14px 0 0}
+.vi-views button{height:36px;font-size:12px}
+.vi-map [data-vn]{cursor:pointer}
+.vi-note{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.vi-intro{position:fixed;inset:0;z-index:50;background:rgba(11,11,11,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.vi-card{width:100%;max-width:440px;background:var(--paper);color:var(--ink);padding:26px 22px 20px;box-sizing:border-box;border-radius:18px;animation:viUp .28s ease-out}
+@keyframes viUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.vi-ipic{height:86px;display:flex;align-items:center;justify-content:center;color:var(--ink);margin-bottom:14px}
+.vi-ipic svg{overflow:visible}
+.vi-ilines{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;width:100%}
+.vi-ilines span{display:flex;align-items:center;gap:8px;font-size:13px}
+.vi-ilines i{font-style:normal;text-transform:capitalize}
+.vi-card h2{margin:6px 0 8px;font-weight:400;font-size:24px;line-height:1.05;text-transform:uppercase}
+.vi-itx{margin:0;font-size:15px;line-height:1.4;color:var(--ink)}
+.vi-dots{display:flex;gap:6px;justify-content:center;margin:18px 0 6px}
+.vi-dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.vi-dots i.on{background:var(--ink)}
+.vi-iact{display:flex;align-items:center;gap:12px}
+.vi-iact .vi-room{flex:1;margin-top:8px}
+.vi-skip{all:unset;cursor:pointer;font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:0 6px;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.vi-card{animation:none}}
+.vi-tog:not(.vi-views) button{height:36px;font-size:12px}
+/* visitor app: map on the whole screen, sheet below, filters, scan simulation, phone frame on a computer */
+body.visit{overscroll-behavior:none}
+.va{position:fixed;inset:0;display:flex;flex-direction:column;font-family:var(--sans);background:var(--paper);color:var(--ink);overflow:hidden}
+.va .vi-top{padding:12px 16px 10px;margin:0;flex:none}
+.va-stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.va-stage:active{cursor:grabbing}
+.va-pz{position:absolute;inset:44px 0 40px;transform-origin:0 0}
+.va-pz svg{width:100%;height:100%;display:block}
+.va-pz [data-vn]{cursor:pointer}
+.va-views{position:absolute;top:10px;left:12px;display:flex;border:1px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--paper)}
+.va-views button{all:unset;cursor:pointer;height:28px;padding:0 11px;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center}
+.va-views button+button{border-left:1px solid var(--ink)}
+.va-views button.on{background:var(--ink);color:var(--paper)}
+.va-fbtn{all:unset;cursor:pointer;position:absolute;top:10px;right:12px;height:30px;padding:0 14px;box-sizing:border-box;border-radius:999px;background:var(--ink);color:var(--paper);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center}
+.va-zoom{position:absolute;right:12px;bottom:10px;display:flex;border:1px solid var(--rule);background:var(--paper)}
+.va-zoom button{all:unset;cursor:pointer;height:28px;min-width:28px;box-sizing:border-box;display:grid;place-items:center;font-size:15px;line-height:1}
+.va-zoom button+button{border-left:1px solid var(--rule)}
+.va-zoom button:last-child{font-size:11px;color:var(--muted);padding:0 9px}
+.va-sheet{flex:none;position:relative;background:var(--paper);border-top:1px solid var(--rule);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.06);overflow-y:auto;padding:0 18px 28px;box-sizing:border-box}
+.va-sheet.s0{height:112px;overflow:hidden}
+.va-sheet.s1{height:46%}
+.va-sheet.s2{position:absolute;left:0;right:0;bottom:0;top:48px;height:auto;z-index:5}
+.va-grab{all:unset;cursor:pointer;display:flex;justify-content:center;width:100%;padding:9px 0 8px;position:sticky;top:0;background:var(--paper);z-index:1}
+.va-grab i{width:40px;height:4px;border-radius:2px;background:var(--line)}
+.va-sc h1{margin:10px 0 0;font-weight:400;font-size:28px;line-height:1;text-transform:uppercase}
+.va-sc .vi-lab{margin-top:20px}
+.va-back{all:unset;cursor:pointer;display:block;font-size:13px;margin:0 0 12px;text-decoration:underline;text-underline-offset:3px}
+.vi-list.va-cl li{display:grid;grid-template-columns:1fr 34px;align-items:start}
+.vi-list.va-cl li.on{background:var(--soft);margin:0 -18px;padding:0 18px}
+.vi-list.va-cl .va-c{grid-template-columns:44px 1fr}
+.vi-list.va-cl .va-go{display:grid;grid-template-columns:none;place-items:center;padding:12px 0;font-size:18px;text-align:right}
+.va-fp{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end}
+.va-fbg{all:unset;position:absolute;inset:0;background:rgba(11,11,11,.4)}
+.va-fcard{position:relative;background:var(--paper);border-radius:16px 16px 0 0;padding:4px 18px 24px;max-height:84%;overflow-y:auto;box-sizing:border-box;animation:viUp .25s ease-out}
+.va-fh{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.va-fh button{all:unset;cursor:pointer;height:30px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:10.5px;letter-spacing:.05em;display:flex;align-items:center}
+.va-fl{margin:18px 0 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.va-row{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.va-row em{margin-left:auto;font-style:normal;color:var(--muted);font-size:13px}
+.va-box{width:14px;height:14px;border:1px solid var(--ink);box-sizing:border-box;flex:none}
+.va-row.on .va-box{background:var(--ink);box-shadow:inset 0 0 0 2px var(--paper)}
+.va-row.rad .va-box{border-radius:50%}
+.va-reset{all:unset;cursor:pointer;display:block;margin-top:18px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.va-scan{background:#0B0B0B;color:#fff}
+.vs-cam{position:absolute;inset:0;display:flex;flex-direction:column}
+.vs-wall{flex:1;position:relative;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 40%,#615f5a 0%,#2e2d2b 60%,#141413 100%);overflow:hidden}
+.vs-label{width:58%;max-width:230px;background:#F4F2EC;color:#0B0B0B;padding:16px 16px 14px;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:4px;transform:perspective(700px) rotateX(7deg) rotateY(-9deg) scale(.92);transition:transform .8s ease}
+.vs-cam.go .vs-label{transform:none}
+.vs-n{font-size:30px;line-height:1;margin-bottom:6px}
+.vs-label b{font-weight:500;font-size:12.5px;letter-spacing:.04em}
+.vs-label i{font-size:12px;line-height:1.3;color:#555}
+.vs-label svg{margin-top:12px;width:96px;height:96px}
+.vs-frame{position:absolute;left:50%;top:50%;width:min(80%,300px);aspect-ratio:1;transform:translate(-50%,-50%);transition:width .7s ease;pointer-events:none}
+.vs-cam.go .vs-frame{width:min(70%,262px)}
+.vs-frame i{position:absolute;width:30px;height:30px;border:3px solid #fff;box-sizing:border-box}
+.vs-frame i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-radius:12px 0 0 0}
+.vs-frame i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
+.vs-frame i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-radius:0 0 0 12px}
+.vs-frame i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-radius:0 0 12px 0}
+.vs-line{position:absolute;left:8%;right:8%;height:2px;background:#fff;opacity:0;top:10%}
+.vs-cam.go .vs-line{animation:vsScan .9s ease-in-out}
+@keyframes vsScan{0%{top:10%;opacity:.9}100%{top:90%;opacity:0}}
+.vs-pill{all:unset;cursor:pointer;position:absolute;top:16px;left:0;right:0;margin:0 auto;width:fit-content;max-width:86%;box-sizing:border-box;background:#F4F2EC;color:#0B0B0B;border-radius:999px;padding:11px 18px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:viUp .25s ease-out}
+.vs-pill span{color:#6b6a66;margin-left:4px}
+.vs-bot{flex:none;padding:16px 18px 26px;display:flex;flex-direction:column;align-items:center;gap:10px;background:#0B0B0B}
+.vs-bot p{margin:0;font-size:13px;color:#d6d4ce}
+.vs-pick{display:flex;align-items:center;gap:18px;font-size:13px;color:#d6d4ce}
+.vs-pick button{all:unset;cursor:pointer;width:32px;height:32px;border:1px solid #5a5955;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1;color:#fff}
+.vs-shot{all:unset;cursor:pointer;width:60px;height:60px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #0B0B0B,0 0 0 6px #fff;margin-top:8px}
+.vs-bot .vs-hint{font-size:12px;color:#8a8883}
+.vsh{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:80px;padding:40px;box-sizing:border-box;font-family:var(--sans)}
+.vsh-l{max-width:330px}
+.vsh-l h1{text-wrap:wrap;font-weight:400;font-size:34px;line-height:1.05;text-transform:uppercase;margin:16px 0 22px}
+.vsh-re{all:unset;cursor:pointer;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.vsh-ph{width:392px;height:min(830px,calc(100vh - 80px));box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){.vs-label,.vs-frame{transition:none}.vs-cam.go .vs-line{animation:none}}
