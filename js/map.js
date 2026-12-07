@@ -49,6 +49,10 @@ window.ASTMAP = (() => {
   let THS = null; // where the theme labels went in this drawing, so they do not overlap
   const K0 = () => (scope === 'room' ? 1 : .62);
   const f1 = n => (+n).toFixed(1);
+  /* the work, the same in every view and scale: a small asterisk whose arms are as many as its connections (at least three),
+     evenly spread and turned a little differently for each work, so a work that speaks with more works has more arms */
+  const ast = (p, n, R, sw, seed = '') => { n = Math.max(3, Math.min(14, n | 0)); const r0 = rnd(seed) * Math.PI * 2 / n - Math.PI / 2;
+    return `<path class="ln ar" stroke-width="${f1(sw)}" d="${Array.from({ length: n }, (_, i) => { const a = r0 + i * Math.PI * 2 / n; return `M${f1(p[0])},${f1(p[1])} L${f1(p[0] + Math.cos(a) * R)},${f1(p[1] + Math.sin(a) * R)}`; }).join(' ')}"/>`; };
   const rnd = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
   const c4 = l => CAT4[l.cat] || l.cat;
   const isKey = l => (l.rel || 2) >= 3;
@@ -71,8 +75,22 @@ window.ASTMAP = (() => {
       L.push({ id: 'c' + L.length, a: a.artist, b: b.artist, cat: 'theme', type: 'affinity', rel: 2, status: 'suggested', note: '', from: 'core', core: shared[0],
         content: shared[0], content_it: (A.D.coresIt || {})[shared[0]] || shared[0], ev: [evEn], ev_it: [evIt] });
     }));
+    // 3 · the alberatura also joins one core to another (the lines between the titles of the diagram), or one work to another core:
+    // the works on the two sides of such a line speak to each other too
+    const has = (w, c) => (w.cores || []).includes(c);
+    CORE_LINKS.forEach(([c1, c2, en, it, via]) => ws.forEach(a => ws.forEach(b => {
+      if (a === b || !(via ? a.artist === via : has(a, c1)) || !has(b, c2) || has(a, c2) || has(b, c1)) return;
+      const k = key(a.artist, b.artist); if (seen[k] || L.some(l => key(l.a, l.b) === k)) return;
+      const ci = c => (A.D.coresIt || {})[c] || c;
+      L.push({ id: 'k' + L.length, a: a.artist, b: b.artist, cat: 'theme', type: 'affinity', rel: 2, status: 'suggested', note: '', from: 'core', core: c1, content: en, content_it: it,
+        ev: [`In the alberatura “${via || c1}” is joined to “${c2}”.`], ev_it: [`Nell’alberatura “${via || ci(c1)}” è collegato a “${ci(c2)}”.`] }); })));
     return L;
   }
+  // the lines between cores in the alberatura (Palinsesto narrativo, Room 2): [core, core, what joins them (en, it), the one work that carries the line]
+  const CORE_LINKS = [
+    ['Rest and wonder', 'Space of freedom', 'The garden as a place of rest and freedom', 'Il giardino come luogo di riposo e di libertà'],
+    ['Rest and wonder', 'Enchantment', 'Slowing down and letting listening change you', 'Rallentare e lasciarsi cambiare dall’ascolto', 'Guadalupe Maravilla'],
+    ['Enchantment', 'Gap between the everyday, the natural and the cosmic', 'The poetry of the everyday', 'La poesia del quotidiano']];
   const links = () => A.S.links;
   // the connections with the rest of the exhibition: read from the alberatura, not edited here
   let EXT = null;
@@ -148,6 +166,29 @@ window.ASTMAP = (() => {
     if (view === 'plan') { const P = {}, p = Object.values(A.D.plans).find(q => q.spots); works().forEach(w => { if (w.pos && p.spots[w.pos]) P[w.artist] = p.spots[w.pos]; }); return P; }
     return layout();
   }
+
+  /* ---------- the suggested route ----------
+     a visiting order, separate from the numbers of the works. Asterism proposes it from the plan
+     (from the entrance side to the nearest work, then the nearest to that one…); the curator can reorder it */
+  let ROUTE = false, NUM = false;
+  function proposeRoute() { const pl = Object.values(A.D.plans || {}).find(q => q.spots), ws = works().filter(w => w.pos && pl && pl.spots[w.pos]);
+    if (!ws.length) return works().slice().sort((a, b) => (a.pos || 99) - (b.pos || 99)).map(w => w.artist);
+    const P = w => pl.spots[w.pos], left = ws.slice().sort((a, b) => P(a)[0] - P(b)[0] || P(a)[1] - P(b)[1]), out = [left[0]], rest = new Set(ws.slice(1).length ? ws.filter(w => w !== left[0]) : []);
+    while (rest.size) { const c = P(out[out.length - 1]); let best = null, bd = 1e12; rest.forEach(w => { const q = P(w), d = Math.hypot(q[0] - c[0], q[1] - c[1]); if (d < bd) { bd = d; best = w; } }); out.push(best); rest.delete(best); }
+    return [...out.map(w => w.artist), ...works().filter(w => !ws.includes(w)).map(w => w.artist)]; }
+  function route() { const names = works().map(w => w.artist), r = (A.S.route || []).filter(n => names.includes(n));
+    if (r.length !== names.length) { const add = proposeRoute().filter(n => !r.includes(n)); return A.S.route && A.S.route.length ? [...r, ...add] : proposeRoute(); } return r; }
+  // the route on the drawing: a dashed line from stop to stop, and the number of the stop in a small circle (not the number of the work)
+  function routeSvg(P, k) { const R = route().filter(n => P[n]); if (R.length < 2) return { line: '', marks: '' };
+    const line = `<path class="rt-l" d="${R.map((n, i) => (i ? 'L' : 'M') + f1(P[n][0]) + ',' + f1(P[n][1])).join(' ')}" stroke-width="${f1(1.6 * k)}" stroke-dasharray="${f1(6 * k)} ${f1(6 * k)}"/>`;
+    const marks = R.map((n, i) => { const [x, y] = P[n], cx = x - 24 * k, cy = y + 24 * k; return `<g class="rt-m"><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(11 * k)}"/><text x="${f1(cx)}" y="${f1(cy + 4.2 * k)}" text-anchor="middle" style="font-size:${f1(12 * k)}px">${i + 1}</text></g>`; }).join('');
+    return { line, marks }; }
+  function routePanel() { const R = route(), edited = A.S.route && A.S.route.length && R.join() !== proposeRoute().join();
+    return `<div class="pn-sec"><p class="lab">${X('Suggested route', 'Percorso consigliato')}</p><p class="t-body h">${X('Asterism proposes it from the plan, from the entrance to the nearest work. Drag the works to change the order.', 'Asterism lo propone dalla pianta, dall’ingresso all’opera più vicina. Trascina le opere per cambiare l’ordine.')}</p></div>
+      <ol class="rt-list">${R.map((n, i) => { const w = byArtist(n); return `<li class="rt-li" draggable="true" data-ri="${i}"><span class="rt-h" aria-hidden="true">⋮⋮</span><span class="rt-n">${i + 1}</span><span class="rt-a"><b>${esc(n)}</b><i>${X('Work', 'Opera')} ${w && w.pos || ''}</i></span>
+        <span class="rt-mv"><button type="button" data-rmv="${i}|-1" aria-label="${X('Earlier', 'Prima')}"${i ? '' : ' disabled'}>↑</button><button type="button" data-rmv="${i}|1" aria-label="${X('Later', 'Dopo')}"${i < R.length - 1 ? '' : ' disabled'}>↓</button></span></li>`; }).join('')}</ol>
+      ${edited ? `<div class="pn-sec"><button class="link" data-rreset>${X('Back to Asterism’s proposal', 'Torna alla proposta di Asterism')}</button></div>` : ''}`; }
+  function moveRoute(i, j) { const R = route(); if (j < 0 || j >= R.length || i === j) return; const [x] = R.splice(i, 1); R.splice(j, 0, x); A.S.route = R; save(); draw(); }
 
   // names of the other works on lines of at most 20 characters
   const wrapName = n => n.split(' ').reduce((ls, w) => { const last = ls[ls.length - 1]; if (last && (last + ' ' + w).length <= 20) ls[ls.length - 1] = last + ' ' + w; else ls.push(w); return ls; }, []);
@@ -271,8 +312,8 @@ window.ASTMAP = (() => {
     // every work is the same small asterisk (six arms); its connections are the lines that leave its centre. Room 2 in black, the others in grey
     T.works.forEach(w => { const p = P[w.a]; if (!p) return; const inR = !!byArtist(w.a), mine = L.filter(l => l.a === w.a || l.b === w.a), d = mine.length;
       const on = focus === w.a || mine.some(l => l.a === focus || l.b === focus || l.id === fl), dim = (focus || fl) && !on;
-      const R = inR ? 9 : 6.5, arms = [0, 1, 2, 3, 4, 5].map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return `M${f1(p[0] - Math.cos(a) * R * .15)},${f1(p[1] - Math.sin(a) * R * .15)} L${f1(p[0] + Math.cos(a) * R)},${f1(p[1] + Math.sin(a) * R)}`; }).join(' ');
-      dots += `<g class="anode${inR ? ' r2' : ' ot'}${d ? '' : ' alone'}${dim ? ' dim' : ''}${focus === w.a ? ' on' : ''}" ${inR ? `data-node="${esc(w.a)}"` : `data-onode="${esc(w.a)}"`} tabindex="0" role="button" aria-label="${esc(w.a)}"><path class="ar" d="${arms}" stroke-width="${inR ? 1.8 : 1.3}"/><circle class="hub" cx="${f1(p[0])}" cy="${f1(p[1])}" r="14"/><title>${esc(w.a)} · ${esc(fullRoom(w.a))}</title></g>`;
+      const R = inR ? 9 : 6.5, nuc = ast(p, d, R, inR ? 1.8 : 1.3, w.a);
+      dots += `<g class="anode${inR ? ' r2' : ' ot'}${d ? '' : ' alone'}${dim ? ' dim' : ''}${focus === w.a ? ' on' : ''}" ${inR ? `data-node="${esc(w.a)}"` : `data-onode="${esc(w.a)}"`} tabindex="0" role="button" aria-label="${esc(w.a)}">${nuc}<circle class="hub" cx="${f1(p[0])}" cy="${f1(p[1])}" r="14"/><title>${esc(w.a)} · ${esc(fullRoom(w.a))}</title></g>`;
       LB.push({ n: w.a, p, R, dim, pr: focus === w.a ? 3 : on && focus ? 2 : inR ? 1 : 0 }); });
     // names: all the same size; each tries above, below, right, left of its asterisk and is left out where it would cover another
     // (the chosen work and its connections first, then Room 2, then the rest). A name left out shows on hover, or when you pick the work
@@ -312,9 +353,10 @@ window.ASTMAP = (() => {
       items.push([(p.z + q.z) / 2, `<g class="lk ${l.status}${lit(l) ? '' : ' dim'}${fl === l.id ? ' on' : ''}" opacity="${op.toFixed(2)}">${line([p.x, p.y], [q.x, q.y], l, kk, true, '', [null, null])}<path class="hit" data-link="${l.id}" d="M${f1(p.x)},${f1(p.y)} L${f1(q.x)},${f1(q.y)}" stroke-width="14"><title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title></path></g>`]); });
     // the works: an asterisk with one arm towards each connection, smaller and paler when far
     Object.entries(Q).forEach(([n, q]) => { const mine = L.filter(l => l.a === n || l.b === n), on = focus === n, dim = (focus || fl) && !on && !mine.some(lit), k = q.k * (big ? 1 : .7), op = fade(q.z);
-      const arms = (mine.length ? mine.map(l => { const o = Q[l.a === n ? l.b : l.a]; return Math.atan2(o.y - q.y, o.x - q.x); }) : [0, 1.05, 2.1, 3.14, 4.19, 5.24]).map(a => `<path class="ln" stroke-width="${f1(1.6 * k)}" d="M${f1(q.x)},${f1(q.y)} L${f1(q.x + Math.cos(a) * 16 * k)},${f1(q.y + Math.sin(a) * 16 * k)}"/>`).join('');
+      // the same nucleus as the other views: one arm for each connection (towards the other rooms too)
+      const xo = scope === 'room' ? ext().filter(visibleExt).filter(l => l.a === n || l.b === n).length : 0, arms = ast([q.x, q.y], mine.length + xo, 15 * k, 1.8 * k, n);
       const w = byArtist(n), lab = true; // every name is always shown, as in the other views
-      items.push([q.z + .01, `<g class="node${on ? ' on' : ''}${dim ? ' dim' : ''}" style="--k:${f1(k)}" opacity="${op.toFixed(2)}" data-${w ? 'node' : 'onode'}="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}"><g class="xa">${arms}${[0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3 + .3; return `<path class="ln" stroke-width="${f1(1.2 * k)}" d="M${f1(q.x)},${f1(q.y)} L${f1(q.x + Math.cos(a) * 8 * k)},${f1(q.y + Math.sin(a) * 8 * k)}"/>`; }).join('')}</g><circle class="hub" cx="${f1(q.x)}" cy="${f1(q.y)}" r="${f1(18 * k)}"/><text class="nl${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y + 30 * k)}" text-anchor="middle" style="font-size:${f1((big ? 13 : 10) * Math.min(1.25, q.k))}px">${esc(n)}</text>${w && w.pos && big ? `<text class="nn${lab ? '' : ' far'}" x="${f1(q.x + 11 * k)}" y="${f1(q.y - 10 * k)}" style="font-size:${f1(15 * k)}px">${w.pos}</text>` : ''}<title>${esc(n)}</title></g>`]); });
+      items.push([q.z + .01, `<g class="node${on ? ' on' : ''}${dim ? ' dim' : ''}" style="--k:${f1(k)}" opacity="${op.toFixed(2)}" data-${w ? 'node' : 'onode'}="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}"><g class="xa">${arms}</g><circle class="hub" cx="${f1(q.x)}" cy="${f1(q.y)}" r="${f1(18 * k)}"/><text class="nl${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y - 22 * k)}" text-anchor="middle" style="font-size:${f1((big ? 13 : 10) * Math.min(1.25, q.k))}px">${esc(n)}</text>${w && w.pos && big && NUM ? `<text class="nn${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y - 22 * k - 16 * Math.min(1.25, q.k))}" text-anchor="middle" style="font-size:${f1(13 * Math.min(1.25, q.k))}px">${w.pos}</text>` : ''}<title>${esc(n)}</title></g>`]); });
     // lines first, then the works on top (so a work is always clickable), each group from far to near
     items.sort((a, b) => (a[1].startsWith('<g class="node') - b[1].startsWith('<g class="node')) || a[0] - b[0]);
     return `<svg class="mapsvg v3d" viewBox="${-40} ${-50} ${vw + 80} ${vh + 90}" role="img" aria-label="${X('The constellation in 3D: drag sideways to turn it', 'La costellazione in 3D: trascina di lato per ruotarla')}">${items.map(i => i[1]).join('')}</svg>`;
@@ -354,18 +396,15 @@ window.ASTMAP = (() => {
           if (d > gap) { gap = d; best = a; } }
         arms.push({ a: best, l, len: (isKey(l) ? 58 : 38) * k }); });
       const on = focus === w.artist || (adding && adding.first === w.artist);
-      const off = (focus && !on && !mine.some(l => l.a === focus || l.b === focus)) || (fl && !mine.some(l => l.id === fl) && !away.some(l => l.id === fl));
-      const armsSvg = arms.map(o => { const q = [p[0] + Math.cos(o.a) * o.len, p[1] + Math.sin(o.a) * o.len], other = o.l.a === w.artist ? o.l.b : o.l.a;
-        const dimA = (focus && focus !== w.artist) || (fl && fl !== o.l.id);
-        const word = focus === w.artist ? (() => { const fl2 = Math.cos(o.a) < 0, x = p[0] + Math.cos(o.a) * (o.len + 6 * k), y = p[1] + Math.sin(o.a) * (o.len + 6 * k);
-          return `<text class="aw" style="font-size:${12 * k}px" transform="translate(${f1(x)},${f1(y)}) rotate(${f1(o.a * 180 / Math.PI + (fl2 ? 180 : 0))})" text-anchor="${fl2 ? 'end' : 'start'}" dy="${f1(4 * k)}">${esc(other)}</text>`; })() : '';
-        return `<g class="xa${dimA && !off ? ' dim' : ''}">${line(p, q, o.l, k, o.l.a === w.artist, '', [null, 0])}<path class="hit" data-link="${o.l.id}" d="M${f1(p[0])},${f1(p[1])} L${f1(q[0])},${f1(q[1])}" stroke-width="${12 * k}"><title>${esc(w.artist)} — ${esc(other)} · ${esc(o.l.content)}</title></path>${word}</g>`; }).join('');
-      // a work with no connection on the map still shows as a small, faint asterisk
-      const bare = !mine.length && !arms.length ? `<g opacity=".35">${[0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3 + .3; return `<path class="ln" stroke-width="${1.2 * k}" d="M${f1(p[0])},${f1(p[1])} L${f1(p[0] + Math.cos(a) * 9 * k)},${f1(p[1] + Math.sin(a) * 9 * k)}"/>`; }).join('')}</g>` : '';
-      const lab = view === 'plan' ? '' : `<text class="nl" x="${f1(p[0])}" y="${f1(p[1] + 38)}" text-anchor="middle">${esc(w.artist)}</text>`;
+      // a core chosen in the filter: its works stay lit, with the works they speak with; the others step back
+      const inCore = !F.core || (w.cores || []).includes(F.core) || mine.some(l => [l.a, l.b].some(n => (byArtist(n) && (byArtist(n).cores || []).includes(F.core))));
+      const off = !inCore || (focus && !on && !mine.some(l => l.a === focus || l.b === focus)) || (fl && !mine.some(l => l.id === fl) && !away.some(l => l.id === fl));
+      // the nucleus: one arm for each connection, in the room and towards the other rooms
+      const armsSvg = ast(p, mine.length + away.length, 19 * k, 2 * k, w.artist), bare = '';
+      const yName = p[1] - 26 * k, lab = false ? '' : `<text class="nl" x="${f1(p[0])}" y="${f1(yName)}" text-anchor="middle">${esc(w.artist)}</text>`;
       stars += `<g class="node${on ? ' on' : ''}${off ? ' dim' : ''}" style="--k:${f1(k)}" data-node="${esc(w.artist)}" tabindex="0" role="button" aria-label="${w.pos || ''} ${esc(w.artist)}">
-        ${armsSvg}${bare}<circle class="hub" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${20 * k}"/>${on ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${16 * k}" fill="none" stroke="var(--ink)" stroke-width="${1.2 * k}"/>` : ''}
-        <text class="nn" x="${f1(p[0] + 13 * k)}" y="${f1(p[1] - 12 * k)}" style="font-size:${17 * k}px">${w.pos || ''}</text>${lab}<title>${esc(w.artist)}</title></g>`; });
+        <g class="xa"${mine.length + away.length ? '' : ' opacity=".4"'}>${armsSvg}</g><circle class="hub" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${20 * k}"/>${on ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${16 * k}" fill="none" stroke="var(--ink)" stroke-width="${1.2 * k}"/>` : ''}
+        ${NUM ? `<text class="nn" x="${f1(p[0])}" y="${f1(yName - 19 * k)}" text-anchor="middle" style="font-size:${16 * k}px">${w.pos || ''}</text>` : ''}${lab}<title>${esc(w.artist)}</title></g>`; });
     // level 3: a thin line to each work of another room, and the work as a small named point
     let outs = '';
     if (OUT2) {
@@ -381,7 +420,8 @@ window.ASTMAP = (() => {
         outs += `<g class="onode${dim ? ' dim' : ''}${ofocus === n ? ' on' : ''}" data-onode="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(fs * .28)}"/><rect class="hub" x="${f1(L ? x - fs * 12 : x - fs)}" y="${f1(y - fs * parts.length * .7)}" width="${f1(fs * 13)}" height="${f1(fs * parts.length * 1.4)}"/>
           <text class="ol" x="${f1(tx)}" y="${f1(y)}" style="font-size:${f1(fs)}px" text-anchor="${L ? 'end' : 'start'}">${tsp}</text><title>${esc(n)}${treeCore(n) ? ' · ' + esc(treeCore(n)) : ''}</title></g>`; });
     }
-    return `<svg class="mapsvg ${view} out${outM}" viewBox="${-40 * k} ${-50 * k} ${vw + 80 * k} ${vh + 90 * k}" role="img" aria-label="${X('Map of the connections', 'Mappa delle connessioni')}">${g}${outs}${lines}${stars}</svg>`;
+    const RT = ROUTE ? routeSvg(P, k) : { line: '', marks: '' };
+    return `<svg class="mapsvg ${view} out${outM}${ROUTE ? ' route' : ''}" viewBox="${-40 * k} ${-50 * k} ${vw + 80 * k} ${vh + 90 * k}" role="img" aria-label="${X('Map of the connections', 'Mappa delle connessioni')}">${g}${RT.line}${outs}${lines}${stars}${RT.marks}</svg>`;
   }
 
   /* ---------- side panel ---------- */
@@ -540,7 +580,8 @@ window.ASTMAP = (() => {
         <button class="btn ghost" data-add-cancel>${X('Cancel', 'Annulla')}</button></div>`; }
     if (sel && sel.kind === 'node') return reviewPanel(sel.id);
     if (sel && sel.kind === 'link') return linkPanel(sel.id);
-    return worksPanel();
+    const tabs = scope === 'room' ? `<div class="pn-tabs" role="tablist"><button type="button" role="tab" aria-selected="${!ROUTE}" class="${ROUTE ? '' : 'on'}" data-ptab="works">${X('Works', 'Opere')}</button><button type="button" role="tab" aria-selected="${ROUTE}" class="${ROUTE ? 'on' : ''}" data-ptab="route">${X('Route', 'Percorso')}</button></div>` : '';
+    return tabs + (ROUTE && scope === 'room' ? routePanel() : worksPanel());
   }
 
   /* ---------- page ---------- */
@@ -573,7 +614,7 @@ window.ASTMAP = (() => {
     const nAll = (() => { const inL = new Set(listNames()); return [...links(), ...allX()].filter(l => l.status !== 'rejected' && (inL.has(l.a) || inL.has(l.b))).length; })();
     const pOpen = PANEL || !!sel || !!adding;
     const lb = (l, c) => `<div class="mg1"><span class="lab">${l}</span>${c}</div>`;
-    return `<div class="mtop">${viewSeg()}<button class="madd mpanel-btn${pOpen ? ' on' : ''}" data-panel aria-expanded="${pOpen}"><span>${X('Works', 'Opere')}</span><svg class="mpb-i" viewBox="0 0 14 14" aria-hidden="true"><path d="${pOpen ? 'M3 3l8 8M11 3l-8 8' : 'M1 3.5h12M1 7h12M1 10.5h12'}" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button></div><div class="mtool mtool1">
+    return `<div class="mtop"><div class="mtl">${viewSeg()}</div><button class="madd mpanel-btn${pOpen ? ' on' : ''}" data-panel aria-expanded="${pOpen}"><span>${X('Works', 'Opere')}</span><svg class="mpb-i" viewBox="0 0 14 14" aria-hidden="true"><path d="${pOpen ? 'M3 3l8 8M11 3l-8 8' : 'M1 3.5h12M1 7h12M1 10.5h12'}" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button></div><div class="mtool mtool1">
         ${lb(X('Space', 'Spazio'), (() => { const T = window.AST_TREE || { works: [] }, cnt2 = v => v === 'room' ? works().filter(w => w.pos).length : T.works.filter(w => v === 'all' || venueOf(w.a) === v).length;
           return A.dd('mscope', { v: 'all', l: X('Whole exhibition', 'Tutta la mostra'), n: cnt2('all') }, scope, SPACES.filter(x => x[0] !== 'all').map(([v, en, it]) => ({ v, l: X(en, it), n: cnt2(v) }))); })())}
         ${lb(X('Core', 'Nucleo'), ddCore)}
@@ -640,7 +681,8 @@ window.ASTMAP = (() => {
     // projects made before the sequence was dropped: those connections become affinities
     [...(A.S.links || []), ...(A.S.xlinks || [])].forEach(l => { if (l.type === 'sequence') l.type = 'affinity'; });
     // generate again when the list is empty but the works are there (e.g. the map was opened before the works were loaded)
-    if (!A.S.links || (!A.S.links.length && works().length)) { A.S.links = generate(); save(); }
+    if (!A.S.links || (!A.S.links.length && works().length)) { A.S.links = generate(); A.S.linksV = 2; save(); }
+    else if ((A.S.linksV || 0) < 2 && works().length) { const k0 = new Set(A.S.links.map(l => key(l.a, l.b))); generate().filter(l => /^k/.test(l.id) && !k0.has(key(l.a, l.b))).forEach(l => A.S.links.push(Object.assign(l, { id: 'k' + Date.now().toString(36) + A.S.links.length }))); A.S.linksV = 2; LAY = null; save(); }
     if (typeof A.S.mapCat === 'string') F.cat = A.S.mapCat;
     if (typeof A.S.mapType === 'string') F.type = A.S.mapType;
     const root = document.querySelector('.mapapp');
@@ -680,11 +722,15 @@ window.ASTMAP = (() => {
     window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
     // review: move between works, confirm or remove, switch to the whole map and back
     root.addEventListener('click', e => {
-      const b = e.target.closest('[data-wk],[data-wk-back],[data-wkg],[data-add-from],[data-rv],[data-rv-all],[data-lsave],[data-pick2],[data-panel],[data-panel-x]'); if (!b) return; e.stopPropagation();
+      const b = e.target.closest('[data-wk],[data-wk-back],[data-wkg],[data-add-from],[data-rv],[data-rv-all],[data-lsave],[data-pick2],[data-panel],[data-panel-x],[data-ptab],[data-rmv],[data-rreset]'); if (!b) return; e.stopPropagation();
       const d = b.dataset, top = () => { const pn = root.querySelector('.mpanel'); if (pn) pn.scrollTop = 0; };
       if (d.wk) { adding = null; sel = { kind: byArtist(d.wk) ? 'node' : 'onode', id: d.wk }; draw(); top(); return; }
       if (d.panel !== undefined) { const open = PANEL || sel || adding; PANEL = !open; if (open) { sel = null; adding = null; } draw(); return; }
-      if (d.panelX !== undefined) { PANEL = false; sel = null; adding = null; LASTW = null; draw(); return; }
+      // the route is a way through the room: it opens on the plan (on the constellation the stops would jump around)
+      if (d.ptab !== undefined) { ROUTE = d.ptab === 'route'; if (ROUTE) { view = 'plan'; LAY = LAY; } PANEL = true; sel = null; adding = null; draw(); return; }
+      if (d.rmv !== undefined) { const [i, s] = d.rmv.split('|').map(Number); moveRoute(i, i + s); return; }
+      if (d.rreset !== undefined) { A.S.route = null; save(); draw(); return; }
+      if (d.panelX !== undefined) { ROUTE = false; PANEL = false; sel = null; adding = null; LASTW = null; draw(); return; }
       if (d.pick2) { if (!adding.first) { adding.first = d.pick2; draw(); const f = root.querySelector('.ad-q'); if (f) f.focus(); } else connect(adding.first, d.pick2); return; }
       if (d.lsave !== undefined) { save(); A.toast(X('Changes saved', 'Modifiche salvate')); sel = LASTW ? { kind: byArtist(LASTW) ? 'node' : 'onode', id: LASTW } : null; draw(); top(); return; }
       if (d.wkBack !== undefined) { adding = null; sel = null; LASTW = null; PANEL = true; draw(); return; }
@@ -749,9 +795,23 @@ window.ASTMAP = (() => {
       const f = e.target.dataset.edit; if (!f) return; const l = sel && anyLink(sel.id); if (!l) return;
       if (f === 'content') { l[A.ITL ? 'content_it' : 'content'] = e.target.value; if (!A.ITL && !l.content_it) l.content_it = ''; } else l.note = e.target.value; save();
       const tt = document.querySelector(`.hit[data-link="${l.id}"] title`); if (tt) tt.textContent = `${l.a} — ${l.b} · ${lc(l, 'content')}`; });
+    // reorder the route by dragging a row onto another
+    let RDRAG = null;
+    root.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('.rt-li'); if (!li) return; RDRAG = +li.dataset.ri; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(RDRAG)); } catch (x) {} li.classList.add('drag'); });
+    root.addEventListener('dragover', e => { const li = e.target.closest && e.target.closest('.rt-li'); if (!li || RDRAG == null) return; e.preventDefault(); root.querySelectorAll('.rt-li.over').forEach(x => x.classList.remove('over')); li.classList.add('over'); });
+    root.addEventListener('drop', e => { const li = e.target.closest && e.target.closest('.rt-li'); if (!li || RDRAG == null) return; e.preventDefault(); const j = +li.dataset.ri, i = RDRAG; RDRAG = null; moveRoute(i, j); });
+    root.addEventListener('dragend', () => { RDRAG = null; root.querySelectorAll('.rt-li.drag,.rt-li.over').forEach(x => x.classList.remove('drag', 'over')); });
     root.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.node')) { e.preventDefault(); e.target.querySelector('.hub').dispatchEvent(new MouseEvent('click', { bubbles: true })); }
       if (e.key === 'Escape' && (adding || sel)) { adding = null; sel = null; draw(); } });
   }
   function filter(k, v) { if (k === 'view') { view = v || 'constellation'; sel = sel; draw(); return; } if (k === 'scope') { scope = v || 'all'; sel = null; adding = null; LASTW = null; draw(); return; } F[k] = v; if (sel && sel.kind === 'link') { const l = anyLink(sel.id); if (l && !(isX(l.id) ? visibleAll(l) : visible(l))) sel = null; } draw(); }
-  return { mount, filter };
+  /* the same drawing for the visitor's phone: the map exactly as the curator sees it in 05, for one work, the room or the whole exhibition */
+  function render(api, o = {}) { if (!A) A = api; const keep = [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM]; ROUTE = !!o.route; NUM = !!o.num;
+    view = o.view || 'constellation'; scope = o.scope || 'room'; outM = o.out == null ? 1 : o.out; F.cat = o.cat == null ? 'tema' : o.cat; F.type = o.type == null ? '-' : o.type;
+    sel = o.link ? { kind: 'link', id: o.link } : o.sel ? { kind: byArtist(o.sel) ? 'node' : 'onode', id: o.sel } : null; if (o.rot) [ROT3, ROTX] = o.rot;
+    let s = ''; try { s = svg(); } finally { [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM] = keep; } return s; }
+  const routeOf = api => { if (!A) A = api; return route(); };
+  // the map's own line, for the drawings that explain it (the visitor's welcome)
+  const part = (p, q, l, k = 1) => line(p, q, Object.assign({ type: 'affinity' }, l), k, true, '', [null, null]);
+  return { mount, filter, render, part, star: ast, route: routeOf };
 })();

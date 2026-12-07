@@ -1646,3 +1646,80 @@ body.visit{overscroll-behavior:none}
 .vg-card .vi-itx{font-size:14.5px}
 .vg-card .vi-iact{margin-top:8px}
 @media (prefers-reduced-motion:reduce){.vg-hole{transition:none}.vg-card{animation:none}}
+.va-pz .mapsvg{width:100%;height:100%;max-height:none}
+.va-stage.only .mapsvg .dim{display:none}
+.va-pz .mapsvg{overflow:hidden}
+/* visitor: card on the map, full page, marked work, intro animations */
+.va-pz{inset:42px 0 104px}
+.va .vi-top{background:var(--paper)}
+.vi-intro{top:49px}
+.vi-ipic{height:140px;margin-bottom:10px}
+.va-foot{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.va-card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;width:100%;display:flex;flex-direction:column;gap:3px;background:var(--paper);border-radius:14px;padding:12px 44px 13px 16px;box-shadow:0 1px 0 rgba(0,0,0,.06),0 8px 26px rgba(0,0,0,.12)}
+.va-card b{font-weight:400;font-size:20px;line-height:1.05;text-transform:uppercase;margin-top:4px}
+.va-card i{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.va-up{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;font-size:14px;line-height:1}
+.va-here{all:unset;cursor:pointer;height:30px;padding:0 14px;box-sizing:border-box;border-radius:999px;background:var(--paper);border:1px solid var(--ink);font-size:12px;display:flex;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.va-full{position:absolute;left:0;right:0;bottom:0;top:49px;z-index:10;background:var(--paper);overflow-y:auto;padding:0 18px 32px;box-sizing:border-box;animation:viUp .25s ease-out}
+.va-close{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;position:sticky;top:0;z-index:1;background:var(--paper);padding:14px 0 12px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid var(--line);margin-bottom:16px}
+.va-full .va-sc h1{font-size:30px}
+.vi-here{fill:none;stroke:var(--ink);stroke-width:1.6;pointer-events:none}
+.vi-here.p{transform-box:fill-box;transform-origin:center;animation:viHere 2.2s ease-out infinite}
+@keyframes viHere{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+.ia-s{opacity:0;animation:iaIn 5s ease-out infinite}
+.ia-s.on{opacity:1;animation:none}
+.ia-l{animation:iaFade 5s ease-out infinite}.ia-l path{stroke-dasharray:1;stroke-dashoffset:1;animation:iaDraw 5s ease-out infinite;animation-delay:inherit}
+.ia-tap{fill:none;stroke:var(--ink);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center;animation:iaTap 5s ease-out 2.6s infinite}
+.ia-c{opacity:0;animation:iaCyc 8s infinite}
+.ia-c text{font-family:var(--sans);font-size:14px;fill:var(--ink);letter-spacing:.04em;text-transform:uppercase}
+@keyframes iaIn{0%{opacity:0}8%{opacity:1}86%{opacity:1}100%{opacity:0}}
+@keyframes iaDraw{0%{stroke-dashoffset:1;opacity:1}14%{stroke-dashoffset:0}86%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes iaTap{0%{opacity:0;transform:scale(.4)}8%{opacity:.9;transform:scale(1)}28%{opacity:0;transform:scale(2)}100%{opacity:0}}
+@keyframes iaCyc{0%{opacity:0}4%{opacity:1}22%{opacity:1}26%{opacity:0}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ia-s,.ia-l,.ia-l path{animation:none;opacity:1;stroke-dashoffset:0}.ia-tap,.vi-here.p{animation:none;opacity:0}.ia-c{animation:none}.ia-c:first-of-type{opacity:1}.va-full{animation:none}}
+.vi-ipic .v-star{fill:none;stroke:var(--ink);stroke-linecap:round}
+.ia-l.thin{stroke-width:1.2}
+.va-stage .mapsvg .node.dim,.va-stage .mapsvg .lk.dim{opacity:.32}
+@keyframes iaFade{0%,86%{opacity:1}100%{opacity:0}}
+.mapsvg.ia{overflow:visible}
+/* the drawing has its own space above the words, and every card has the same height */
+.vi-ipic{height:150px;margin:0 0 30px;overflow:hidden}
+.mapsvg.ia{overflow:hidden}
+.vi-card h2{min-height:2.1em;display:flex;align-items:flex-end}
+.vi-card .vi-itx{min-height:4.2em}
+.ia-tap2{fill:none;stroke:var(--ink);stroke-width:1.5}
+.vi-core{margin:14px 0 0;font-size:15px;line-height:1.35;display:flex;flex-direction:column;gap:3px}
+.vi-core span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.vi-list.va-cl em{font-style:normal}
+/* a ghost button keeps its fill on hover and focus (otherwise the white text vanished on the transparent background) */
+.btn.ghost:hover,.btn.ghost:focus-visible{background:var(--ink);color:var(--paper)}
+/* the suggested route: toggle next to the views, dashed line and stop numbers on the map, reorderable list in the panel */
+body[data-page="map"] .mtl{display:flex;align-items:center;gap:10px}
+body[data-page="map"] .mroute{all:unset;cursor:pointer;box-sizing:border-box;height:48px;padding:0 22px;border:1px solid var(--ink);border-radius:999px;font-size:15px;letter-spacing:.05em;text-transform:uppercase;display:inline-flex;align-items:center}
+body[data-page="map"] .mroute:hover,body[data-page="map"] .mroute:focus-visible,body[data-page="map"] .mroute.on{background:var(--ink);color:var(--paper)}
+.mapsvg .rt-l{fill:none;stroke:var(--ink);stroke-linecap:round;opacity:.75}
+.mapsvg .rt-m circle{fill:var(--paper);stroke:var(--ink);stroke-width:1.3}
+.mapsvg .rt-m text{font-family:var(--sans);fill:var(--ink)}
+/* with the route on, the connections step aside: only the works and the way through them */
+.mapsvg.route .lk,.mapsvg.route .ox{display:none}
+.mapsvg.route .rt-l{opacity:1}
+.rt-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.rt-li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:grab;background:var(--paper)}
+.rt-li.drag{opacity:.4}.rt-li.over{box-shadow:inset 0 2px 0 var(--ink)}
+.rt-h{color:var(--muted);font-size:13px;letter-spacing:-2px}
+.rt-n{width:24px;height:24px;border:1px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-size:12px;flex:none}
+.rt-a{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.rt-a b{font-weight:400;font-size:15px}.rt-a i{font-style:normal;font-size:12px;color:var(--muted)}
+.rt-mv{display:flex;gap:4px}
+.rt-mv button{all:unset;cursor:pointer;width:26px;height:26px;border:1px solid var(--rule);display:grid;place-items:center;font-size:13px;box-sizing:border-box}
+.rt-mv button:hover{border-color:var(--ink)}.rt-mv button:disabled{opacity:.3;cursor:default}
+.va-pills{display:flex;flex-wrap:wrap;gap:8px}
+.va-nx{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.vi-route{margin:16px 0 0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.vi-route span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.vi-route button{all:unset;cursor:pointer;box-sizing:border-box;height:36px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:13px;display:inline-flex;align-items:center}
+.vi-route em{font-style:normal;font-size:14px;color:var(--muted)}
+.mpanel .pn-tabs{display:flex;border:1px solid var(--ink);border-radius:999px;overflow:hidden;width:max-content;margin:0 0 18px}
+.mpanel .pn-tabs button{all:unset;cursor:pointer;height:32px;padding:0 18px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center}
+.mpanel .pn-tabs button+button{border-left:1px solid var(--ink)}
+.mpanel .pn-tabs button.on{background:var(--ink);color:var(--paper)}
