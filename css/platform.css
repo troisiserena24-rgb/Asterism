@@ -1725,3 +1725,33 @@ body[data-page="map"] .mroute:hover,body[data-page="map"] .mroute:focus-visible,
 .mpanel .pn-tabs button.on{background:var(--ink);color:var(--paper)}
 body[data-page="style"] .dv-prev [data-vn]{cursor:pointer}
 body[data-page="style"] .dv-prev [data-vn]:hover .dv-nm{text-decoration:underline}
+.pb.pb-solo{grid-template-columns:minmax(0,1fr)}
+/* 08 Publish without the phone: one row per choice, title left, controls right */
+body[data-page="publish"] .pb-solo .pb-ctl>.dl-g:not(.pb-go){display:grid;grid-template-columns:minmax(220px,30%) minmax(0,1fr);column-gap:48px;align-items:start;padding:18px 0;border-top:1px solid var(--rule)}
+body[data-page="publish"] .pb-solo .pb-ctl>.dl-g:first-child{border-top:0}
+.pb-solo .pb-ctl>.dl-g:not(.pb-go)>.sty-h{grid-column:1;grid-row:1/span 9;margin:0;padding-top:6px}
+.pb-solo .pb-ctl>.dl-g:not(.pb-go)>:not(.sty-h){grid-column:2}
+body[data-page="publish"] .pb-solo .pb-go{border-top:1px solid var(--rule);padding-top:18px}
+@media (max-width:900px){body[data-page="publish"] .pb-solo .pb-ctl>.dl-g:not(.pb-go){grid-template-columns:minmax(0,1fr)}.pb-solo .pb-ctl>.dl-g:not(.pb-go)>*{grid-column:1!important;grid-row:auto!important}}
+body[data-page="publish"] .pb-solo .pb-ctl{padding:0 0 8px}
+body[data-page="publish"] .pb-solo .pb-ctl>.dl-g:not(.pb-go){padding:15px 0}
+/* 04 Quando on one line: dates, then what happens after */
+.pb-when{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 64px}
+.pb-when .pb-end{flex:1 1 280px;min-width:0}
+.pb-when .pb-end .sty-sub{margin-top:0}
+.pb-when .pb-end .t-body{margin:8px 0 0}
+body[data-page="publish"] .pb-solo .pb-ctl>.dl-g:not(.pb-go){padding:12px 0}
+body[data-page="publish"] .pb-solo .pb-go{padding-top:12px}
+/* no inner scroll: the list sizes to its content */
+body[data-page="publish"] .pb.pb-solo{height:auto;overflow:visible;padding-bottom:calc(var(--cta,56px) + 16px)}
+body[data-page="publish"] .pb-solo .pb-ctl{overflow:visible;padding:0}
+body[data-page="publish"] .pb-solo .pb-ctl>.dl-g:not(.pb-go){padding:10px 0}
+body[data-page="publish"] .pb-solo .pb-go{padding:12px 0 0}
+body[data-page="publish"] .pb-solo .pb-go>*{margin:0}
+body[data-page="publish"] .pb-solo .pb-go{border-top:0}
+body[data-page="publish"] .pb-solo .pb-go:empty{display:none}
+/* 03 Lingue: max three, "Altra +" opens the full list */
+.dl-chips .chip:disabled{opacity:.35;cursor:default}
+.dl-chips .chip:disabled:hover{background:transparent;color:inherit}
+.pb-lsel{font:inherit;font-size:inherit;height:32px;padding:0 28px 0 14px;border:1px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}
+.pb-lsel:focus{outline:none}

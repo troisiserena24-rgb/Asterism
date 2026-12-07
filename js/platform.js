@@ -362,7 +362,7 @@ function mapValidate() {
   MODAL = { ask: true }; bg.classList.add('show'); bg.querySelector('[data-mapok]').focus(); }
 /* Publish: from the bottom bar. Online, then a pop-up with the completed asterisk: the project is finished, save it? */
 function pubGo() {
-  if (!mapOk()) { toast(X('Go through the map in 05 first', 'Prima passa dalla mappa in 05')); return; }
+  if (!mapOk()) { toast(X('To publish, confirm the map in 05 first', 'Per pubblicare, conferma prima la mappa in 05')); return; }
   const c0 = PUB(); if (!c0.slug) { toast(X('Choose an address first', 'Prima scegli un indirizzo')); return; }
   // one last question before going online: publish now, or keep editing
   const bg = document.querySelector('.modal-bg'), d = det() || {};
@@ -372,7 +372,7 @@ function pubGo() {
     <div class="ask-act"><button class="btn" data-m-close>${X('Keep editing', 'Continua a modificare')}</button><button class="btn primary" data-pubok>${X('Yes, publish', 'Sì, pubblica')}</button></div></div>`;
   MODAL = { ask: true }; bg.classList.add('show'); bg.querySelector('[data-pubok]').focus(); }
 function pubDone() {
-  if (!mapOk()) { toast(X('Go through the map in 05 first', 'Prima passa dalla mappa in 05')); return; }
+  if (!mapOk()) { toast(X('To publish, confirm the map in 05 first', 'Per pubblicare, conferma prima la mappa in 05')); return; }
   const c = PUB(); if (!c.slug) { toast(X('Choose an address first', 'Prima scegli un indirizzo')); return; }
   S.pub = { at: (S.pub && S.pub.at) || Date.now(), cfg: JSON.parse(JSON.stringify(c)) }; save(); render();
   const bg = document.querySelector('.modal-bg'), grid = ORD().map(([x, y]) => `<i style="left:${x * 16}px;top:${y * 16}px"></i>`).join('');
@@ -828,6 +828,10 @@ const miniGrid = () => { const n = doneCount(), shown = n >= doneTotal() ? ORD()
 /* ---------- 09 · publish ---------- */
 /* The moment the exhibition goes out. Its address is fixed first, because the printed QR codes carry it:
    once published it cannot change. Then who sees it, in which languages, and for how long. */
+// languages a curator can offer: max 3, the first two suggested, any other from the list
+const PUB_LANGS = { it: 'Italiano', en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', pt: 'Português', nl: 'Nederlands', ca: 'Català', el: 'Ελληνικά', pl: 'Polski', cs: 'Čeština', hu: 'Magyar', ro: 'Română', sv: 'Svenska', da: 'Dansk', no: 'Norsk', fi: 'Suomi', uk: 'Українська', ru: 'Русский', tr: 'Türkçe', ar: 'العربية', he: 'עברית', fa: 'فارسی', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', zh: '中文', ja: '日本語', ko: '한국어', th: 'ไทย', vi: 'Tiếng Việt', id: 'Bahasa Indonesia', ms: 'Bahasa Melayu', tl: 'Filipino', sw: 'Kiswahili', am: 'አማርኛ', yo: 'Yorùbá', zu: 'isiZulu' };
+const PUB_MAX = 3;
+let PUB_OTHER = false;
 const PUB = () => { const d = (S.ex.details.dates || '').match(/(\d{2})\.(\d{2})\.(\d{4}).*?(\d{2})\.(\d{2})\.(\d{4})/);
   return (S.pubCfg = Object.assign({ slug: slug(det().title || 'mostra'), vis: 'all', langs: ['it', 'en'], from: d ? `${d[3]}-${d[2]}-${d[1]}` : '', to: d ? `${d[6]}-${d[5]}-${d[4]}` : '', after: 'archive' }, S.pubCfg || {})); };
 const pubHost = () => `asterism.app/${PUB().slug || '…'}/sala-2`;
@@ -979,7 +983,7 @@ function viIntro() { if (!VS.intro) return ''; const S1 = VI_STEPS(), i = VS.int
     <div class="vi-ipic">${s[2]}</div><h2>${s[0]}</h2><p class="vi-itx">${s[1]}</p>
     <div class="vi-dots">${S1.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     <div class="vi-iact">${last ? '' : `<button class="vi-skip" data-vintro="0">${X('Skip', 'Salta')}</button>`}<button class="vi-room" data-vintro="${last ? 0 : i + 2}">${last ? X('Start', 'Inizia') : X('Next', 'Avanti')}</button></div></div></div>`; }
-try { if (PAGE === 'visit') { const k = +sessionStorage.getItem('asterism-vi-step'); sessionStorage.removeItem('asterism-vi-step'); if (k) VS.intro = k; else if (window.AST_PREVIEW || !localStorage.getItem('asterism-vi-intro')) VS.intro = 1; } } catch (x) { if (PAGE === 'visit') VS.intro = 1; }
+try { if (PAGE === 'visit') { const k = +sessionStorage.getItem('asterism-vi-step'); sessionStorage.removeItem('asterism-vi-step'); if (k) VS.intro = k; else if (!QS.has('anteprima') && (window.AST_PREVIEW || !localStorage.getItem('asterism-vi-intro'))) VS.intro = 1; } } catch (x) { if (PAGE === 'visit' && !QS.has('anteprima')) VS.intro = 1; }
 // the work in front of you is marked on the map
 function viHere() { const g = VS.home && document.querySelector(`.va-pz [data-node="${CSS.escape(VS.home)}"]`), h = g && g.querySelector('.hub'); if (!h) return;
   const r = +h.getAttribute('r') || 14, NS = 'http://www.w3.org/2000/svg';
@@ -1147,22 +1151,26 @@ const PAGES = {
       + `<div class="pb-after"><p class="lab">${X('Now you can', 'Ora puoi')}</p>
         <div class="pb-acts"><a class="btn" href="map.html">${X('Edit and publish again', 'Modificarla e ripubblicarla')}</a><button class="btn" data-pubstop>${X('Take it offline', 'Toglierla dalla rete')}</button><button class="btn pb-delbtn" data-pubdel>${X('Delete the project', 'Eliminare il progetto')}</button></div>
         <p class="t-body m">${X('Changes you make in the other steps stay in draft until you publish them again from here.', 'Le modifiche che fai nelle altre fasi restano in bozza finché non le ripubblichi da qui.')}</p></div>`
-      : `${ready ? '' : `<p class="t-body m">${X('Go through the map in 05 first.', 'Prima passa dalla mappa in 05.')} <a class="link" href="map.html">${X('Go to the map', 'Vai alla mappa')}</a></p>`}`;
+      : '';
     const left = `<div class="pb-ctl">
       ${grp('01', X('Address', 'Indirizzo'), `<label class="pb-url ${locked ? 'locked' : ''}"><span>asterism.app/</span><input data-pubslug value="${esc(c.slug)}" ${locked ? 'disabled' : ''} aria-label="${X('Address of the exhibition', 'Indirizzo della mostra')}" spellcheck="false"><span>/sala-2</span></label>`,
         locked ? X('Fixed: it is in the printed QR codes.', 'Fissato: è nei QR stampati.') : X('It is in every QR code: after publishing it cannot change.', 'È in ogni QR code: dopo la pubblicazione non cambia più.'))}
       ${grp('02', X('Who sees it', 'Chi la vede'), `<div class="dl-chips">${chip('vis', 'all', X('Everyone', 'Tutti'), c.vis === 'all')}${chip('vis', 'link', X('Only with the QR or the link', 'Solo con il QR o il link'), c.vis === 'link')}${chip('vis', 'team', X('Only the curators', 'Solo la curatela'), c.vis === 'team')}</div>`,
         { all: X('Search engines can find it too.', 'La trovano anche i motori di ricerca.'), link: X('Not listed by search engines.', 'Non compare nei motori di ricerca.'), team: X('A preview for the curators only.', 'Un’anteprima solo per la curatela.') }[c.vis])}
-      ${grp('03', X('Languages', 'Lingue'), `<div class="dl-chips">${[['it', 'Italiano'], ['en', 'English']].map(([k, t]) => chip('lang', k, t, c.langs.includes(k))).join('')}</div>`, X('The phone opens in the visitor’s language, if it is one of these.', 'Il telefono si apre nella lingua del visitatore, se è una di queste.'))}
-      ${grp('04', X('When', 'Quando'), `<div class="pb-dates"><label><span class="lab">${X('From', 'Dal')}</span><input type="date" data-pubdate="from" value="${esc(c.from)}"></label><label><span class="lab">${X('To', 'Al')}</span><input type="date" data-pubdate="to" value="${esc(c.to)}"></label></div>
-        <p class="lab sty-sub">${X('When the exhibition ends, the map', 'Quando la mostra finisce, la mappa')}</p><div class="dl-chips">${chip('after', 'archive', X('Stays online', 'Resta online'), c.after === 'archive')}${chip('after', 'close', X('Goes offline', 'Va offline'), c.after === 'close')}</div>
-        <p class="t-body m">${c.after === 'archive' ? X('Marked “closed exhibition”: it can still be read, as an archive.', 'Con la scritta “mostra chiusa”: si può ancora leggere, come archivio.') : X('The QR codes open a page that says the exhibition has ended.', 'I QR aprono una pagina che dice che la mostra è finita.')}</p>`, '')}
+      ${grp('03', X('Languages', 'Lingue'), (() => {
+        if (c.langs.length > PUB_MAX) c.langs = c.langs.slice(0, PUB_MAX);
+        const full = c.langs.length >= PUB_MAX, shown = [...new Set(['it', 'en'].concat(c.langs))];
+        const one = k => { const on = c.langs.includes(k); return `<button type="button" class="chip ${on ? 'on' : ''}" data-pub="lang|${k}" aria-pressed="${on}" ${!on && full ? 'disabled' : ''}>${PUB_LANGS[k] || k}</button>`; };
+        const rest = Object.keys(PUB_LANGS).filter(k => !shown.includes(k)).sort((a, b) => PUB_LANGS[a].localeCompare(PUB_LANGS[b]));
+        const other = PUB_OTHER && !full
+          ? `<select class="pb-lsel" data-publang aria-label="${X('Other language', 'Altra lingua')}"><option value="">${X('Choose a language', 'Scegli una lingua')}</option>${rest.map(k => `<option value="${k}">${PUB_LANGS[k]}</option>`).join('')}</select>`
+          : `<button type="button" class="chip" data-publother ${full ? 'disabled' : ''}>${X('Other', 'Altra')} +</button>`;
+        return `<div class="dl-chips">${shown.map(one).join('')}${other}</div>`;
+      })(), X('The phone opens in the visitor’s language, if it is one of these.', 'Il telefono si apre nella lingua del visitatore, se è una di queste.'))}
+      ${grp('04', X('When', 'Quando'), `<div class="pb-when"><div class="pb-dates"><label><span class="lab">${X('From', 'Dal')}</span><input type="date" data-pubdate="from" value="${esc(c.from)}"></label><label><span class="lab">${X('To', 'Al')}</span><input type="date" data-pubdate="to" value="${esc(c.to)}"></label></div></div>`, '')}
       <div class="dl-g pb-go">${state}${qrOld ? `<p class="t-body m">${X('The QR codes you downloaded point to an older address: download them again.', 'I QR code scaricati puntano a un indirizzo precedente: riscaricali.')} <a class="link" href="download.html">${X('Download', 'Scarica')}</a></p>` : ''}</div></div>`;
-    const cur = INS.prev || (live.find(w => w.artist === 'Ranti Bam') || live[0]).pos;
-    const right = `<div class="pb-prev"><div class="sty-ph-top"><span class="lab">${X('Preview', 'Anteprima')}</span>
-      <select class="sty-sel" data-pubprev>${live.map(w => `<option value="${w.pos}" ${+cur === w.pos ? 'selected' : ''}>${w.pos} · ${esc(w.artist)}</option>`).join('')}</select></div>
-      <div class="pb-phone"><div class="pb-bar">${pubHost()}?opera=${cur}</div><iframe src="visita.html?opera=${cur}" title="${X('Preview on the phone', 'Anteprima sul telefono')}" loading="lazy"></iframe></div></div>`;
-    return `<div class="pb">${left}${right}</div>`;
+    // no phone preview here: at that size it said nothing (the visitor's page is tried on a real phone)
+    return `<div class="pb pb-solo">${left}</div>`;
   },
   insights() {
     head(X('Insights', 'Analisi'), X('Open the data: Asterism shows where visitors start and which threads they follow.', 'Apri i dati: Asterism mostra da dove parte il pubblico e quali legami segue.'));
@@ -1771,7 +1779,8 @@ document.addEventListener('click', e => {
     MODAL = { ask: true }; bg.classList.add('show'); return; }
   if (ds.aclang) { try { localStorage.setItem('asterism-lang', ds.aclang); } catch (e) {} location.reload(); return; }
   if (ds.acpref) { const [k, v] = ds.acpref.split('|'); ACC.prefs[k] = v; saveAcc(); render(); return; }
-  if (ds.pub) { const [k, v] = ds.pub.split('|'), c = PUB(); if (k === 'lang') { c.langs = c.langs.includes(v) ? (c.langs.length > 1 ? c.langs.filter(x => x !== v) : c.langs) : c.langs.concat(v); } else c[k] = v; save(); render(); return; }
+  if (ds.publother !== undefined) { PUB_OTHER = true; render(); const s = document.querySelector('[data-publang]'); if (s) s.focus(); return; }
+  if (ds.pub) { const [k, v] = ds.pub.split('|'), c = PUB(); if (k === 'lang') { c.langs = c.langs.includes(v) ? (c.langs.length > 1 ? c.langs.filter(x => x !== v) : c.langs) : (c.langs.length < PUB_MAX ? c.langs.concat(v) : c.langs); } else c[k] = v; save(); render(); return; }
   if (ds.acoff !== undefined) { const keep = S.pub; S.pub = null; save(); render(); toast(X('Taken offline', 'Tolta dal pubblico'), () => { S.pub = keep; save(); render(); }); return; }
   if (ds.pubdel !== undefined) { const bg = document.querySelector('.modal-bg'), d = det() || {};
     bg.innerHTML = `<div class="modal ask" role="dialog" aria-modal="true" aria-label="${X('Delete the project', 'Elimina il progetto')}"><p class="lbl">${X('Delete the project', 'Elimina il progetto')}</p>
@@ -1865,6 +1874,7 @@ document.addEventListener('change', e => {
   if (e.target.matches('[data-acinvrole]')) { const r = TEAM_ROLES[e.target.value], h = document.querySelector('[data-acrh]'); if (r && h) h.textContent = X(r[2], r[3]); return; }
   if (e.target.matches('[data-acrole]')) { ACC.team[+e.target.dataset.acrole].role = e.target.value; saveAcc(); return; }
   if (e.target.matches('select[data-acp]')) { ACC[e.target.dataset.acp] = e.target.value; saveAcc(); return; }
+  if (e.target.matches('[data-publang]')) { const c = PUB(), v = e.target.value; if (v && !c.langs.includes(v) && c.langs.length < PUB_MAX) c.langs = c.langs.concat(v); PUB_OTHER = false; save(); render(); return; }
   if (e.target.matches('[data-pubdate]')) { PUB()[e.target.dataset.pubdate] = e.target.value; save(); render(); return; }
   if (e.target.matches('[data-pubprev]')) { INS.prev = +e.target.value; render(); return; }
   if (e.target.matches('[data-stycolor],[data-bgcolor],[data-wcol],[data-ccol],[data-tcol]')) { render(); return; }
