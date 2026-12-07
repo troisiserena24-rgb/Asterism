@@ -457,9 +457,10 @@ const STY = () => { if (!S.style || S.style.v !== 2) S.style = { v: 2 };
   if (S.style) { S.style.qty = 'arms'; S.style.wt = 'same'; }
   if (S.style && S.style.color === 'core') S.style.color = 'ink';
   if (S.style && !S.style.barsV) { if (S.style.con === 'zigzag') S.style.con = 'bars'; S.style.barsV = 1; }
-  if (S.style && !S.style.wdef) { S.style.wdef = 1; S.style.wName = true; S.style.wNum = true; S.style.wTitle = false; }
+  if (S.style && !S.style.wdef) { S.style.wdef = 1; S.style.wName = true; S.style.wNum = false; S.style.wTitle = false; }
   // name and number of the work are both on by default (also for projects made before)
-  if (S.style && !S.style.wdef2) { S.style.wdef2 = 1; S.style.wName = true; S.style.wNum = true; }
+  // the numbers of the works stay off until they are ticked in “Next to each work” (also for projects made before)
+  if (S.style && !S.style.wdef3) { S.style.wdef3 = 1; S.style.wName = true; S.style.wNum = false; }
   if (S.style && S.style.wNum == null) { const s = S.style; s.wNum = s.labels !== 'none'; s.wName = !s.labels || s.labels === 'full' || s.labels === 'name'; s.wTitle = s.title !== 'none'; }
   if (S.style && S.style.fdef !== 2) { S.style.fdef = 2; S.style.fcat = []; }
   return Object.assign(S.style, Object.assign({ title: 'linked', star: 'ast', mark: 'star', qty: 'arms', wt: 'same', fcat: [], ftype: [], out: 'room', color: 'ink', bwV: 2, view: 'constellation', accent: '', bg: 'light', stroke: 'm', plan: 'light', labels: 'full', font: 'grotesk', work: null, wNum: false, wName: true, wTitle: false, wCore: true, wcol: {} }, S.style)); };
@@ -527,7 +528,7 @@ function dvMap(o = {}) {
     const mark = im ? ext + `<rect x="${(p[0] - S2 / 2).toFixed(1)}" y="${(p[1] - S2 / 2).toFixed(1)}" width="${S2.toFixed(1)}" height="${S2.toFixed(1)}" fill="var(--paper)" stroke="var(--ink)" stroke-width="${(1.2 * k * z).toFixed(1)}"/><image href="${esc(w.img)}" x="${(p[0] - S2 / 2).toFixed(1)}" y="${(p[1] - S2 / 2).toFixed(1)}" width="${S2.toFixed(1)}" height="${S2.toFixed(1)}" preserveAspectRatio="xMidYMid slice"/>`
       : NT ? ext + dvStar(p[0], p[1], R, { angles: ang, sw: 2.6 * k * z }, F) : `<circle cx="${p[0]}" cy="${p[1]}" r="${(6 * k + 3) * z}" fill="var(--ink)"/>`;
     const nm = st.wName ? n.toUpperCase() : '', below = im ? S2 / 2 + 30 * z : 84 * z;
-    const ring = o.hl === n ? `<circle cx="${p[0]}" cy="${p[1]}" r="${(R * 1.55).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="${(1.4 * z).toFixed(1)}" stroke-dasharray="${(5 * z).toFixed(1)} ${(5 * z).toFixed(1)}"/>` : '';
+    const ring = `<circle class="dv-hit" cx="${p[0]}" cy="${p[1]}" r="${(R * 1.4).toFixed(1)}" fill="transparent"/>` + (n === sel && !o.phone ? `<circle cx="${p[0]}" cy="${p[1]}" r="${(R * .85).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="${(1.8 * z).toFixed(1)}"/>` : '') + (o.hl === n ? `<circle cx="${p[0]}" cy="${p[1]}" r="${(R * 1.55).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="${(1.4 * z).toFixed(1)}" stroke-dasharray="${(5 * z).toFixed(1)} ${(5 * z).toFixed(1)}"/>` : '');
     g += `<g class="dv-st${off ? ' off' : ''}" data-vn="${esc(n)}"${c}>${ring}${mark}${!st.wNum ? '' : `<text class="dv-num" style="font-size:${30 * z}px" x="${p[0] + (im ? S2 / 2 + 8 * z : 36 * z)}" y="${p[1] - (im ? S2 / 2 : 36 * z)}">${w.pos}</text>`}${nm ? `<text class="dv-nm" style="font-size:${24 * z}px" x="${p[0]}" y="${p[1] + below}" text-anchor="middle">${esc(nm)}</text>` : ''}${dvTitle(w, p, z, (nm ? below / z : im ? S2 / 2 / z : 58), st.wTitle && (on || (sel && inv.has(n))))}</g>`; });
   const VWb = rot ? PH : PW, VHb = rot ? PW : PH;
   return `<svg class="dvH" viewBox="${rot ? `-16 -16 ${VWb + 32} ${VHb + 32}` : `-60 -70 ${VWb + 120} ${VHb + 150}`}" role="img" aria-label="${X('Map of the room', 'Mappa della sala')}"><style>${V.CSS}
@@ -554,6 +555,8 @@ function dvLegend() {
   return `<div class="dv-leg">${items.map(([s, t]) => `<span>${s}${t}</span>`).join('')}</div>`;
 }
 // the work with most connections: the preview opens on it, so the threads are visible at once
+// in 06 Style the preview opens on the first work of the room (the one with number 1)
+const dvFirst = () => (S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos)[0] || {}).artist || '';
 const dvMost = () => { const L = dvLinks(), c = n => L.filter(l => l.a === n || l.b === n).length;
   return S.wo.works.filter(w => !w.removed && w.pos).map(w => w.artist).sort((a, b) => c(b) - c(a))[0] || ''; };
 /* Bertin, Sémiologie graphique (1967): every datum is carried by one visual variable, and each variable has properties
@@ -592,10 +595,12 @@ function dvBertinTable() {
     <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
 }
 function dvPreview() {
-  const st = STY(), sel = st.work == null ? dvMost() : st.work;
+  const st = STY(), sel = st.work == null ? dvFirst() : st.work;
   // the phone version is shown in 08 Publish, just before going online
   const sp = st.space || 'room', vw = st.view || 'constellation';
-  return `<div class="dv-screen" style="${dvVars()}">${sp === 'room' && vw === 'plan' ? (sel === '__all' ? dvMap({ all: true }) : dvMap({ sel })) : dvMapSpace(sp, vw, { sel: st.work == null ? (sp === 'room' ? dvMost() : '') : st.work === '__all' ? '' : st.work })}${dvLegend()}</div>`;
+  if (vw === '3d') { const s3 = st.work == null ? (sp === 'room' ? dvFirst() : '') : st.work === '__all' ? '' : st.work;
+    return `<div class="dv-screen" style="${dvVars()}">${dv3d({ sel: s3, space: sp === 'room' ? 'room' : 'all', r3: DV_R3 })}${dvLegend()}</div>`; }
+  return `<div class="dv-screen" style="${dvVars()}">${sp === 'room' && vw === 'plan' ? (sel === '__all' ? dvMap({ all: true }) : dvMap({ sel })) : dvMapSpace(sp, vw, { sel: st.work == null ? (sp === 'room' ? dvFirst() : '') : st.work === '__all' ? '' : st.work })}${dvLegend()}</div>`;
 }
 /* the style on the other spaces: the same choices (sign of the work, shape of the asterisk, colour, weight, writing, background, plan)
    on the plans of the guide. Each work sits on the marker of its room; the connections are those of the project (Room 2, towards and
@@ -692,9 +697,9 @@ function dvMapSpace(space, view = 'plan', o = {}) {
     const mark = img ? `<rect x="${(p[0] - S2 / 2).toFixed(1)}" y="${(p[1] - S2 / 2).toFixed(1)}" width="${S2.toFixed(1)}" height="${S2.toFixed(1)}" fill="var(--paper)" stroke="var(--ink)" stroke-width="1"/><image href="${esc(img)}" x="${(p[0] - S2 / 2).toFixed(1)}" y="${(p[1] - S2 / 2).toFixed(1)}" width="${S2.toFixed(1)}" height="${S2.toFixed(1)}" preserveAspectRatio="xMidYMid slice"/>`
       : dvStar(p[0], p[1], R, { angles: [-1.57, -.52, .52, 1.57, 2.62, 3.67], sw: (r2 ? 1.6 : 1.2) * k * (big ? 1.4 : 1) * ZP }, F);
     // the number sits on its own line, above the name
-    const num = r2 && w && w.pos && st.wNum ? String(w.pos) : '', fsz = (big ? 15 : r2 ? 11 : 9) * ZP, yN = p[1] - R - 5, txt = (s, y) => `<text class="dv-nm" style="font-size:${fsz}px;stroke-width:${3 * ZP}px" x="${p[0].toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${esc(s)}</text>`;
+    const num = r2 && w && w.pos && st.wNum ? String(w.pos) : '', fsz = (big ? 15 : r2 ? 11 : 9) * ZP, yN = p[1] - R - 5, txt = (s, y) => `<text class="dv-nm" style="font-size:${fsz}px;stroke-width:${3 * ZP}px${n === sel && !o.phone ? ';font-weight:600' : ''}" x="${p[0].toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${esc(s)}</text>`;
     const labs = (st.wName ? txt(n.toUpperCase(), yN) : '') + (num ? txt(num, st.wName ? yN - fsz * 1.15 : yN) : '');
-    const ring = o.hl === n ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(R * 1.7).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="${(1 * ZP).toFixed(1)}" stroke-dasharray="${(3 * ZP).toFixed(1)} ${(3 * ZP).toFixed(1)}"/>` : '';
+    const ring = `<circle class="dv-hit" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(R * 1.4).toFixed(1)}" fill="transparent"/>` + (n === sel && !o.phone ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(R * .85).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="${(1.8 * ZP).toFixed(1)}"/>` : '') + (o.hl === n ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(R * 1.7).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="${(1 * ZP).toFixed(1)}" stroke-dasharray="${(3 * ZP).toFixed(1)} ${(3 * ZP).toFixed(1)}"/>` : '');
     g += `<g data-vn="${esc(n)}"${c}${dim(near.has(n))}>${ring}${mark}${labs}${st.wTitle && w && sel && near.has(n) && Lw(w, 'work') ? `<text class="dv-tt" style="font-size:${(big ? 13 : 9.5) * ZP}px;stroke-width:${3 * ZP}px" x="${p[0].toFixed(1)}" y="${(p[1] + R + (big ? 17 : 12) * ZP).toFixed(1)}" text-anchor="middle">${esc(Lw(w, 'work').length > 46 ? Lw(w, 'work').slice(0, 44) + '…' : Lw(w, 'work'))}</text>` : ''}</g>`; });
   const pad = o.phone ? 60 : 0;
   let vb = `${-pad} ${-pad / 2} ${W2 + 2 * pad} ${H2 + pad}`;
@@ -869,7 +874,8 @@ const viView = () => VS.view || (STY().view === 'plan' ? 'plan' : 'constellation
 function viApply() { const j = a => a.length ? a.join(',') : '-'; S.mapCat = VS.cats.length === 4 ? '' : j(VS.cats); S.mapType = j(VS.types); const st = STY(); st.fcat = []; st.ftype = []; }
 
 /* the map */
-function vi3d() { const V = ASTVOCAB, F = dvFam(), st = STY(), T = window.AST_TREE || { works: [], cores: [] }, N = {}, room = VS.space !== 'all';
+// the constellation in depth (06 Style and the visitor): depth is the curatorial core of each work
+function dv3d(o = {}) { const V = ASTVOCAB, F = dvFam(), st = STY(), T = window.AST_TREE || { works: [], cores: [] }, N = {}, room = o.space !== 'all';
   const coreOf = n => { const w = T.works.find(x => x.a === n); if (w) return w.core; const r = S.wo.works.find(x => x.artist === n); return r && (r.cores || [])[0]; };
   if (room) { const live = viLive().map(w => w.artist), Lr = (S.links && S.links.length ? S.links : (window.AST_LINKS || [])).filter(l => l.status !== 'rejected');
     const P0 = S.lay && S.lay.P && live.every(n => S.lay.P[n]) ? S.lay.P : dvForce(live, Lr), cs = [...new Set(live.map(coreOf).filter(Boolean))], nc = cs.length;
@@ -878,20 +884,22 @@ function vi3d() { const V = ASTVOCAB, F = dvFam(), st = STY(), T = window.AST_TR
     cores.forEach((c, i) => { const a = i / cores.length * Math.PI * 2, gx = Math.cos(a) * 470, gz = Math.sin(a) * 470, gy = (i % 2 ? 1 : -1) * 120, ws = T.works.filter(w => w.core === c.id), r = ws.length < 2 ? 0 : 40 + ws.length * 12;
       ws.forEach((w, j) => { const b = -Math.PI / 2 + j / ws.length * Math.PI * 2; N[w.a] = [(gx + Math.cos(b) * r * Math.cos(a + Math.PI / 2)) * .8, (gy + Math.sin(b) * r * 1.2) * .8, (gz + Math.cos(b) * r * Math.sin(a + Math.PI / 2)) * .8]; }); }); }
   const xl = room ? [] : (S.xlinks || []).filter(l => l.status !== 'rejected').map(l => Object.assign({}, l, { type: l.type === 'contrast' ? 'contrast' : 'affinity', c4: CAT4[l.cat] || 'tema' }));
-  let L = [...dvLinks(), ...xl].filter(l => N[l.a] && N[l.b] && dvPass(l)); const sel = N[VS.sel] ? VS.sel : '';
+  let L = [...dvLinks(), ...xl].filter(l => N[l.a] && N[l.b] && dvPass(l)); const sel = N[o.sel] ? o.sel : '';
   const near = new Set(sel ? [sel, ...L.filter(l => l.a === sel || l.b === sel).flatMap(l => [l.a, l.b])] : []);
-  if (VS.space === 'work' && sel) { L = L.filter(l => l.a === sel || l.b === sel); Object.keys(N).forEach(n => { if (!near.has(n)) delete N[n]; }); }
-  const [ry, rx] = VS.r3, c = Math.cos(ry), s = Math.sin(ry), cX = Math.cos(rx), sX = Math.sin(rx), D = 1700, Q = {};
+  if (o.space === 'work' && sel) { L = L.filter(l => l.a === sel || l.b === sel); Object.keys(N).forEach(n => { if (!near.has(n)) delete N[n]; }); }
+  const [ry, rx] = o.r3, c = Math.cos(ry), s = Math.sin(ry), cX = Math.cos(rx), sX = Math.sin(rx), D = 1700, Q = {};
   Object.entries(N).forEach(([n, [x, y, z]]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); Q[n] = { x: x2 * k, y: y3 * k, z: z3, k }; });
   const zs = Object.values(Q).map(q => q.z), z0 = Math.min(...zs), z1 = Math.max(...zs), fade = z => z1 > z0 ? .32 + .68 * (z - z0) / (z1 - z0) : 1, big = room ? 1.45 : .8, items = [];
-  L.forEach(l => { const p = Q[l.a], q = Q[l.b], t = l.a === sel || l.b === sel, op = fade((p.z + q.z) / 2) * (sel && !t ? .14 : VS.hl && t && l.a !== VS.hl && l.b !== VS.hl ? .3 : 1), kk = (p.k + q.k) / 2 * big;
+  L.forEach(l => { const p = Q[l.a], q = Q[l.b], t = l.a === sel || l.b === sel, op = fade((p.z + q.z) / 2) * (sel && !t ? .14 : o.hl && t && l.a !== o.hl && l.b !== o.hl ? .3 : 1), kk = (p.k + q.k) / 2 * big;
     items.push([(p.z + q.z) / 2, `<g opacity="${op.toFixed(2)}">${V.thread([p.x, p.y], [q.x, q.y], dvTL(l), { k: 1.2 * kk, w: 1.3 * dvKL() * kk, bend: 0, contrast: F.con, ra: 16 * kk, rb: 16 * kk })}</g>`]); });
-  Object.entries(Q).forEach(([n, q]) => { const k = q.k * big, op = fade(q.z) * (sel && !near.has(n) ? .15 : 1), w = viLive().find(x => x.artist === n);
-    const ring = VS.hl === n ? `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(26 * k).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="4 4"/>` : '';
-    items.push([q.z + .01, `<g data-vn="${esc(n)}" opacity="${op.toFixed(2)}">${ring}${dvStar(q.x, q.y, 15 * k, { angles: [-1.57, -.52, .52, 1.57, 2.62, 3.67], sw: 1.5 * k }, F)}${st.wName !== false ? `<text class="dv-nm" style="font-size:${(11 * k).toFixed(1)}px;stroke-width:${(3 * k).toFixed(1)}px" x="${q.x.toFixed(1)}" y="${(q.y - 20 * k).toFixed(1)}" text-anchor="middle">${esc(w && st.wNum ? w.pos + ' · ' : '')}${esc(n.toUpperCase())}</text>` : ''}</g>`]); });
+  Object.entries(Q).forEach(([n, q]) => { const k = q.k * big, op = n === sel ? 1 : fade(q.z) * (sel && !near.has(n) ? .15 : 1), w = viLive().find(x => x.artist === n);
+    // the chosen work: a thin circle and its name in bold, as in the other views
+    const ring = (n === sel ? `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(13 * k).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="${(1.8 * k).toFixed(1)}"/>` : '') + (o.hl === n ? `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(26 * k).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="4 4"/>` : '');
+    items.push([q.z + .01, `<g data-vn="${esc(n)}" opacity="${op.toFixed(2)}">${ring}${dvStar(q.x, q.y, 15 * k, { angles: [-1.57, -.52, .52, 1.57, 2.62, 3.67], sw: 1.5 * k }, F)}${st.wName !== false ? `<text class="dv-nm" style="font-size:${(11 * k).toFixed(1)}px;stroke-width:${(3 * k).toFixed(1)}px${n === sel ? ';font-weight:600' : ''}" x="${q.x.toFixed(1)}" y="${(q.y - 20 * k).toFixed(1)}" text-anchor="middle">${esc(w && st.wNum ? w.pos + ' · ' : '')}${esc(n.toUpperCase())}</text>` : ''}</g>`]); });
   items.sort((a, b) => a[0] - b[0]);
   const R = Math.max(200, ...Object.values(N).map(([x, y, z]) => Math.hypot(x, y, z))) * (room ? .92 : .95);
   return `<svg class="dvH v3d" viewBox="${(-R).toFixed(0)} ${(-R * 1.1).toFixed(0)} ${(2 * R).toFixed(0)} ${(2.2 * R).toFixed(0)}" role="img" aria-label="${X('The constellation in 3D: drag to turn it', 'La costellazione in 3D: trascina per ruotarla')}"><style>${V.CSS}.dv-nm{font-family:var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-linejoin:round;letter-spacing:.03em}</style>${items.map(i => i[1]).join('')}</svg>`; }
+const vi3d = () => dv3d({ sel: VS.sel, space: VS.space, r3: VS.r3, hl: VS.hl });
 const viApi = () => ({ S, D, X, esc, coreName, Lw, save, openWork: () => {}, dd, fl, toast, ITL, PLUS });
 // the suggested route of the curator (05 Map): the order of visit, separate from the numbers of the works
 const viRoute = () => window.ASTMAP && ASTMAP.route ? ASTMAP.route(viApi()) : viLive().map(w => w.artist);
@@ -1276,12 +1284,12 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
     const cur = st.work == null ? '__most' : st.work;
     const sp = st.space || 'room', vw = st.view || 'constellation';
     const spDD = dd('sspace', { v: 'all', l: X('Whole exhibition', 'Tutta la mostra'), n: dvSpaceNames('all').length }, sp, DV_SPACES.filter(x => x[0] !== 'all').map(([v, en, it]) => ({ v, l: X(en, it), n: dvSpaceNames(v).length })));
-    const prev = `<div class="sty-prev"><div class="sty-top"><div class="segs mviewseg" role="radiogroup" aria-label="${X('View', 'Vista')}">${[['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')]].map(([v, l]) => `<button type="button" role="radio" aria-checked="${vw === v}" class="${vw === v ? 'on' : ''}" data-sty="view|${v}"><span>${l}</span></button>`).join('')}</div></div>
+    const prev = `<div class="sty-prev"><div class="sty-top"><div class="segs mviewseg" role="radiogroup" aria-label="${X('View', 'Vista')}">${[['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')], ['3d', '3D']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${vw === v}" class="${vw === v ? 'on' : ''}" data-sty="view|${v}"><span>${l}</span></button>`).join('')}</div></div>
       <div class="sty-pvbar"><div class="mg"><span class="lab">${X('Space', 'Spazio')}</span>${spDD}</div>
       <div class="mg"><span class="lab">${X('Work', 'Opera')}</span>${(() => { const ns = dvSpaceNames(sp), pos = n => { const w = live.find(x => x.artist === n); return w ? w.pos : 999; };
         const Lall = [...dvLinks(), ...(S.xlinks || []).filter(l => l.status !== 'rejected')], deg = n => Lall.filter(l => (l.a === n || l.b === n) && ns.includes(l.a) && ns.includes(l.b)).length;
         const items = ns.slice().sort((x, y) => pos(x) - pos(y) || sur(x).localeCompare(sur(y))).map(n => ({ v: n, l: (pos(n) < 999 ? pos(n) + ' · ' : '') + n, n: deg(n) }));
-        const curV = cur === '__most' ? (sp === 'room' ? dvMost() : '__all') : ns.includes(cur) ? cur : '__all';
+        const curV = cur === '__most' ? (sp === 'room' ? dvFirst() : '__all') : ns.includes(cur) ? cur : '__all';
         return dd('swork', { v: '__all', l: X('All the connections', 'Tutte le connessioni'), n: '' }, curV, items); })()}</div>
       <div class="mg sty-q"><span class="lab">${X('Search', 'Cerca')}</span><input type="search" data-styq list="styq-l" placeholder="${X('Artist’s name', 'Nome dell’artista')}" autocomplete="off"><datalist id="styq-l">${dvSpaceNames(sp).map(n => `<option value="${esc(n)}">`).join('')}</datalist></div></div>
       <div class="dv-prev">${dvPreview()}</div><div class="mzoom szoom" role="group" aria-label="Zoom"><button type="button" data-sz="+" aria-label="Zoom in">+</button><button type="button" data-sz="-" aria-label="Zoom out">−</button><button type="button" data-sz="0">${X('Fit', 'Adatta')}</button></div></div>`;
@@ -1894,7 +1902,9 @@ function spin() {
   const loop = t => { a += (t - last) * speed; last = t; draw(a); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 }
 
-/* Style preview: zoom with the wheel or the buttons, drag to move, search an artist */
+// the turn of the 3D preview in 06 Style (around the vertical and the horizontal axis)
+const DV_R3 = [-.5, -.18];
+/* Style preview: zoom with the wheel or the buttons, drag to move (in 3D: to turn), search an artist */
 (() => {
   let SZ = { z: 1, x: 0, y: 0 }, PN = null, NOCL = false;
   const svgEl = () => document.querySelector('body[data-page="style"] .dv-prev svg.dvH');
@@ -1912,9 +1922,13 @@ function spin() {
   document.addEventListener('click', e => { if (NOCL) { NOCL = false; e.stopPropagation(); e.preventDefault(); return; }
     const b = e.target.closest('[data-sz]'); if (!b) return; e.stopPropagation(); const v = b.dataset.sz; if (v === '0') { SZ = { z: 1, x: 0, y: 0 }; apply(); } else zoom(SZ.z * (v === '+' ? 1.5 : 1 / 1.5)); }, true);
   document.addEventListener('pointerdown', e => { const s = e.target.closest('body[data-page="style"] .dv-prev svg.dvH'); if (!s || e.button !== 0) return; const m = s.getScreenCTM(); if (!m) return; PN = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: SZ.x, y: SZ.y, k: 1 / m.a, moved: false }; });
-  window.addEventListener('pointermove', e => { if (!PN || e.pointerId !== PN.id) return; const dx = e.clientX - PN.sx, dy = e.clientY - PN.sy; if (!PN.moved && Math.hypot(dx, dy) < 5) return; PN.moved = true; SZ.x = PN.x - dx * PN.k; SZ.y = PN.y - dy * PN.k; apply(); });
+  window.addEventListener('pointermove', e => { if (!PN || e.pointerId !== PN.id) return; const dx = e.clientX - PN.sx, dy = e.clientY - PN.sy; if (!PN.moved && Math.hypot(dx, dy) < 5) return; PN.moved = true;
+    if (STY().view === '3d') { if (!PN.r) PN.r = DV_R3.slice(); DV_R3[0] = PN.r[0] + dx * .006; DV_R3[1] = Math.max(-1.2, Math.min(1.2, PN.r[1] - dy * .006)); const pv = document.querySelector('.dv-prev'), s = svgEl(), vb = s && s.dataset.vb0; if (pv) { pv.innerHTML = dvPreview(); const n = svgEl(); if (n && vb) n.dataset.vb0 = vb; apply(); } return; }
+    SZ.x = PN.x - dx * PN.k; SZ.y = PN.y - dy * PN.k; apply(); });
   const end = e => { if (!PN || e.pointerId !== PN.id) return; if (PN.moved) { NOCL = true; setTimeout(() => { NOCL = false; }, 0); } PN = null; apply(); };
   window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  // a click on an asterisk (or its name) in the preview picks that work, as the Work menu does (a drag to move the map is not a click)
+  document.addEventListener('click', e => { const g = e.target.closest('body[data-page="style"] .dv-prev [data-vn]'); if (!g) return; const st = STY(), n = g.dataset.vn; if (!n || st.work === n) return; st.work = n; save(); setTimeout(render, 0); });
   // search: an exact or single match picks the work in the preview
   const pick = (v, final) => { const q = v.trim().toLowerCase(); if (!q) return; const st = STY(), ns = dvSpaceNames(st.space || 'room');
     const hit = ns.find(n => n.toLowerCase() === q) || (() => { const m = ns.filter(n => n.toLowerCase().includes(q)); return m.length === 1 || final ? m[0] : null; })();

@@ -1723,3 +1723,5 @@ body[data-page="map"] .mroute:hover,body[data-page="map"] .mroute:focus-visible,
 .mpanel .pn-tabs button{all:unset;cursor:pointer;height:32px;padding:0 18px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center}
 .mpanel .pn-tabs button+button{border-left:1px solid var(--ink)}
 .mpanel .pn-tabs button.on{background:var(--ink);color:var(--paper)}
+body[data-page="style"] .dv-prev [data-vn]{cursor:pointer}
+body[data-page="style"] .dv-prev [data-vn]:hover .dv-nm{text-decoration:underline}
