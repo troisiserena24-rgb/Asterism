@@ -170,13 +170,13 @@ window.ASTMAP = (() => {
   /* ---------- the suggested route ----------
      a visiting order, separate from the numbers of the works. Asterism proposes it from the plan
      (from the entrance side to the nearest work, then the nearest to that one…); the curator can reorder it */
-  let ROUTE = false, NUM = false;
+  let ROUTE = false, NUM = false, RLIST = null;
   function proposeRoute() { const pl = Object.values(A.D.plans || {}).find(q => q.spots), ws = works().filter(w => w.pos && pl && pl.spots[w.pos]);
     if (!ws.length) return works().slice().sort((a, b) => (a.pos || 99) - (b.pos || 99)).map(w => w.artist);
     const P = w => pl.spots[w.pos], left = ws.slice().sort((a, b) => P(a)[0] - P(b)[0] || P(a)[1] - P(b)[1]), out = [left[0]], rest = new Set(ws.slice(1).length ? ws.filter(w => w !== left[0]) : []);
     while (rest.size) { const c = P(out[out.length - 1]); let best = null, bd = 1e12; rest.forEach(w => { const q = P(w), d = Math.hypot(q[0] - c[0], q[1] - c[1]); if (d < bd) { bd = d; best = w; } }); out.push(best); rest.delete(best); }
     return [...out.map(w => w.artist), ...works().filter(w => !ws.includes(w)).map(w => w.artist)]; }
-  function route() { const names = works().map(w => w.artist), r = (A.S.route || []).filter(n => names.includes(n));
+  function route() { const names = works().map(w => w.artist); if (RLIST) return RLIST.filter(n => names.includes(n)); const r = (A.S.route || []).filter(n => names.includes(n));
     if (r.length !== names.length) { const add = proposeRoute().filter(n => !r.includes(n)); return A.S.route && A.S.route.length ? [...r, ...add] : proposeRoute(); } return r; }
   // the route on the drawing: a dashed line from stop to stop, and the number of the stop in a small circle (not the number of the work)
   function routeSvg(P, k) { const R = route().filter(n => P[n]); if (R.length < 2) return { line: '', marks: '' };
@@ -806,12 +806,16 @@ window.ASTMAP = (() => {
   }
   function filter(k, v) { if (k === 'view') { view = v || 'constellation'; sel = sel; draw(); return; } if (k === 'scope') { scope = v || 'all'; sel = null; adding = null; LASTW = null; draw(); return; } F[k] = v; if (sel && sel.kind === 'link') { const l = anyLink(sel.id); if (l && !(isX(l.id) ? visibleAll(l) : visible(l))) sel = null; } draw(); }
   /* the same drawing for the visitor's phone: the map exactly as the curator sees it in 05, for one work, the room or the whole exhibition */
-  function render(api, o = {}) { if (!A) A = api; const keep = [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM]; ROUTE = !!o.route; NUM = !!o.num;
+  function render(api, o = {}) { if (!A) A = api; const keep = [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST]; ROUTE = !!o.route; NUM = !!o.num; RLIST = o.rlist || null;
     view = o.view || 'constellation'; scope = o.scope || 'room'; outM = o.out == null ? 1 : o.out; F.cat = o.cat == null ? 'tema' : o.cat; F.type = o.type == null ? '-' : o.type;
     sel = o.link ? { kind: 'link', id: o.link } : o.sel ? { kind: byArtist(o.sel) ? 'node' : 'onode', id: o.sel } : null; if (o.rot) [ROT3, ROTX] = o.rot;
-    let s = ''; try { s = svg(); } finally { [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM] = keep; } return s; }
+    let s = ''; try { s = svg(); } finally { [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST] = keep; } return s; }
   const routeOf = api => { if (!A) A = api; return route(); };
+  // a route chosen by the visitor: these works, from the one in front of them, each time to the nearest on the plan
+  const order = (api, names, start) => { if (!A) A = api; const pl = Object.values(A.D.plans || {}).find(q => q.spots), W = n => byArtist(n), P = n => { const w = W(n); return w && w.pos && pl && pl.spots[w.pos]; };
+    const rest = names.filter(n => n !== start && W(n)), out = [start]; while (rest.length) { const c = P(out[out.length - 1]); let bi = 0, bd = 1e12;
+      rest.forEach((n, i) => { const q = P(n), d = c && q ? Math.hypot(q[0] - c[0], q[1] - c[1]) : 1e9 + i; if (d < bd) { bd = d; bi = i; } }); out.push(rest.splice(bi, 1)[0]); } return out; };
   // the map's own line, for the drawings that explain it (the visitor's welcome)
   const part = (p, q, l, k = 1) => line(p, q, Object.assign({ type: 'affinity' }, l), k, true, '', [null, null]);
-  return { mount, filter, render, part, star: ast, route: routeOf };
+  return { mount, filter, render, part, star: ast, route: routeOf, order };
 })();

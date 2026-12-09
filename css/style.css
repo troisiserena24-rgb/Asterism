@@ -1,8 +1,8 @@
 /* Asterism — landing
    Font: Akzidenz-Grotesk Next (installed on the computer; see assets/fonts/README.txt) */
 /* Layout: fixed header + black ticker; hero with the big asterisk crossing the title, then the information on scroll (Onkruid model) with the asterisk fixed above in difference; a large CTA closes the page. Warm paper white. */
-:root{
-  --paper:#F2F1EE; --muted:#6B6A66; --ink:#0B0B0B; --rule:#0B0B0B; --lime:#C9F68F; --soft:#DADAD5; --white:#FFFFFF;
+:root{--accent:#FF5A28;
+  --paper:#F2F1EE; --muted:#7A5A43; --ink:#0B0B0B; --rule:#0B0B0B; --lime:#C9F68F; --soft:#DADAD5; --white:#FFFFFF;
   --sans:'Akzidenz-Grotesk Next','Akzidenz-Grotesk Pro','Akzidenz-Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif;
   --gutter:max(24px, env(safe-area-inset-left, 0px));
   --head:56px; --tick:24px; --cta:56px; --line:3px;
@@ -23,7 +23,7 @@ a{color:inherit}
 .bar a::before{content:"";position:absolute;left:0;right:0;top:calc((var(--head) - 100%) / -2);bottom:calc((var(--head) - 100%) / -2)}
 .bar a.login{justify-self:end}
 .bar a.mark{justify-self:center;padding:4px 8px;display:grid;place-items:center}
-.bar a:hover,.bar a:focus-visible{background:var(--ink);color:var(--paper);outline:none}
+.bar a:hover,.bar a:focus-visible{background:var(--accent);border-color:var(--accent);color:var(--paper);outline:none}
 .mark svg{width:72px;height:36px;display:block}
 /* centre mark: no pill; when active (landing) or hovered the ellipse fills ink (lime paused for now) */
 .bar a.mark:hover,.bar a.mark:focus-visible,.bar a.mark.on{background:none;color:var(--ink)}
@@ -83,7 +83,7 @@ svg.ast .end{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:butt;stroke-l
   margin-top:150px;min-height:clamp(72px,6.3vw,96px);padding:12px max(24px, env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(var(--gutter) + 8.8px);
   border-top:1px solid var(--rule);background:var(--paper);text-decoration:none;
   font-size:clamp(26px,3.2vw,48px);line-height:.9;letter-spacing:-.04em;text-transform:uppercase;transition:background 0s}
-.cta:hover,.cta:focus-visible{background:var(--ink);color:var(--paper);outline:none}
+.cta:hover,.cta:focus-visible{background:var(--accent);border-color:var(--accent);color:var(--paper);outline:none}
 .cta:active{background:var(--ink);color:var(--soft)}
 .cta svg{width:clamp(28px,3vw,44px);height:auto;flex:none}
 
@@ -157,7 +157,7 @@ p{text-wrap:pretty}
 .marks .ticks i.t3{left:calc(50% + 120px)}
 .marks .ticks i.t4{right:0}
 /* one left edge for the whole column: tagline, ticks, grid (caption follows the grid) */
-.marks .gridp{left:calc(var(--gutter) + 8.8px)}
+.marks .gridp{left:calc(var(--gutter) + 9px)}
 .marks .meta{left:calc(var(--gutter) + 8.8px + 264px)}
 .marks .ticks i.t2{left:264px}
 .marks .ticks i.t3{left:calc(264px + (100% - 264px - 12px) / 2)}
@@ -182,3 +182,12 @@ html.dark .marks .gridp{background-image:linear-gradient(to bottom,rgba(242,241,
 /* the call to action: more air around it */
 .cta{min-height:clamp(104px,8.4vw,132px);padding-top:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .marks .meta{color:var(--muted)}
+/* colori: arancione per la griglia e l'asterisco della landing */
+.marks .gridp{background-image:linear-gradient(to bottom,var(--accent,#FF5A28) 1px,transparent 1px),linear-gradient(to right,var(--accent,#FF5A28) 1px,transparent 1px);border-color:var(--accent,#FF5A28)}
+svg.ast{mix-blend-mode:normal}
+svg.ast line,svg.ast .end{stroke:var(--accent,#FF5A28)}
+/* colori: logo al passaggio del mouse e scritta accanto alla griglia, in arancione */
+.bar a.mark:hover .ring,.bar a.mark:focus-visible .ring,.bar a.mark.on .ring{fill:var(--accent);stroke:var(--accent)}
+.marks .meta{color:var(--muted)}
+/* colori: numeri delle righe in arancione */
+.row .no{color:var(--accent)}
