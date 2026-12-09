@@ -1626,7 +1626,7 @@ body.visit{overscroll-behavior:none}
 .vs-n{font-size:30px;line-height:1;margin-bottom:6px}
 .vs-pick{display:flex;align-items:center;gap:18px;font-size:13px;color:#d6d4ce}
 .vs-pick button{all:unset;cursor:pointer;width:32px;height:32px;border:1px solid #5a5955;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1;color:#fff}
-.vsh{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:80px;padding:40px;box-sizing:border-box;font-family:var(--sans)}
+.vsh-scr{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:80px;padding:40px;box-sizing:border-box;font-family:var(--sans)}
 .vsh-l{max-width:330px}
 .vsh-l h1{text-wrap:wrap;font-weight:400;font-size:34px;line-height:1.05;text-transform:uppercase;margin:16px 0 22px}
 .vsh-re{all:unset;cursor:pointer;font-size:15px;text-decoration:underline;text-underline-offset:3px}
@@ -2035,3 +2035,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;out
 .ga-li:active em{color:var(--paper)}
 .ga-ph{padding-top:2px}
 .ga-big.ga-xl{padding-top:16px}
+/* work card: the curator chooses what visitors read; "why is it here" stands out in orange */
+.modal .mf .mf-x{display:block;margin-top:8px;background:none;border:0;padding:0;font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;color:var(--ink);cursor:pointer}
+.modal .mf .mf-x:hover{background:var(--accent)}
+.modal .mf .mf-gone{display:none;color:var(--muted)}
+.modal .mf.off .mf-gone{display:block}
+.modal .mf.off textarea,.modal .mf.off input,.modal .mf.off .t-body:not(.mf-gone){display:none}
+.modal .mf.off .k{color:var(--muted)}
+.modal .mf.mf-why{box-shadow:inset 3px 0 0 var(--accent);margin-left:-14px;padding-left:14px}
+.modal .mf.mf-why .k,.modal .mf.mf-why .opt{color:var(--accent)}
+.modal .mf.mf-why textarea{border-color:var(--accent)}
+.modal .mf.mf-why.off{box-shadow:inset 3px 0 0 var(--soft)}
+.modal .mf.mf-why.off .k,.modal .mf.mf-why.off .opt{color:var(--muted)}

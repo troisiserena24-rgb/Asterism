@@ -878,7 +878,7 @@ function viEnter() { const w = VS.n && viByPos(VS.n);
 const viURL = () => { const w = viLive().find(x => x.artist === VS.sel); return w ? '?opera=' + w.pos : VS.space === 'room' ? '?sala=2' : location.pathname; };
 // in the private preview the address cannot change: the page keeps its own state
 const viHist = () => { if (window.AST_PREVIEW) return; try { history.replaceState(null, '', viURL()); } catch (x) {} };
-const viView = () => VS.view || (STY().view === 'plan' ? 'plan' : 'constellation');
+const viView = () => VS.view && VS.view !== '3d' ? VS.view : (STY().view === 'plan' ? 'plan' : 'constellation');
 // the visitor's filters drive the same renderers as the curator's map
 function viApply() { const j = a => a.length ? a.join(',') : '-'; S.mapCat = VS.cats.length === 4 ? '' : j(VS.cats); S.mapType = j(VS.types); const st = STY(); st.fcat = []; st.ftype = []; }
 
@@ -1100,7 +1100,7 @@ function viNav() { const all = VS.space === 'all' && !VS.route, home = !VS.route
 function VISIT() {
   if (!VS.space) viEnter();
   const d = det() || {}, live = viLive();
-  const views = [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')], ['3d', '3D']];
+  const views = [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')]]; // on the phone the 3D is not a view of its own: it is the constellation in depth
   const sheet = VS.sheet === 1 ? gaWork() : VS.sheet === 2 ? gaRoutes() : VS.sheet === 3 ? gaRoute() : '';
   return `<div class="va ga" style="${dvVars()}">
     <header class="ga-top"><span>Asterism</span><span class="ga-tr"><button class="vi-help" data-vintro="1" aria-label="${X('How to read the map', 'Come leggere la mappa')}">?</button><button class="vi-lang" data-vlang>${ITL ? 'EN' : 'IT'}</button></span></header>
@@ -1160,7 +1160,7 @@ function gaRoute() { const g = VI_GROUPS[VS.rk || ''] || { lab: '', list: [] }, 
 let VSH = -1;
 function viShell() { const live = viLive(); if (VSH < 0) { const c = n => dvLinks().filter(l => l.a === n || l.b === n).length; VSH = live.reduce((b, w, i) => c(w.artist) > c(live[b].artist) ? i : b, 0); } const w = live[VSH] || live[0]; if (!w) return '';
   const url = location.origin + location.pathname + '?opera=' + w.pos;
-  return `<div class="vsh" style="${dvVars()}"><div class="vsh-l"><p class="vi-chip">${X('Visitor side', 'Lato visitatore')}</p><h1>${X('Frame the QR with your phone', 'Inquadra il QR col telefono')}</h1>
+  return `<div class="vsh-scr" style="${dvVars()}"><div class="vsh-l"><p class="vi-chip">${X('Visitor side', 'Lato visitatore')}</p><h1>${X('Frame the QR with your phone', 'Inquadra il QR col telefono')}</h1>
     <a class="vsh-re" href="?opera=${w.pos}">${X('Or try it here on the computer', 'Oppure provalo qui sul computer')}</a></div>
     <div class="vsh-r"><div class="vsh-lab"><span class="vs-n">${w.pos}</span><b>${esc(w.artist.toUpperCase())}</b><i>${esc(Lw(w, 'work'))}</i><svg viewBox="0 0 100 100" width="210" height="210" aria-label="QR">${dlQrPath(url, 0, 0, 100)}</svg></div>
       <div class="vs-pick vsh-pick"><button data-vshw="-1" aria-label="${X('Previous work', 'Opera precedente')}">‹</button><span>${X('Work', 'Opera')} ${w.pos} / ${live.length}</span><button data-vshw="1" aria-label="${X('Next work', 'Opera successiva')}">›</button></div></div></div>`; }
@@ -1679,7 +1679,12 @@ function openWork(i, edit) {
   const paras = t => (t || '').split(/\n\n+/).map(p => `<p>${esc(p)}</p>`).join('');
   const inp = (k, v, ph = '') => `<input data-mf="${k}" value="${esc(v || '')}" placeholder="${esc(ph)}">`;
   const area = (k, v, ph = '', h = 110) => `<textarea data-mf="${k}" placeholder="${esc(ph)}" style="min-height:${h}px">${esc(v || '')}</textarea>`;
-  const row = (k, view, ed, opt) => `<div class="mf"><span class="k">${k}${opt ? `<span class="opt">${opt}</span>` : ''}</span>${edit ? ed : view}</div>`;
+  // every text a visitor reads can be left out by the curator: filled by default, removed with one click (the work keeps it, visitors don't see it)
+  const hid = w.hide || {};
+  const row = (k, view, ed, opt, key, cls = '') => { const off = key && hid[key];
+    const x = key && edit ? `<button type="button" class="mf-x" data-mfhide="${key}" aria-pressed="${!!off}">${off ? X('Show it again', 'Rimetti') : X('Remove', 'Togli')}</button>` : '';
+    const gone = `<span class="mf-gone t-body">${X('Visitors will not see it', 'I visitatori non lo vedranno')}</span>`;
+    return `<div class="mf ${cls} ${off ? 'off' : ''}" ${key ? `data-mrow="${key}"` : ''}><span class="k">${k}${opt ? `<span class="opt">${opt}</span>` : ''}${x}</span>${edit ? ed + gone : off ? gone : view}</div>`; };
   // in editing, the image box itself opens the gallery: + to add, or click the picture to replace it
   const src = MODAL.img || w.img;
   const img = edit ? `<label class="imgpick ${src ? 'has' : ''}">${src ? `<img src="${src}" alt="">` : ''}<span class="imgpick-in">${PLUS}<span>${src ? X('Replace image', 'Sostituisci immagine') : X('Add an image', 'Aggiungi un’immagine')}</span></span><input type="file" accept="image/*" data-imgpick hidden></label>`
@@ -1691,10 +1696,10 @@ function openWork(i, edit) {
     <div class="hero"><div>${img}${cap ? `<p class="cap t-body" style="font-size:12px;line-height:1.3">${esc(cap)}</p>` : ''}</div>
       <div>${edit ? `<div class="heading-edit" style="grid-template-columns:1fr"><span class="lbl">Artist</span>${inp('artist', w.artist)}<span class="lbl">Work</span>${inp('work', work)}<span class="lbl">Year</span>${inp('year', w.year)}<span class="lbl">Medium</span>${inp('medium', medium)}<span class="lbl">${X('Artist’s website or portfolio', 'Sito o portfolio dell’artista')}</span>${inp('link', (w.link || {}).url, 'https://')}</div>`
         : `<h2>${esc(w.artist)}</h2><p class="wk t-body-l">${esc(work)}</p><p class="t-body" style="margin:0 0 6px">${esc([w.year, medium].filter(Boolean).join(' · '))}</p><p class="t-label" style="margin:14px 0 0">${esc(rooms)}</p>${linkHtml(w)}`}</div></div>
-    ${row('Why is it here', w.why ? paras(w.why) : `<span class="why-empty t-body">Not written yet. Tell visitors why this work is in this room, next to the others.</span>`, area('why', w.why, 'Why did you place this work here?'), X('Optional · written by the curator', 'Facoltativo · scritto da chi cura') + (w.sim && w.sim.why ? simTag() : ''))}
-    ${row('Description', `<div class="t-body">${paras(desc)}</div>`, area('desc', desc))}
-    ${row(X('Artist’s thought', 'Pensiero dell’artista'), w.thought ? `<div class="t-body">${paras(w.thought)}</div>` : `<span class="why-empty t-body">${X('Not added. A statement or a quote by the artist about the work, if there is one.', 'Non aggiunto. Una dichiarazione o una citazione dell’artista sull’opera, se c’è.')}</span>`, area('thought', w.thought, X('What the artist says about this work, in their own words', 'Cosa dice l’artista di quest’opera, con le sue parole')), X('Optional · in the artist’s words', 'Facoltativo · con le parole dell’artista') + (w.sim && w.sim.thought ? simTag() : ''))}
-    ${row('Catalogue text', cat ? `<div class="t-body">${paras(cat)}</div>` : '<span class="why-empty t-body">—</span>', area('catalogue', cat, '', 220), cat ? 'From the catalogue · translated from the Italian edition' : '')}
+    ${row('Why is it here', w.why ? paras(w.why) : `<span class="why-empty t-body">Not written yet. Tell visitors why this work is in this room, next to the others.</span>`, area('why', w.why, X('Why did you place this work here, next to the others?', 'Perché hai messo quest’opera qui, accanto alle altre?')), X('Optional, but it gives value to the connections between the works', 'Facoltativo, ma dà valore alle connessioni tra le opere') + (w.sim && w.sim.why ? simTag() : ''), 'why', 'mf-why')}
+    ${row('Description', `<div class="t-body">${paras(desc)}</div>`, area('desc', desc), '', 'desc')}
+    ${row(X('Artist’s thought', 'Pensiero dell’artista'), w.thought ? `<div class="t-body">${paras(w.thought)}</div>` : `<span class="why-empty t-body">${X('Not added. A statement or a quote by the artist about the work, if there is one.', 'Non aggiunto. Una dichiarazione o una citazione dell’artista sull’opera, se c’è.')}</span>`, area('thought', w.thought, X('What the artist says about this work, in their own words', 'Cosa dice l’artista di quest’opera, con le sue parole')), X('Optional · in the artist’s words', 'Facoltativo · con le parole dell’artista') + (w.sim && w.sim.thought ? simTag() : ''), 'thought')}
+    ${row('Catalogue text', cat ? `<div class="t-body">${paras(cat)}</div>` : '<span class="why-empty t-body">—</span>', area('catalogue', cat, '', 220), cat ? 'From the catalogue · translated from the Italian edition' : '', 'catalogue')}
     ${row('Rooms', `<span class="t-body">${esc(rooms)}</span>`, inp('rooms', roomsText(w.rooms), X('e.g. Corderie · Room 2', 'es. Corderie · Sala 2')))}
     ${row('Curatorial cores', cores ? `<span class="t-body">${esc(cores)}</span>` : '<span class="why-empty t-body">Not assigned yet</span>', inp('cores', (w.cores || []).map(coreName).join('  /  '), 'e.g. Knowledge of the body  /  Procession'))}
     <p class="src t-body">${X('Sources', 'Fonti')}  ·  ${S.wo.files.length ? S.wo.files.map(f => esc(f.name)).join('  ·  ') + '  ·  catalogo_in_minor_keys.pdf' : X('added by hand', 'aggiunta a mano')}</p></div></div>`;
@@ -1757,6 +1762,7 @@ function saveModal() {
   if (w.isNew && !g('artist') && !g('work')) { toast(X('Write at least the artist or the title', 'Scrivi almeno l’artista o il titolo')); return; }
   w.artist = g('artist') || w.artist || X('Untitled', 'Senza titolo'); w[k('work')] = g('work'); if (w.isNew) { delete w.isNew; w.short = w.short || g('work'); toast(X('Work added', 'Opera aggiunta')); } w.year = g('year'); w[k('medium')] = g('medium');
   ['why', 'thought'].forEach(k => { const v = g(k); if (w.sim && w.sim[k] && v !== w[k]) delete w.sim[k]; w[k] = v; }); { const u = g('link'); w.link = u ? { url: /^https?:\/\//.test(u) ? u : 'https://' + u, kind: (w.link && w.link.url === u) ? w.link.kind : 'other' } : null; } w[k('desc')] = g('desc'); w[k('catalogue')] = g('catalogue');
+  w.hide = {}; bg.querySelectorAll('.mf.off[data-mrow]').forEach(r => { w.hide[r.dataset.mrow] = 1; });
   w.rooms = parseRooms(g('rooms')); const back = Object.fromEntries(Object.entries(D.coresIt || {}).map(([en, it]) => [it, en]));
   w.cores = g('cores').split('/').map(x => x.trim()).filter(Boolean).map(c => back[c] || c);
   if (PAGE === 'validate') touched('w:' + w.artist);
@@ -1929,6 +1935,7 @@ document.addEventListener('click', e => {
     toast(X('Connection deleted: it leaves the map', 'Connessione eliminata: esce dalla mappa'), () => { l.status = prev; save(); render(); }); return; }
   if (ds.kwvar) { VAL(); const [g, m] = ds.kwvar.split('|'), a = S.val.kwOff[g] = S.val.kwOff[g] || []; const k = a.indexOf(m); if (k >= 0) a.splice(k, 1); else a.push(m); touched('k:' + g); save(); render(); return; }
   if (ds.vdraft !== undefined) { const w = S.wo.works[+ds.vdraft]; w.why = whyDraft(w); touched('w:' + w.artist); save(); render(); openWork(+ds.vdraft, true); const ta = document.querySelector('[data-mf="why"]'); if (ta) { ta.focus(); ta.setSelectionRange(0, ta.value.length); } return; }
+  if (ds.mfhide) { const r = t.closest('.mf'), off = r.classList.toggle('off'); t.setAttribute('aria-pressed', off); t.textContent = off ? X('Show it again', 'Rimetti') : X('Remove', 'Togli'); return; }
   if (ds.detailsEdit !== undefined) { openWork(+ds.detailsEdit, true); return; }
   if (ds.fstatus) { F.status = F.status === ds.fstatus ? '' : ds.fstatus; render(); return; }
   if ('freset' in ds) { Object.assign(F, { venue: '', room: '', core: '', q: '', status: '' }); render(); return; }
