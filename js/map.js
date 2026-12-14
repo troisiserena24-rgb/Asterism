@@ -614,11 +614,11 @@ window.ASTMAP = (() => {
     const nAll = (() => { const inL = new Set(listNames()); return [...links(), ...allX()].filter(l => l.status !== 'rejected' && (inL.has(l.a) || inL.has(l.b))).length; })();
     const pOpen = PANEL || !!sel || !!adding;
     const lb = (l, c) => `<div class="mg1"><span class="lab">${l}</span>${c}</div>`;
-    return `<div class="mtop"><div class="mtl">${viewSeg()}</div><button class="madd mpanel-btn${pOpen ? ' on' : ''}" data-panel aria-expanded="${pOpen}" title="${pOpen ? X('Close the list', 'Chiudi l’elenco') : X('Open the list of works and connections', 'Apri l’elenco delle opere e delle connessioni')}"><span>${X('Works and connections', 'Opere e connessioni')}</span><span class="mpb-n">${listNames().length}</span><svg class="mpb-i" viewBox="0 0 18 14" aria-hidden="true">${pOpen ? '<path d="M5 2l8 10M13 2l-8 10" fill="none" stroke="currentColor" stroke-width="1.4"/>' : '<rect x="0.7" y="0.7" width="16.6" height="12.6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M11.5 0.7v12.6" stroke="currentColor" stroke-width="1.2"/><path d="M8 4.5L5.5 7L8 9.5" fill="none" stroke="currentColor" stroke-width="1.3"/>'}</svg></button></div><div class="mtool mtool1">
+    return `<div class="mtop"><div class="mtl">${viewSeg()}</div></div><div class="mtool mtool1">
         ${lb(X('Space', 'Spazio'), (() => { const T = window.AST_TREE || { works: [] }, cnt2 = v => v === 'room' ? works().filter(w => w.pos).length : T.works.filter(w => v === 'all' || venueOf(w.a) === v).length;
           return A.dd('mscope', { v: 'all', l: X('Whole exhibition', 'Tutta la mostra'), n: cnt2('all') }, scope, SPACES.filter(x => x[0] !== 'all').map(([v, en, it]) => ({ v, l: X(en, it), n: cnt2(v) }))); })())}
         ${lb(X('Core', 'Nucleo'), ddCore)}
-
+        <button class="madd mpanel-btn${pOpen ? ' on' : ''}" data-panel aria-expanded="${pOpen}" title="${pOpen ? X('Close the list', 'Chiudi l’elenco') : X('Open the list of works and connections', 'Apri l’elenco delle opere e delle connessioni')}"><span>${X('Works', 'Opere')}</span><svg class="mpb-i" viewBox="0 0 16 12" aria-hidden="true">${pOpen ? '<path d="M4 1.5l8 9M12 1.5l-8 9" fill="none" stroke="currentColor" stroke-width="1.3"/>' : '<rect x="0.6" y="0.6" width="14.8" height="10.8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M10.5 0.6v10.8" stroke="currentColor" stroke-width="1.1"/>'}</svg></button>
     </div>`;
   }
   function addNear() {

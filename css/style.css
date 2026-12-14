@@ -184,9 +184,12 @@ html.dark .marks .gridp{background-image:linear-gradient(to bottom,rgba(242,241,
 .marks .meta{color:var(--muted)}
 /* colori: arancione per la griglia e l'asterisco della landing */
 .marks .gridp{background-image:linear-gradient(to bottom,var(--accent,#FF5A28) 1px,transparent 1px),linear-gradient(to right,var(--accent,#FF5A28) 1px,transparent 1px);border-color:var(--accent,#FF5A28)}
-/* the asterisk keeps its old blend (difference): its stroke is the colour that, subtracted from the paper, gives the orange #FF5A28 */
+/* the asterisk: a white copy in difference (black on the paper, white on the black) and an orange copy above in lighten
+   -> orange on the paper, white across the black text and bars */
 svg.ast{mix-blend-mode:difference}
-svg.ast line,svg.ast .end{stroke:#0D97C6}
+svg.ast line,svg.ast .end{stroke:#fff}
+svg.ast.ast-or{mix-blend-mode:lighten}
+svg.ast.ast-or line{stroke:var(--accent,#FF5A28)}
 /* colori: logo al passaggio del mouse e scritta accanto alla griglia, in arancione */
 .bar a.mark:hover .ring,.bar a.mark:focus-visible .ring,.bar a.mark.on .ring{fill:var(--accent);stroke:var(--accent)}
 .marks .meta{color:var(--muted)}

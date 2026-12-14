@@ -8,6 +8,10 @@ track.innerHTML=seq.repeat(2);
 const NS='http://www.w3.org/2000/svg',arms=document.getElementById('arms'),stage=document.getElementById('stage');
 const A0=[0,30,90,150,180,210,270,330];
 const lines=A0.map(()=>{const l=document.createElementNS(NS,'line');l.setAttribute('stroke-width',1.6);arms.appendChild(l);return l;});
+// a second, orange copy on top (blend: lighten). Under it the white copy (blend: difference) turns black where the page is light and white where it is dark,
+// so the asterisk reads orange on the paper and white across the black text and bars
+const ast2=document.getElementById('ast').cloneNode(false);ast2.id='ast2';ast2.classList.add('ast-or');const arms2=document.createElementNS(NS,'g');ast2.appendChild(arms2);document.getElementById('ast').after(ast2);
+const lines2=A0.map(()=>{const l=document.createElementNS(NS,'line');l.setAttribute('stroke-width',1.6);arms2.appendChild(l);return l;});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rad=d=>d*Math.PI/180,rn=(a,b)=>a+Math.random()*(b-a),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 // distance from (cx,cy) to the stage edge along angle deg
@@ -35,7 +39,7 @@ function draw(now){
   const cx=W/2+mix(T.from.dx,T.to.dx)*W,cy=H*0.49+mix(T.from.dy,T.to.dy)*H;
   T.from.r.forEach((q,i)=>{const z=T.to.r[i],a=mix(q.a,z.a),f=mix(q.f,z.f),b=mix(q.b,z.b);
     const dx=Math.cos(rad(a)),dy=Math.sin(rad(a)),F=reach(W,H,cx,cy,a)*f,B=reach(W,H,cx,cy,a+180)*b;
-    const l=lines[i];l.setAttribute('x1',cx-dx*B);l.setAttribute('y1',cy-dy*B);l.setAttribute('x2',cx+dx*F);l.setAttribute('y2',cy+dy*F);});
+    for(const l of [lines[i],lines2[i]]){l.setAttribute('x1',cx-dx*B);l.setAttribute('y1',cy-dy*B);l.setAttribute('x2',cx+dx*F);l.setAttribute('y2',cy+dy*F);}});
 }
 // the asterisk moves only with the scroll: a virtual clock advances with the distance scrolled (up or down),
 // so the same animation plays while you scroll and stops when you stop. At load it stays as the regular asterisk.
