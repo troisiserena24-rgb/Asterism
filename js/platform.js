@@ -16,11 +16,13 @@ const blank = () => ({
 });
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
+// proximity is no longer a relation: the visitor already perceives which works stand side by side
+try { if (S.links) S.links = S.links.filter(l => l.type !== 'proximity'); if (S.xlinks) S.xlinks = S.xlinks.filter(l => l.type !== 'proximity'); } catch (e) {}
 if (new URLSearchParams(location.search).has('new')) { S = blank(); history.replaceState(null, '', location.pathname); }
 // the visitor's page never writes: on a visitor's phone there is no project, so it reads the published one (here, the case study)
 if (PAGE === 'visit' && !(S.wo && S.wo.works && S.wo.works.length)) { S.wo = { files: [], works: clone(D.works.list) };
   // what the curator published (here: the case study as it was published), so a phone sees the same map as the desktop
-  const PUB = window.AST_PUB; if (PUB) ['links', 'xlinks', 'lay', 'style', 'mapCat', 'mapType', 'route'].forEach(k => { if (PUB[k] !== undefined) S[k] = clone(PUB[k]); }); }
+  const PUB = window.AST_PUB; if (PUB) ['links', 'xlinks', 'lay', 'style', 'mapCat', 'mapType', 'route'].forEach(k => { if (PUB[k] !== undefined) S[k] = clone(PUB[k]); }); if (S.links) S.links = S.links.filter(l => l.type !== 'proximity'); if (S.xlinks) S.xlinks = S.xlinks.filter(l => l.type !== 'proximity'); }
 /* simulated "why is it here" and "artist's thought" for the case study (js/sim-texts.js): fill only empty fields, once, and mark them as simulated */
 (() => { const SIM = window.AST_SIM || {}; const fill = w => { const t = SIM[w.artist]; if (!t) return; w.sim = w.sim || {};
   ['why', 'thought'].forEach(k => { if (!(w[k] || '').trim() && t[k]) { w[k] = t[k]; w.sim[k] = 1; } }); };
@@ -404,7 +406,7 @@ const DV_TYPEC = { light: { affinity: '#2B3CFF', contrast: '#D9480F', proximity:
 const DV_WPAL = { light: ['#2B3CFF', '#D9480F', '#0E7C4A', '#8A3FD1', '#B8860B', '#C2185B', '#00838F', '#5D4037', '#6D8F00', '#E85D75', '#1B4F72'], dark: ['#8FA8FF', '#FF8A5C', '#4FD69C', '#C79BFF', '#F2C94C', '#FF7EB3', '#4DD0E1', '#BCAAA4', '#B5D94C', '#FF9AAE', '#7FB3E0'] };
 // the colour of a work when each work has its own: the one the curator chose, otherwise one of the palette by its number
 const dvKL = () => { const st = STY(); return DV_W[st.lw || st.stroke] || 1; };
-const dvMapTypes = () => { const c = typeof S.mapType === 'string' ? S.mapType : '-'; return c === '' ? ['affinity', 'contrast', 'proximity'] : c === '-' ? [] : c.split(','); };
+const dvMapTypes = () => { const c = typeof S.mapType === 'string' ? S.mapType : '-'; return c === '' ? ['affinity', 'contrast'] : c === '-' ? [] : c.split(',').filter(y => y !== 'proximity'); };
 // a relation not ticked in the map is drawn as a plain line: its sign does not appear
 const dvSigns = () => { const st = STY(); return dvMapTypes().filter(y => !st.ftype.length || st.ftype.includes(y)); };
 const dvTL = l => dvSigns().includes(l.type) ? l : Object.assign({}, l, { type: '' });
@@ -482,7 +484,7 @@ const dvVars = () => { const st = STY(), [pa, ink, mut, soft] = dvPaper();
 // the connections the map draws: the ones validated, without those that only repeat a curatorial core; "comes before" is read as a connection
 function dvLinks() {
   const src = S.links && S.links.length ? S.links : (window.AST_LINKS || []).map((l, i) => Object.assign({ id: 'a' + i }, l));
-  return src.filter(l => l.status !== 'rejected').map((l, i) => Object.assign({}, l, { id: l.id || 'd' + i, type: l.type === 'contrast' || l.type === 'proximity' ? l.type : 'affinity', c4: l.type === 'proximity' ? '' : CAT4[l.cat] || 'tema' }));
+  return src.filter(l => l.status !== 'rejected' && l.type !== 'proximity').map((l, i) => Object.assign({}, l, { id: l.id || 'd' + i, type: l.type === 'contrast' || l.type === 'proximity' ? l.type : 'affinity', c4: l.type === 'proximity' ? '' : CAT4[l.cat] || 'tema' }));
 }
 // the connections of a work with works of the other rooms (from the alberatura): [other artist, kind, type, reason]
 // connections towards other rooms: the reviewed ones of the project (S.xlinks), without the rejected; the alberatura if the map was never opened
@@ -872,7 +874,7 @@ const viLive = () => S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => 
 const viByPos = n => viLive().find(w => w.pos === n);
 const viInRoom = n => !!viLive().find(w => w.artist === n);
 // where the visitor comes in decides what they see first
-function viEnter() { const w = VS.n && viByPos(VS.n);
+function viEnter() { const w = (VS.n && viByPos(VS.n)) || viByPos(4) || viLive()[0];
   VS.sel = w ? w.artist : ''; VS.home = VS.sel; VS.hl = ''; VS.space = w || VS.sala ? 'room' : 'all'; VS.sheet = 0; PZ.x = PZ.y = 0; PZ.s = 1;
   if (VS.cats == null) VS.cats = dvMapCats().slice(); if (VS.types == null) VS.types = dvMapTypes().slice(); }
 const viURL = () => { const w = viLive().find(x => x.artist === VS.sel); return w ? '?opera=' + w.pos : VS.space === 'room' ? '?sala=2' : location.pathname; };
@@ -979,16 +981,30 @@ const VI_STEPS = () => { const M = window.ASTMAP && ASTMAP.part, f = n => n.toFi
   // 3 · the stroke says what they share: one line, the four strokes of the map in turn, the word under it
   const cats = ['tema', 'materia', 'gesto', 'contesto'], pa = [46, 62], pb = [240, 62];
   const a3 = svg(`${ST ? ST(pa, 5, 12, 1.9, 'pa') + ST(pb, 5, 12, 1.9, 'pb') : ''}${cats.map((c, i) => `<g class="ia-c" style="animation-delay:${i * 2}s">${M ? M(pa, pb, { c4: c }) : ''}<text x="143" y="114" text-anchor="middle">${X(...CATW[c])}</text></g>`).join('')}`);
+  // the same five works in steps 2 and 3: in 2 their arms grow (one arm for every connection), in 3 the connections arrive between them
+  const P0 = [[30, 40], [148, 18], [266, 46], [84, 120], [208, 126]], N0 = [5, 7, 4, 6, 3];
+  const grow = (p, n, i) => { let o = ''; for (let k = 3; k <= n; k++) { const a = .4 + i * .15 + (k - 3) * .55, b = k < n ? a + .55 : END; o += `<g>${show(a, b)}${ST(p, k, 11, 1.9, 'o' + i)}</g>`; } return o; };
+  const a0 = svg(ST ? P0.map((p, i) => grow(p, N0[i], i)).join('') : '');
+  const V = ASTVOCAB, F = dvFam();
+  const E3 = [[0, 1, 'affinity', 'tema'], [1, 2, 'contrast', 'tema'], [0, 3, 'contrast', 'tema'], [3, 4, 'affinity', 'tema'], [1, 4, 'affinity', 'tema']];
+  const rel = { affinity: X('affinity', 'affinità'), contrast: X('contrast', 'contrasto'), proximity: X('proximity', 'vicinanza') };
+  const aR = svg(`<style>${V.CSS}</style>${E3.map(([i, j, y, c], k) => { const t = .5 + k * .8, q = P0[i], r = P0[j], m = [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2 - 7];
+      return `<g>${show(t, END)}${V.thread(q, r, { type: y, c4: c }, { bend: 0, ra: .09, rb: .09, w: 1.5, contrast: F.con })}</g><g>${show(t, t + .8)}<text class="ia-t" x="${m[0].toFixed(0)}" y="${m[1].toFixed(0)}" text-anchor="middle">${rel[y]}</text></g>`; }).join('')}
+    ${ST ? P0.map((p, i) => ST(p, N0[i], 11, 1.9, 'o' + i)).join('') : ''}`);
+  // 4 · the grammar, drawn one stroke at a time, then the filters
+  const leg = `<svg class="mapsvg ia" viewBox="0 0 300 150" width="100%" height="100%" aria-hidden="true"><style>${V.CSS}</style>${cats.map((c, k) => { const y = 16 + k * 30, t = .3 + k * .7;
+      return `<g>${show(t, END)}<text class="ia-t" x="0" y="${y + 4}">${X(...CATW[c]).toUpperCase()}</text>${V.thread([112, y], [298, y], { type: 'affinity', c4: c }, { bend: 0, ra: .01, rb: .01, w: 1.5, contrast: F.con })}</g>`; }).join('')}
+    <g>${show(3.4, END)}<rect x="0" y="128" width="64" height="20" rx="10" fill="var(--ink)"/><text class="ia-t" x="32" y="142" text-anchor="middle" fill="var(--paper)" style="fill:var(--paper)">${X('FILTERS', 'FILTRI')}</text></g></svg>`;
   return [
-    // 1 · welcome: only type, like the landing's epigraph
-    [X('Welcome to Asterism', 'Benvenuto in Asterism'), X('Every exhibition is held together by links no one sees. Asterism draws them, so you can follow them room by room.', 'Ogni mostra si regge su legami che nessuno vede. Asterism li disegna, così puoi seguirli sala per sala.'), null],
-    [X('Every asterisk is a work', 'Ogni asterisco è un’opera'), X('Its arms are its connections. Tap an asterisk to discover the work and who it speaks with.', 'I suoi bracci sono i suoi legami. Tocca un asterisco per scoprire l’opera e con chi dialoga.'), a2],
-    [X('The stroke tells what they share', 'Il tratto dice cosa le unisce'), X('A theme, a material, a gesture or a context. In Filters you choose which ones to see.', 'Un tema, una materia, un gesto o un contesto. In Filtri scegli quali vedere.'), a3]]; };
+    [X('Welcome to Asterism', 'Benvenuto in Asterism'), X('Explore the connections between the works, find out why each one is here and choose your route through the exhibition space.', 'Esplora le connessioni tra le opere, scopri perché ognuna è qui e scegli il tuo percorso nello spazio della mostra.'), null],
+    [X('Every asterisk is a work', 'Ogni asterisco è un’opera'), X('The more arms it has, the more works it speaks with. Tap it to open the work.', 'Più bracci ha, più opere dialogano con lei. Toccalo per aprire l’opera.'), a0],
+    [X('The works speak to each other', 'Le opere si parlano'), X('Two works can be in affinity or in contrast. The line changes with the relation.', 'Due opere possono essere in affinità o in contrasto. La linea cambia con il rapporto.'), aR],
+    [X('The stroke tells what they share', 'Il tratto dice cosa le unisce'), X('Theme, material, gesture or context. With Filters you choose which ones to see. You find these instructions again in the logo at the top.', 'Tema, materia, gesto o contesto. Con Filtri scegli quali vedere. Queste istruzioni le ritrovi nel logo in alto.'), leg]]; };
 function viIntro() { if (!VS.intro) return ''; const S1 = VI_STEPS(), i = VS.intro - 1, s = S1[i], last = i === S1.length - 1;
-  return `<div class="vi-intro" role="dialog" aria-modal="true" aria-label="${X('How to read the map', 'Come leggere la mappa')}"><div class="vi-card" key="${i}">
-    ${s[2] ? `<div class="vi-ipic">${s[2]}</div><h2>${s[0]}</h2><p class="vi-itx">${s[1]}</p>` : `<div class="vi-wel"><h2>${s[0]}</h2><p class="vi-itx">${s[1]}</p></div>`}
+  return `<div class="vi-intro" role="dialog" aria-modal="true" aria-label="${X('How to read the map', 'Come leggere la mappa')}"><div class="vi-card vi-fix" key="${i}">
+    ${s[2] ? `<div class="vi-ipic">${s[2]}</div>` : '<div class="vi-ipic"></div>'}<h2${s[2] ? '' : ' class="vi-wh"'}>${s[0]}</h2><p class="vi-itx">${s[1]}</p>
     <div class="vi-dots">${S1.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-    <div class="vi-iact">${last ? '' : `<button class="vi-skip" data-vintro="0">${X('Skip', 'Salta')}</button>`}<button class="vi-room" data-vintro="${last ? 0 : i + 2}">${last ? X('Start', 'Inizia') : X('Next', 'Avanti')}</button></div></div></div>`; }
+    <div class="vi-iact">${last ? `<button class="vi-skip vi-ghost" data-vintrofilt>${X('Open the filters', 'Apri i filtri')}</button>` : `<button class="vi-skip" data-vintro="0">${X('Skip', 'Salta')}</button>`}<button class="vi-room" data-vintro="${last ? 0 : i + 2}">${last ? X('Start', 'Inizia') : X('Next', 'Avanti')}</button></div></div></div>`; }
 try { if (PAGE === 'visit') { const k = +sessionStorage.getItem('asterism-vi-step'); sessionStorage.removeItem('asterism-vi-step'); if (k) VS.intro = k; else if (!QS.has('anteprima') && (window.AST_PREVIEW || !localStorage.getItem('asterism-vi-intro'))) VS.intro = 1; } } catch (x) { if (PAGE === 'visit' && !QS.has('anteprima')) VS.intro = 1; }
 // the platform's mark at rest (same drawing as the desktop header)
 const VI_MARK = (() => { const R = 26.5, ry = 11, cx = 30, cy = 15, f = n => n.toFixed(2);
@@ -1028,7 +1044,7 @@ function viFilters() { const V = ASTVOCAB, F = dvFam(), w = VS.sel && viInRoom(V
     <div class="va-fh"><span>${X('Filters', 'Filtri')}</span><button data-vfilt>${X('Done', 'Fatto')}</button></div>
     <p class="va-fl">${X('What to see', 'Cosa vedere')}</p>${spaces.map(([k, l]) => `<button class="va-row rad${VS.space === k ? ' on' : ''}" data-vspace="${k}" aria-pressed="${VS.space === k}"><span class="va-box"></span><span>${l}</span></button>`).join('')}
     <p class="va-fl">${X('What connects them', 'Che cosa le unisce')}</p>${all.map(c => box(VS.cats.includes(c), `data-vcat="${c}"`, ln('affinity', c), X(...CATW[c]), L.filter(l => l.c4 === c).length)).join('')}
-    <p class="va-fl">${X('Relation', 'Rapporto')}</p>${['affinity', 'contrast', 'proximity'].map(y => box(VS.types.includes(y), `data-vtype="${y}"`, ln(y, 'tema'), X(...{ affinity: ['Affinity', 'Affinità'], contrast: ['Contrast', 'Contrasto'], proximity: ['Proximity', 'Vicinanza'] }[y]))).join('')}
+    <p class="va-fl">${X('Relation', 'Rapporto')}</p>${['affinity', 'contrast'].map(y => box(VS.types.includes(y), `data-vtype="${y}"`, ln(y, 'tema'), X(...{ affinity: ['Affinity', 'Affinità'], contrast: ['Contrast', 'Contrasto'], proximity: ['Proximity', 'Vicinanza'] }[y]))).join('')}
     <p class="va-fl">${X('Route', 'Percorso')}</p>${box(VS.route, 'data-vroute', '', X('Show the suggested route', 'Mostra il percorso consigliato'))}
     <button class="va-reset" data-vreset>${X('Back to the curator’s map', 'Torna alla mappa del curatore')}</button></div></div>`; }
 
@@ -1097,7 +1113,7 @@ function viNav() { const all = VS.space === 'all' && !VS.route, home = !VS.route
     <button class="va-ico${all ? ' on' : ''}" data-vnav="all" aria-pressed="${all}" aria-label="${X('The whole exhibition', 'Tutta la mostra')}">${VI_ICO.all}</button>
     <button class="va-home${home ? ' on' : ''}" data-vnav="home" aria-pressed="${home}" aria-label="${X('Back to where you are', 'Torna a dove sei')}">${VI_MARK}</button>
     <button class="va-ico${rt ? ' on' : ''}" data-vnav="route" aria-pressed="${rt}" aria-label="${X('Suggested route', 'Percorso consigliato')}">${VI_ICO.route}</button></nav>`; }
-function VISIT() {
+function VISIT_GRIGLIA() {
   if (!VS.space) viEnter();
   const d = det() || {}, live = viLive();
   const views = [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')]]; // on the phone the 3D is not a view of its own: it is the constellation in depth
@@ -1156,6 +1172,178 @@ function gaRoute() { const g = VI_GROUPS[VS.rk || ''] || { lab: '', list: [] }, 
     <div class="ga-r ga-line"><span>${stops.length} ${stops.length === 1 ? X('work', 'opera') : X('works', 'opere')}</span><span>${X('from', 'da')} ${esc(from || '')}</span></div>
     <div class="ga-grid">${stops.map((n, i) => tile(n, i + 1)).join('')}</div>
     ${gaBar([[`← ${X('Back', 'Indietro')}`, `data-vsheet="${VS.sheetFrom || 1}"`], [X('On the plan', 'Sulla pianta'), `data-vroutepick="${esc(VS.rk || '')}"`], [`${X('Start', 'Inizia')} →`, `data-vroutestart="${esc(VS.rk || '')}"`]])}`; }
+/* ---------- the visitor's app, v3 (designed in Figma with the curator): scan · map · route · diary ---------- */
+/* One scan brings you in; then you move inside the app. The logo at the top opens "about" and the instructions.
+   A route is walked stop by stop; the diary keeps only what you chose in the app (route stops and works you scanned and added). */
+const VBD_KEY = 'asterism-vi-diary';
+const vbDLoad = () => { try { return JSON.parse(localStorage.getItem(VBD_KEY) || '[]'); } catch (x) { return []; } };
+const vbDiaryAdd = (n, how) => { const d = vbDLoad(); if (!n || d.some(x => x.n === n)) return; d.push({ n, how }); try { localStorage.setItem(VBD_KEY, JSON.stringify(d)); } catch (x) {} };
+const VB_ICO = (() => { const sv = (b, w = 24) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">${b}</svg>`;
+  const st = (x, y, r) => [0, 1, 2].map(i => { const a = -Math.PI / 2 + i * Math.PI * 2 / 3; return `M${x} ${y}L${(x + Math.cos(a) * r).toFixed(2)} ${(y + Math.sin(a) * r).toFixed(2)}`; }).join('');
+  return { scan: sv('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M12 8.5v7M9 10.25l6 3.5M9 13.75l6-3.5"/>'),
+    map: sv(`<path d="M4.5 18L12 5.5L19.5 15.5Z" stroke-width="1"/><path d="${st(4.5, 18, 3.4)}${st(12, 5.5, 3.4)}${st(19.5, 15.5, 3.4)}"/>`),
+    route: sv('<path d="M4 19C9 19 8 10 13 11S17 6 20 5" stroke-dasharray="2 2.6"/><circle cx="4" cy="19" r="1.8"/><path d="M20 2.5V7.5M17.8 3.8L22.2 6.2M17.8 6.2L22.2 3.8"/>'),
+    diary: sv('<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 8.5V15.5M9 10.25L15 13.75M9 13.75L15 10.25"/>') }; })();
+const vbTabs = () => [['scan', X('Scan', 'Scansiona')], ['map', X('Map', 'Mappa')], ['route', X('Route', 'Percorso')], ['diary', X('Diary', 'Diario')]];
+const vbBar = () => `<nav class="vb-bar" aria-label="${X('Sections', 'Sezioni')}">${vbTabs().map(([k, l]) => { const on = VS.tab === k || (k === 'map' && VS.tab === 'work' && false); return `<button data-vtab="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span class="ic">${VB_ICO[k]}</span><span class="lb">${l}</span></button>`; }).join('')}</nav>`;
+const vbHead = (t, dark) => `<header class="vb-top${dark ? ' dark' : ''}"><span class="vb-sec">${t}</span><button class="vb-logo" data-vabout aria-label="${X('About Asterism and instructions', 'Cos’è Asterism e istruzioni')}">${VI_MARK}</button><span></span></header>`;
+const vbPlace = () => { const w = viLive()[0], r = w && w.rooms && w.rooms[0]; return r ? `${r[0]} · ${X('Room', 'Sala')} ${r[1]}` : X('Room 2', 'Sala 2'); };
+const vbW = n => viLive().find(w => w.artist === n);
+const vbLink = (a, b) => dvLinks().find(l => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+const VB_REL = { affinity: ['affinity', 'affinità'], contrast: ['contrast', 'contrasto'], proximity: ['proximity', 'vicinanza'] };
+const vbWhy = l => l ? (l.c4 === 'tema' && l.core ? `${X('Theme', 'Tema')} · ${coreName(l.core).toLowerCase()}` : `${X(...CATW[l.c4] || CATW.tema)} · ${X(...VB_REL[l.type] || VB_REL.affinity)}`) : '';
+const vbCap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+// the stage: the curator's own map, moved and zoomed with the fingers
+const vbStage = cls => `<div class="va-stage vb-stage ${cls || ''}${VS.space === 'work' ? ' only' : ''}"><div class="va-pz">${viMapSvg()}</div></div>`;
+
+// the routes from a work: the curators' one, then the threads with more than one work (a route of one work is not a route)
+function vbGroups(sel) { const gs = viGroups(sel); return gs.filter(g => g.k === '' ? g.list.length > 1 : g.list.length > 2).map(g => {
+  const kind = g.k === '' ? X('Curators', 'Curatela') : g.k.startsWith('t:') ? X('Theme', 'Tema') : vbCap(X(...CATW[g.k.slice(2)] || CATW.tema));
+  const desc = g.k === '' ? X('The order designed by those who curated the exhibition.', 'L’ordine pensato da chi ha curato la mostra.') : g.k.startsWith('t:') ? X('Works that share this theme, one after the other.', 'Opere che condividono questo tema, una dopo l’altra.')
+    : ({ materia: X('Works made of related materials.', 'Opere fatte di materiali affini.'), gesto: X('Works born from a similar gesture.', 'Opere che nascono da un gesto simile.'), contesto: X('Works born in a close context.', 'Opere nate in un contesto vicino.') })[g.k.slice(2)] || '';
+  return Object.assign({}, g, { kind, desc }); }); }
+
+function vbWork() { const live = viLive(), sel = VS.sel || VS.home, w = vbW(sel); if (!w) return vbMap();
+  const hid = w.hide || {}, L = dvLinks().filter(l => l.a === sel || l.b === sel), nOut = dvOut(sel, new Set(live.map(x => x.artist))).length;
+  const kw = [...new Set([...(w.cores || []).map(c => coreName(c)), ...Lw(w, 'medium').split(/,| e | and /).map(s => s.trim()).filter(s => s && s.length < 22).slice(0, 3)].map(vbCap))].slice(0, 5);
+  const cat = Lw(w, 'catalogue'), desc = Lw(w, 'desc'), body = !hid.catalogue && cat ? cat : !hid.desc ? desc : '';
+  const paras = t => t.split(/\n\n+/).map(p => `<p>${esc(p)}</p>`).join(''), first = body.split(/\n\n+/)[0];
+  const cnt = c => L.filter(l => l.c4 === c).length;
+  const ln = c => `<svg viewBox="0 0 40 14" width="40" height="14" aria-hidden="true"><style>${ASTVOCAB.CSS}</style>${ASTVOCAB.thread([1, 7], [39, 7], { type: 'affinity', c4: c }, { bend: 0, ra: .01, rb: .01, w: 1.4, contrast: dvFam().con })}</svg>`;
+  const link = w.link && w.link.url ? `<a class="vb-ul" href="${esc(w.link.url)}" target="_blank" rel="noopener">${({ site: X('Artist’s website', 'Sito dell’artista'), gallery: X('Gallery page', 'Pagina della galleria'), biennale: X('Biennale page', 'Pagina della Biennale'), archive: X('Archive', 'Archivio') })[w.link.kind] || X('Website', 'Sito')} ↗</a>` : '';
+  return `${vbHead(X('Work', 'Opera'))}<div class="vb-main vb-page">
+    <p class="vb-place">${esc(vbPlace())}${sel === VS.home ? ' · ' + X('you are here', 'sei qui') : ''}</p>
+    ${w.img ? `<div class="vb-ph"><img src="${esc(w.img)}" alt="${esc(Lw(w, 'work'))}"></div>` : ''}
+    <h1 class="vb-h1">${esc(w.artist)}</h1><p class="vb-sub">${esc(Lw(w, 'work'))}${w.year ? ' · ' + esc(w.year) : ''}</p>
+    ${kw.length ? `<div class="vb-kw">${kw.map(k => `<span>${esc(k)}</span>`).join('')}</div>` : ''}
+    ${!hid.why && w.why ? `<section class="vb-why"><p class="vb-lab">${X('Why it is here', 'Perché è qui')}</p><div class="vb-quote">${paras(w.why)}</div><p class="vb-by">${X('The curators', 'La curatela')}</p></section>` : ''}
+    ${!hid.thought && w.thought ? `<section class="vb-blk"><p class="vb-lab">${X('In the artist’s words', 'Con le parole dell’artista')}</p><p class="vb-th">“${esc(w.thought)}”</p></section>` : ''}
+    ${body ? `<section class="vb-blk"><p class="vb-lab">${X('The work', 'L’opera')}</p><div class="vb-txt">${VS.more ? paras(body) : `<p>${esc(first)}</p>`}</div>
+      ${body !== first ? `<button class="vb-ul" data-vmore>${VS.more ? X('Read less ↑', 'Leggi meno ↑') : X('Read the whole text ↓', 'Leggi tutto il testo ↓')}</button>` : ''}${link ? `<div class="vb-lk">${link}</div>` : ''}</section>` : link ? `<div class="vb-blk">${link}</div>` : ''}
+    <section class="vb-blk"><p class="vb-lab">${X('Connections', 'Connessioni')}</p><div class="vb-tot"><b>${L.length + nOut}</b><span>${X('works speak with this one', 'opere dialogano con questa')}${nOut ? `<br>${nOut} ${X('in other rooms', 'in altre sale')}` : ''}</span></div>
+      ${['tema', 'materia', 'gesto', 'contesto'].map(c => `<div class="vb-cr">${ln(c)}<span>${vbCap(X(...CATW[c]))}</span><em>${cnt(c)}</em></div>`).join('')}</section>
+    <div class="vb-cta"><button class="vb-btn" data-vtab="route" data-vfrom="${esc(sel)}">${X('Where to next?', 'Dove vado adesso?')} →</button></div></div>${vbBar()}`; }
+
+function vbMap() { const views = [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')]], sel = VS.sel, sp = { work: X('Its connections', 'Sue connessioni'), room: X('Room', 'Sala'), all: X('Exhibition', 'Mostra') };
+  const spaces = [sel && viInRoom(sel) ? ['work', X('Only its connections', 'Solo le sue connessioni')] : null, ['room', X('The whole room', 'Tutta la sala')], ['all', X('The whole exhibition', 'Tutta la mostra')]].filter(Boolean);
+  return `${vbHead(X('Map', 'Mappa'))}<p class="vb-place">${esc(VS.space === 'all' ? X('The whole exhibition', 'Tutta la mostra') : vbPlace())}</p>
+    <div class="vb-ctl"><span class="vb-seg">${views.map(([v, l]) => `<button class="${viView() === v ? 'on' : ''}" data-vview="${v}" aria-pressed="${viView() === v}">${l}</button>`).join('')}</span>
+      <span class="vb-seg"><button data-vscope aria-expanded="${!!VS.scope}">${sp[VS.space] || sp.room} ▾</button><button data-vfilt>${X('Filters', 'Filtri')}</button></span>
+      ${VS.scope ? `<div class="vb-menu">${spaces.map(([k, l]) => `<button data-vspace="${k}" class="${VS.space === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}</div>
+    ${vbStage()}
+    <div class="vb-foot">${sel ? `<p class="vb-lab">${sel === VS.home ? X('You are here', 'Sei qui') : X('You are looking at', 'Stai guardando')}</p><button class="vb-name" data-vwork="${esc(sel)}"><span>${esc(sel)}</span><i>→</i></button>` : `<p class="vb-lab">${X('Tap an asterisk', 'Tocca un asterisco')}</p><p class="vb-name0">${viLive().length} ${X('works in this room', 'opere in questa sala')}</p>`}</div>
+    ${vbBar()}${VS.filt ? viFilters() : ''}`; }
+
+function vbRoutes() { const from = VS.from || (VS.sel && viInRoom(VS.sel) ? VS.sel : VS.home); if (!from) return `${vbHead(X('Route', 'Percorso'))}<div class="vb-main vb-page"><h1 class="vb-h1 xl">${X('Where to next?', 'Dove vado adesso?')}</h1><p class="vb-sub">${X('Scan the QR next to a work, or tap one on the map: the routes start from there.', 'Scansiona il QR accanto a un’opera, o toccane una sulla mappa: i percorsi partono da lì.')}</p></div>${vbBar()}`;
+  const gs = vbGroups(from);
+  return `${vbHead(X('Route', 'Percorso'))}<div class="vb-main vb-page"><p class="vb-place">${X('From', 'Da')} ${esc(from)}</p><h1 class="vb-h1 xl">${X('Where to next?', 'Dove vado adesso?')}</h1>
+    <div class="vb-list">${gs.map(g => { const n = g.list.length - 1; return `<button class="vb-card" data-vrk2="${esc(g.k)}"><span class="vb-row"><em>${esc(g.kind)}</em><em>${g.cur ? `${X('stop', 'tappa')} ${g.cur.i} ${X('of', 'di')} ${g.cur.n}` : `${n} ${n === 1 ? X('work', 'opera') : X('works', 'opere')}`} · ${X('in this room', 'in questa sala')}</em></span><span class="vb-row"><b>${esc(g.lab)}</b><i>→</i></span><span class="vb-d">${esc(g.desc)}</span></button>`; }).join('')}</div></div>${vbBar()}`; }
+
+function vbRouteDetail() { const from = VS.from || VS.sel || VS.home, g = vbGroups(from).find(x => x.k === VS.rk2); if (!g) { VS.rk2 = null; return vbRoutes(); }
+  const stops = g.list.slice(1), plan = VS.rv === 'plan';
+  if (plan) { VS.route = true; VS.rlist = g.list; VS.view = 'plan'; VS.space = 'room'; }
+  return `${vbHead(X('Route', 'Percorso'))}<div class="vb-main vb-page${plan ? ' vb-flex' : ''}"><button class="vb-back" data-vrk2="">← ${X('All routes', 'Tutti i percorsi')}</button>
+    <p class="vb-lab">${esc(g.kind)}</p><h1 class="vb-h1 xl">${esc(g.lab)}</h1><p class="vb-sub">${esc(g.desc)}</p>
+    <div class="vb-row vb-info"><span>${stops.length} ${stops.length === 1 ? X('work', 'opera') : X('works', 'opere')} · ${X('from', 'da')} ${esc(g.list[0])}</span><span class="vb-seg sm"><button class="${plan ? '' : 'on'}" data-vrv="list">${X('Works', 'Opere')}</button><button class="${plan ? 'on' : ''}" data-vrv="plan">${X('Plan', 'Pianta')}</button></span></div>
+    ${plan ? vbStage('vb-in') : `<div class="vb-stops">${stops.map((n, i) => { const w = vbW(n), why = vbWhy(vbLink(i ? stops[i - 1] : g.list[0], n)); return `<button class="vb-stop" data-vwork="${esc(n)}"><span class="k">${i + 2}</span><span class="t">${w && w.img ? `<img src="${esc(w.img)}" alt="" loading="lazy">` : ''}</span><span class="x">${why ? `<em>${esc(why)}</em>` : ''}<b>${esc(n)}</b><i>${esc(w ? Lw(w, 'short') : '')}</i></span></button>`; }).join('')}</div>`}
+    <div class="vb-cta"><button class="vb-btn" data-vrstart="${esc(g.k)}">${X('Start the route', 'Inizia il percorso')}</button></div></div>${vbBar()}`; }
+
+function vbActive() { const R = VS.ract, n = R.list.length, cur = R.list[R.i], nxt = R.list[R.i + 1];
+  VS.route = true; VS.rlist = R.list; VS.view = 'plan'; VS.space = 'room'; VS.sel = cur;
+  return `${vbHead(X('Route', 'Percorso'))}<div class="vb-strip"><span>${esc(R.lab)}</span><button data-vrexit>${X('Exit', 'Esci')}</button></div>
+    <div class="vb-prog">${R.list.map((_, k) => `<i class="${k < R.i ? 'done' : k === R.i ? 'cur' : ''}"></i>`).join('')}</div><p class="vb-place">${X('Stop', 'Tappa')} ${R.i + 1} ${X('of', 'di')} ${n}</p>
+    ${vbStage()}
+    <div class="vb-foot"><p class="vb-lab">${X('You are here', 'Sei qui')}</p><button class="vb-name" data-vwork="${esc(cur)}"><span>${esc(cur)}</span><i>→</i></button>${nxt ? `<p class="vb-next">${X('Then', 'Poi')} · ${esc(nxt)}</p>` : ''}
+      <button class="vb-btn" data-vrnext>${nxt ? X('I’m here · next stop →', 'Sono qui · prossima tappa →') : X('End of the route →', 'Fine del percorso →')}</button></div>${vbBar()}${VS.pop ? vbPop() : ''}`; }
+
+function vbEnd() { const E = VS.rend || { lab: '', list: [] };
+  return `${vbHead(X('Route', 'Percorso'))}<div class="vb-strip"><span>${esc(E.lab)} · ${X('completed', 'completato')}</span></div><div class="vb-main vb-page">
+    <h1 class="vb-h1 xl">${X('You finished the route', 'Hai finito il percorso')}</h1><p class="vb-sub">${E.list.length} ${X('works crossed. You find them in your diary, with the constellation you drew.', 'opere attraversate. Le trovi nel tuo diario, insieme alla costellazione che hai disegnato.')}</p>
+    ${vbConst(E.list.map(n => ({ n, how: 'tappa' })))}
+    <div class="vb-cta"><button class="vb-btn" data-vtab="diary">${X('Go to the diary', 'Vai al diario')}</button><button class="vb-btn ghost" data-vrk2="" data-vtab="route">${X('Choose another route', 'Scegli un altro percorso')}</button></div></div>${vbBar()}`; }
+
+// the visitor's own constellation: one asterisk for each work, joined in the order they were crossed (added works hang dashed from where they came)
+function vbConst(d) { const ST = window.ASTMAP && ASTMAP.star, n = d.length; if (!n || !ST) return '';
+  const W = 330, H = 170, P = d.map((x, i) => { const h = [...x.n].reduce((s, c) => s + c.charCodeAt(0), 0); return [24 + (n > 1 ? i * (W - 48) / (n - 1) : (W - 48) / 2), 30 + (h % 7) / 6 * (H - 60)]; });
+  const lines = P.slice(1).map((p, i) => `<path class="ln" d="M${P[i][0].toFixed(1)},${P[i][1].toFixed(1)}L${p[0].toFixed(1)},${p[1].toFixed(1)}" stroke-width="1.4" ${d[i + 1].how === 'added' ? 'stroke-dasharray="3 4"' : ''}/>`).join('');
+  return `<div class="vb-const"><svg class="mapsvg" viewBox="0 0 ${W} ${H}" width="100%" aria-label="${X('Your constellation', 'La tua costellazione')}">${lines}${P.map((p, i) => ST(p, 3 + Math.min(4, i % 5), 10, 1.8, d[i].n)).join('')}</svg></div>`; }
+
+function vbDiary() { const d = vbDLoad().filter(x => vbW(x.n)), rN = (VS.rdone || 0) + (VS.ract ? 1 : 0);
+  const how = { start: X('start', 'inizio'), tappa: X('stop', 'tappa'), added: X('added by you', 'aggiunta da te'), scan: X('scanned', 'scansionata') };
+  return `${vbHead(X('Diary', 'Diario'))}<div class="vb-main vb-page"><h1 class="vb-h1 xl">${X('Your visit', 'La tua visita')}</h1><p class="vb-sub">${X('The works you crossed with Asterism', 'Le opere che hai attraversato con Asterism')}</p>
+    ${d.length ? `${vbConst(d)}<div class="vb-row vb-info"><span>${d.length} ${d.length === 1 ? X('work', 'opera') : X('works', 'opere')}${rN ? ` · ${rN} ${rN === 1 ? X('route', 'percorso') : X('routes', 'percorsi')}` : ''}</span><span>${X('today', 'oggi')}</span></div>
+      <div class="vb-dl">${d.map((x, i) => `<button data-vwork="${esc(x.n)}"><span>${i + 1}&nbsp; ${esc(x.n)}</span><em>${how[x.how] || ''}</em></button>`).join('')}</div>
+      <div class="vb-cta"><button class="vb-btn" data-vsave>${X('I finished the visit', 'Ho finito la visita')}</button></div>`
+    : `<p class="vb-empty">${X('It fills as you go: the stops of the routes you choose, and the works you scan and add.', 'Si riempie mentre visiti: le tappe dei percorsi che scegli e le opere che scansioni e aggiungi.')}</p>`}</div>${vbBar()}`; }
+
+function vbSave() { return `${vbHead(X('End of the visit', 'Fine visita'))}<div class="vb-main vb-page"><h1 class="vb-h1 xl">${X('Save your diary', 'Salva il tuo diario')}</h1>
+  <p class="vb-sub">${X('Create an account to find the constellation of your visit after the exhibition too.', 'Crea un account per ritrovare la costellazione della tua visita anche dopo la mostra.')}</p>
+  <div class="vb-form"><input type="email" placeholder="Email" aria-label="Email"><button class="vb-btn ghost" data-vsaved>${X('Continue with Apple', 'Continua con Apple')}</button><button class="vb-btn ghost" data-vsaved>${X('Continue with Google', 'Continua con Google')}</button></div>
+  <div class="vb-cta"><button class="vb-btn" data-vsaved>${X('Save the diary', 'Salva il diario')}</button><button class="vb-ul" data-vtab="diary">${X('No thanks, the diary stays only on this phone', 'No grazie, il diario resta solo su questo telefono')}</button></div></div>${vbBar()}`; }
+
+function vbScan() { const live = viLive();
+  return `${vbHead(X('Scan', 'Scansiona'), 1)}<div class="vb-main vb-scan"><p class="vb-sh">${X('Frame the QR next to the work', 'Inquadra il QR accanto all’opera')}</p><div class="vb-frame"></div>
+    <p class="vb-sn">${X('In the prototype, choose the work you are in front of', 'Nel prototipo, scegli l’opera che hai davanti')}</p><div class="vb-sl">${live.map(w => `<button data-vscan="${esc(w.artist)}">${w.pos}&nbsp; ${esc(w.artist)}</button>`).join('')}</div></div>${vbBar()}`; }
+
+function vbPop() { const n = VS.pop;
+  return `<div class="vi-intro"><div class="vi-card vb-pop"><p class="vb-lab">${X('You scanned', 'Hai scansionato')}</p><h2>${esc(n)}</h2><p class="vi-itx">${X('It is not in your route. Do you want to add it?', 'Non è nel tuo percorso. Vuoi aggiungerla?')}</p>
+    <button class="vb-btn" data-vpop="add">${X('Add it and continue from here', 'Aggiungila e prosegui da qui')}</button><button class="vb-btn ghost" data-vpop="keep">${X('Continue the route', 'Continua il percorso')}</button></div></div>`; }
+
+function vbAbout() { const V = ASTVOCAB, F = dvFam(), d = det() || {};
+  const ln = (type, c4) => `<svg viewBox="0 0 60 14" width="60" height="14" aria-hidden="true"><style>${V.CSS}</style>${V.thread([1, 7], [59, 7], { type, c4 }, { bend: 0, ra: .01, rb: .01, w: 1.5, contrast: F.con })}</svg>`;
+  const ST = window.ASTMAP && ASTMAP.star;
+  return `<div class="vb-about" role="dialog" aria-label="Asterism"><div class="vb-top"><span class="vb-sec">Asterism</span><span></span><button class="vb-x" data-vabout>${X('Close', 'Chiudi')}</button></div><div class="vb-main vb-page">
+    <h1 class="vb-h1 xl">Asterism</h1><p class="vb-sub">${X('A map of the connections between the works of an exhibition: why each one is here and who it speaks with. Choose a route and walk it room by room.', 'Una mappa delle connessioni tra le opere di una mostra: perché ognuna è qui e con chi dialoga. Scegli un percorso e attraversalo sala per sala.')}</p>
+    <button class="vb-btn ghost" data-vintro="1">${X('See the introduction again', 'Rivedi l’introduzione')}</button>
+    <section class="vb-blk"><p class="vb-lab">${X('How to read the map', 'Come leggere la mappa')}</p>
+      <div class="vb-cr">${ST ? `<svg viewBox="-14 -14 28 28" width="60" height="22" class="vb-ast" aria-hidden="true">${ST([0, 0], 6, 10, 1.8, 'ab')}</svg>` : ''}<span>${X('An asterisk is a work', 'Un asterisco è un’opera')}</span></div>
+      ${['affinity', 'contrast'].map(y => `<div class="vb-cr">${ln(y, 'tema')}<span>${vbCap(X(...VB_REL[y]))}</span></div>`).join('')}
+      ${['tema', 'materia', 'gesto', 'contesto'].map(c => `<div class="vb-cr">${ln('affinity', c)}<span>${vbCap(X(...CATW[c]))}</span></div>`).join('')}</section>
+    <section class="vb-blk"><p class="vb-lab">${X('The exhibition', 'La mostra')}</p><p class="vb-tx">${esc(d.title || 'In Minor Keys')}<br>${esc(vbPlace())}</p></section>
+    <section class="vb-blk"><p class="vb-lab">${X('Language', 'Lingua')}</p><span class="vb-seg"><button class="${ITL ? 'on' : ''}" ${ITL ? '' : 'data-vlang'}>Italiano</button><button class="${ITL ? '' : 'on'}" ${ITL ? 'data-vlang' : ''}>English</button></span></section>
+    <section class="vb-blk"><p class="vb-lab">${X('Account and privacy', 'Account e privacy')}</p><p class="vb-tx">${X('Asterism asks for an account only at the end, if you want to keep your diary. Until then, what you choose stays on this phone.', 'Asterism chiede un account solo alla fine, se vuoi conservare il diario. Fino ad allora, quello che scegli resta su questo telefono.')}</p></section>
+  </div></div>`; }
+
+function VISIT() {
+  if (!VS.space) viEnter();
+  if (!VS.tab) { VS.tab = 'map'; VS.space = 'room'; if (VS.home) vbDiaryAdd(VS.home, 'start'); }
+  if (VS.sheet === 1) { VS.tab = 'work'; VS.sheet = 0; }
+  if (VS.tab !== 'route' || (!VS.ract && VS.rv !== 'plan')) { if (!VS.ract) { VS.route = false; VS.rlist = null; } }
+  const body = VS.tab === 'work' ? vbWork() : VS.tab === 'route' ? (VS.ract ? vbActive() : VS.rend ? vbEnd() : VS.rk2 != null ? vbRouteDetail() : vbRoutes()) : VS.tab === 'diary' ? (VS.save ? vbSave() : vbDiary()) : VS.tab === 'scan' ? vbScan() : vbMap();
+  return `<div class="va vb tab-${VS.tab}" style="${dvVars()}">${body}${VS.about ? vbAbout() : ''}</div>${viIntro()}`; }
+
+document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vtab],[data-vabout],[data-vwork],[data-vrk2],[data-vrv],[data-vrstart],[data-vrnext],[data-vrexit],[data-vscan],[data-vpop],[data-vmore],[data-vscope],[data-vsave],[data-vsaved],[data-vintrofilt],[data-vspace]'); if (!t) return; const ds = t.dataset;
+  const top = () => { const m = document.querySelector('.vb-main'); if (m) m.scrollTop = 0; };
+  if (ds.vspace !== undefined) { VS.scope = false; render(); return; }
+  if (ds.vabout !== undefined) { VS.about = !VS.about; render(); return; }
+  if (ds.vscope !== undefined) { VS.scope = !VS.scope; render(); return; }
+  if (ds.vintrofilt !== undefined) { VS.intro = 0; try { localStorage.setItem('asterism-vi-intro', '1'); } catch (x) {} VS.tab = 'map'; VS.filt = true; render(); return; }
+  if (ds.vmore !== undefined) { VS.more = !VS.more; render(); return; }
+  if (ds.vwork !== undefined) { VS.sel = ds.vwork; VS.tab = 'work'; VS.more = false; VS.about = false; viHist(); render(); top(); return; }
+  if (ds.vrk2 !== undefined) { VS.rk2 = ds.vrk2 === '' && !ds.vtab ? null : ds.vrk2; if (ds.vtab) { VS.rk2 = null; VS.rend = null; } VS.rv = 'list'; VS.tab = 'route'; render(); top(); return; }
+  if (ds.vtab !== undefined) { VS.tab = ds.vtab; VS.about = false; VS.filt = false; VS.scope = false; VS.save = false;
+    if (ds.vfrom) { VS.from = ds.vfrom; VS.rk2 = null; VS.rend = null; }
+    if (VS.tab === 'map' && !VS.ract) { VS.view = VS.view || 'constellation'; PZ.x = PZ.y = 0; PZ.s = 1; }
+    render(); top(); return; }
+  if (ds.vrv !== undefined) { VS.rv = ds.vrv; PZ.x = PZ.y = 0; PZ.s = 1; render(); return; }
+  if (ds.vrstart !== undefined) { const from = VS.from || VS.sel || VS.home, g = vbGroups(from).find(x => x.k === ds.vrstart); if (!g) return;
+    VS.ract = { lab: g.lab, list: g.list.slice(), i: 0 }; VS.rk2 = null; VS.rv = 'list'; vbDiaryAdd(g.list[0], 'tappa'); PZ.x = PZ.y = 0; PZ.s = 1; render(); return; }
+  if (ds.vrnext !== undefined) { const R = VS.ract; if (!R) return;
+    if (R.i < R.list.length - 1) { R.i++; vbDiaryAdd(R.list[R.i], 'tappa'); }
+    else { VS.rend = { lab: R.lab, list: R.list }; VS.ract = null; VS.rdone = (VS.rdone || 0) + 1; VS.route = false; VS.rlist = null; VS.view = 'constellation'; }
+    render(); return; }
+  if (ds.vrexit !== undefined) { VS.ract = null; VS.route = false; VS.rlist = null; VS.view = 'constellation'; VS.tab = 'map'; render(); return; }
+  if (ds.vscan !== undefined) { const n = ds.vscan, R = VS.ract;
+    if (R) { const k = R.list.indexOf(n); if (k >= 0) { R.i = k; vbDiaryAdd(n, 'tappa'); VS.tab = 'route'; } else { VS.pop = n; VS.tab = 'route'; } render(); return; }
+    VS.home = n; VS.sel = n; VS.from = n; VS.rk2 = null; VS.rend = null; vbDiaryAdd(n, 'scan'); VS.tab = 'work'; VS.more = false; viHist(); render(); top(); return; }
+  if (ds.vpop !== undefined) { const R = VS.ract, n = VS.pop; VS.pop = '';
+    if (ds.vpop === 'add' && R) { vbDiaryAdd(n, 'added'); const rest = R.list.slice(R.i + 1).filter(x => x !== n); const ord = window.ASTMAP && ASTMAP.order ? ASTMAP.order(viApi(), [n, ...rest], n) : [n, ...rest];
+      R.list = [...R.list.slice(0, R.i + 1), ...ord]; R.i++; VS.home = n; }
+    render(); return; }
+  if (ds.vsave !== undefined) { VS.save = true; render(); top(); return; }
+  if (ds.vsaved !== undefined) { VS.save = false; toast(X('Prototype · diary saved', 'Prototipo · diario salvato')); render(); return; }
+});
+
 // on a computer: the label of a work with its QR, to be framed with a real phone (the visitor's side is tried on a phone)
 let VSH = -1;
 function viShell() { const live = viLive(); if (VSH < 0) { const c = n => dvLinks().filter(l => l.a === n || l.b === n).length; VSH = live.reduce((b, w, i) => c(w.artist) > c(live[b].artist) ? i : b, 0); } const w = live[VSH] || live[0]; if (!w) return '';
@@ -1372,7 +1560,7 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
     const colNote = (custom, reset) => `<p class="t-body sty-cn">${X('Asterism proposes a colour for each one. Click a dot to change it.', 'Asterism propone un colore per ciascuno. Clicca un pallino per cambiarlo.')}${custom ? ` <button type="button" class="txt-btn" ${reset}>${X('Back to the proposed colours', 'Torna ai colori proposti')}</button>` : ''}</p>`;
     const workRow = st.color !== 'work' ? '' : colNote(Object.keys(st.wcol || {}).length, 'data-wreset') + `<div class="sty-wcols">${dvSpaceNames(st.space || 'room').map(n => S.wo.works.find(w => w.artist === n && !w.removed)).filter(Boolean).sort((a, b) => (a.pos || 99) - (b.pos || 99)).map(w => swRow('data-wcol', w.artist, dvWCol(w.artist), (w.pos ? w.pos + ' · ' : '') + esc(w.artist), curW === w.artist, true)).join('')}</div>`;
     const catRow = st.color !== 'cat' ? '' : colNote(Object.keys(st.ccol || {}).length, 'data-creset') + `<div class="sty-wcols">${dvMapCats().map(c => swRow('data-ccol', c, dvCCol(c), X(...CATW[c]).replace(/^./, m => m.toUpperCase()), false, false)).join('')}</div>`;
-    const typeRow = st.color !== 'type' ? '' : colNote(Object.keys(st.tcol || {}).length, 'data-treset') + `<div class="sty-wcols">${['affinity', 'contrast', 'proximity'].map(y => swRow('data-tcol', y, dvTCol(y), X(...{ affinity: ['Affinity', 'Affinità'], contrast: ['Contrast', 'Contrasto'], proximity: ['Proximity', 'Vicinanza'] }[y]), false, false)).join('')}</div>`;
+    const typeRow = st.color !== 'type' ? '' : colNote(Object.keys(st.tcol || {}).length, 'data-treset') + `<div class="sty-wcols">${['affinity', 'contrast'].map(y => swRow('data-tcol', y, dvTCol(y), X(...{ affinity: ['Affinity', 'Affinità'], contrast: ['Contrast', 'Contrasto'], proximity: ['Proximity', 'Vicinanza'] }[y]), false, false)).join('')}</div>`;
     // the filters: multi-choice chips, none on = all; each shows how many threads it keeps
     const ALL = dvLinks(), TYW = { affinity: ['Affinity', 'Affinità'], contrast: ['Contrast', 'Contrasto'], proximity: ['Proximity', 'Vicinanza'], sequence: ['Sequence', 'Sequenza'] };
     const tsmp = t => `<svg class="dvHs" viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><style>${V.CSS}</style>${V.thread([2, 6], [28, 6], { type: t }, { bend: 0, ra: .01, rb: .01, w: 1.3, contrast: 'bars' })}</svg>`;

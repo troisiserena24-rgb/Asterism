@@ -28,7 +28,7 @@ window.ASTMAP = (() => {
   const CAT_SAVE = { tema: 'theme', materia: 'material', gesto: 'practice', contesto: 'place' };
   // two relations only: the sequence (an arrow, one work before the other) was ambiguous and has been dropped
   // three relations: affinity, contrast, and proximity (works placed next to each other, with the spatial reason)
-  const TYPES = ['affinity', 'contrast', 'proximity'];
+  const TYPES = ['affinity', 'contrast']; // proximity was dropped: the visitor already sees which works stand next to each other
   const STAT = ['suggested', 'confirmed', 'added', 'rejected'];
   const CORE_ORDER = () => A.D.exhibition.cores;
   const T = {
@@ -622,6 +622,7 @@ window.ASTMAP = (() => {
     </div>`;
   }
   function addNear() {
+    return; // proximity is no longer a relation of the map
     if (A.S.nearV || !window.AST_SIM_NEAR || !links().length) return;
     const at = p => works().find(w => w.pos === p);
     window.AST_SIM_NEAR.forEach(([pa, pb, en, it], i) => { const a = at(pa), b = at(pb); if (!a || !b) return;
