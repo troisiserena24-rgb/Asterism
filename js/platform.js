@@ -1225,7 +1225,7 @@ function vbWork() { const live = viLive(), sel = VS.sel || VS.home, w = vbW(sel)
     <p class="vb-place">${esc(vbPlace())}${sel === VS.home ? ' · ' + X('you are here', 'sei qui') : ''}</p>
     ${w.img ? `<div class="vb-ph"><img src="${esc(w.img)}" alt="${esc(Lw(w, 'work'))}"></div>` : ''}
     <h1 class="vb-h1">${esc(w.artist)}</h1><p class="vb-sub">${esc(Lw(w, 'work'))}${w.year ? ' · ' + esc(w.year) : ''}</p>
-    ${kw.length ? `<div class="vb-kw">${kw.map(k => `<span>${esc(k)}</span>`).join('')}</div>` : ''}
+    ${kw.length && !hid.kw ? `<div class="vb-kw">${kw.map(k => `<span>${esc(k)}</span>`).join('')}</div>` : ''}
     ${!hid.why && w.why ? `<section class="vb-why"><p class="vb-lab">${X('Why it is here', 'Perché è qui')}</p><div class="vb-quote">${paras(w.why)}</div><p class="vb-by">${X('The curators', 'La curatela')}</p></section>` : ''}
     ${!hid.thought && w.thought ? `<section class="vb-blk"><p class="vb-lab">${X('In the artist’s words', 'Con le parole dell’artista')}</p><p class="vb-th">“${esc(w.thought)}”</p></section>` : ''}
     ${body ? `<section class="vb-blk"><p class="vb-lab">${X('The work', 'L’opera')}</p><div class="vb-txt">${VS.more ? paras(body) : `<p>${esc(first)}</p>`}</div>
@@ -1894,13 +1894,13 @@ function openWork(i, edit) {
     <div class="hero"><div>${img}${cap ? `<p class="cap t-body" style="font-size:12px;line-height:1.3">${esc(cap)}</p>` : ''}</div>
       <div>${edit ? `<div class="heading-edit" style="grid-template-columns:1fr"><span class="lbl">Artist</span>${inp('artist', w.artist)}<span class="lbl">Work</span>${inp('work', work)}<span class="lbl">Year</span>${inp('year', w.year)}<span class="lbl">Medium</span>${inp('medium', medium)}<span class="lbl">${X('Artist’s website or portfolio', 'Sito o portfolio dell’artista')}</span>${inp('link', (w.link || {}).url, 'https://')}</div>`
         : `<h2>${esc(w.artist)}</h2><p class="wk t-body-l">${esc(work)}</p><p class="t-body" style="margin:0 0 6px">${esc([w.year, medium].filter(Boolean).join(' · '))}</p><p class="t-label" style="margin:14px 0 0">${esc(rooms)}</p>${linkHtml(w)}`}</div></div>
+    ${(() => { const kw = wKw(w); return row(X('Keywords', 'Parole chiave'), kw.length ? `<span class="wk-chips">${kw.map(k => `<span>${esc(k)}</span>`).join('')}</span>` : `<span class="why-empty t-body">${X('None yet', 'Nessuna per ora')}</span>`, area('kw', kw.join(', '), X('e.g. Sewing, Rubber, Body', 'es. Cucito, Gomma, Corpo'), 56), Array.isArray(w.kw) ? X('Yours · separated by commas', 'Tue · separate da una virgola') : X('Suggested by Asterism · separated by commas', 'Proposte da Asterism · separate da una virgola'), 'kw'); })()}
     ${row('Why is it here', w.why ? paras(w.why) : `<span class="why-empty t-body">Not written yet. Tell visitors why this work is in this room, next to the others.</span>`, area('why', w.why, X('Why did you place this work here, next to the others?', 'Perché hai messo quest’opera qui, accanto alle altre?')), X('Optional, but it gives value to the connections between the works', 'Facoltativo, ma dà valore alle connessioni tra le opere') + (w.sim && w.sim.why ? simTag() : ''), 'why', 'mf-why')}
     ${row('Description', `<div class="t-body">${paras(desc)}</div>`, area('desc', desc), '', 'desc')}
     ${row(X('Artist’s thought', 'Pensiero dell’artista'), w.thought ? `<div class="t-body">${paras(w.thought)}</div>` : `<span class="why-empty t-body">${X('Not added. A statement or a quote by the artist about the work, if there is one.', 'Non aggiunto. Una dichiarazione o una citazione dell’artista sull’opera, se c’è.')}</span>`, area('thought', w.thought, X('What the artist says about this work, in their own words', 'Cosa dice l’artista di quest’opera, con le sue parole')), X('Optional · in the artist’s words', 'Facoltativo · con le parole dell’artista') + (w.sim && w.sim.thought ? simTag() : ''), 'thought')}
     ${row('Catalogue text', cat ? `<div class="t-body">${paras(cat)}</div>` : '<span class="why-empty t-body">—</span>', area('catalogue', cat, '', 220), cat ? 'From the catalogue · translated from the Italian edition' : '', 'catalogue')}
     ${row('Rooms', `<span class="t-body">${esc(rooms)}</span>`, inp('rooms', roomsText(w.rooms), X('e.g. Corderie · Room 2', 'es. Corderie · Sala 2')))}
     ${row('Curatorial cores', cores ? `<span class="t-body">${esc(cores)}</span>` : '<span class="why-empty t-body">Not assigned yet</span>', inp('cores', (w.cores || []).map(coreName).join('  /  '), 'e.g. Knowledge of the body  /  Procession'))}
-    ${(() => { const kw = wKw(w); return row(X('Keywords', 'Parole chiave'), kw.length ? `<span class="wk-chips">${kw.map(k => `<span>${esc(k)}</span>`).join('')}</span>` : `<span class="why-empty t-body">${X('None yet', 'Nessuna per ora')}</span>`, inp('kw', kw.join(', '), X('e.g. Sewing, Rubber, Body', 'es. Cucito, Gomma, Corpo')), Array.isArray(w.kw) ? X('Written by the curator · separate them with commas', 'Scritte da chi cura · separale con una virgola') : X('Found by Asterism in the texts · edit them freely, separated by commas', 'Trovate da Asterism nei testi · modificale liberamente, separate da una virgola')); })()}
     <p class="src t-body">${X('Sources', 'Fonti')}  ·  ${S.wo.files.length ? S.wo.files.map(f => esc(f.name)).join('  ·  ') + '  ·  catalogo_in_minor_keys.pdf' : X('added by hand', 'aggiunta a mano')}</p></div></div>`;
   bg.classList.add('show');
   (bg.querySelector('input,textarea,button') || bg).focus();
@@ -1984,7 +1984,7 @@ function render() {
   document.querySelector('main.content').innerHTML = PAGES[PAGE]();
   KEEP.forEach((sel, i) => { const e = document.querySelector(sel); if (e && kept[i]) e.scrollTop = kept[i]; });
   if (Math.abs(scrollY - wy) > 1) scrollTo(0, wy);
-  if (PAGE === 'map' && window.ASTMAP) ASTMAP.mount({ S, D, X, esc, coreName, Lw, save, openWork, dd, fl, toast, ITL, PLUS });
+  if (PAGE === 'map' && window.ASTMAP) ASTMAP.mount({ S, D, X, esc, coreName, Lw, save, openWork, dd, fl, toast, ITL, PLUS, kw: wKw, kwMap });
   sideBars(); fitPhone();
   // the strip follows what you complete on this page
   document.querySelectorAll('.steps a, .steps span.s').forEach((el, i) => { const k = ['exhibition', 'spaces', 'works', 'check', 'map', 'style', 'download', 'publish'][i]; el.classList.toggle('done', !!(S.pub && S.pub.at) || !!k && done[k]().every(Boolean)); });
