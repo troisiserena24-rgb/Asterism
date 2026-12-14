@@ -513,7 +513,7 @@ window.ASTMAP = (() => {
     // each connection: who, what they share, how; you can edit it or delete it
     const item = l => { const o = other(l, name), away = !sameRoom(o, name);
       return `<li class="rv-it"><div class="rv-h">${lineSample(l.type, l.rel, 40, l.type === 'proximity' ? '' : c4(l))}<b>${esc(o)}${away && roomOf(o) ? `<span class="rv-room">${esc(roomEn(roomOf(o)))}</span>` : ''}</b></div>
-        <p class="t-body rv-c">${esc(lc(l, 'content'))}</p><p class="t-body h rv-k">${l.type === 'proximity' ? '' : t('cat', c4(l)) + ', '}${typeWord(l, name)}</p>
+        <p class="t-body rv-c">${esc(lc(l, 'content'))}</p><p class="t-body h rv-k">${l.type === 'proximity' ? '' : t('cat', c4(l)) + ', '}${typeWord(l, name)}${(() => { const W = n => ((A.S.wo.works.find(w => w.artist === n) || {}).cores || []), cr = l.core || W(l.a).find(c => W(l.b).includes(c)); return cr && A.coreName(cr) !== lc(l, 'content') ? `<span class="rv-core">${X('Core', 'Nucleo')} · ${esc(A.coreName(cr))}</span>` : ''; })()}</p>
         <div class="rv-act"><button class="btn ghost" data-pick="${l.id}">${X('Edit', 'Modifica')}</button><button class="link rv-del" data-rv="${l.id}|rejected">${X('Delete', 'Elimina')}</button></div></li>`; };
     const next = last ? `<button class="btn" data-wk-back>${X('All the works', 'Tutte le opere')}</button>` : `<button class="btn" data-wk="${esc(W[i + 1].artist)}">${X('Next work', 'Opera successiva')} →</button>`;
     const tw = treeWork(name);

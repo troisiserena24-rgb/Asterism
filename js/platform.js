@@ -350,6 +350,16 @@ function kwGroups() {
     return { id, name: ((S.val && S.val.kwName) || {})[id] || X(en, it), variants, works };
   }).filter(g => g.works.length >= 2);
 }
+/* keywords of a work: the curator's own list if she wrote one, otherwise the keyword groups Asterism found in its texts
+   plus the materials of the medium. They are editable in the work card and read by visitors on the phone */
+function kwMap() { const m = {}; try { kwGroups().forEach(g => g.works.forEach(a => (m[a] = m[a] || []).push(g.name))); } catch (e) {} return m; }
+function wKw(w, km) { if (Array.isArray(w.kw)) return w.kw;
+  const g = (km || kwMap())[w.artist] || [], med = (Lw(w, 'medium') || '').split(/,|;| e | and /).map(x => x.trim()).filter(x => x && x.length < 22).slice(0, 3);
+  const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+  return [...new Set([...g, ...med].map(cap))].slice(0, 6); }
+/* the curatorial core a connection belongs to: the one written on it (theme links), otherwise the core the two works share */
+function linkCore(l) { if (!l) return ''; if (l.core) return l.core; const W = n => (S.wo.works.find(w => w.artist === n) || {}).cores || [];
+  const a = W(l.a), b = W(l.b); return a.find(c => b.includes(c)) || ''; }
 // the map is validated in its own step: the curator corrects the connections on the map, then validates them all.
 // Any change to a connection afterwards (kind, relation, status) asks to validate again.
 const mapSig = () => JSON.stringify([...(S.links || []), ...(S.xlinks || [])].map(l => [l.a, l.b, l.cat, l.type, l.status]));
@@ -1191,7 +1201,7 @@ const vbPlace = () => { const w = viLive()[0], r = w && w.rooms && w.rooms[0]; r
 const vbW = n => viLive().find(w => w.artist === n);
 const vbLink = (a, b) => dvLinks().find(l => (l.a === a && l.b === b) || (l.a === b && l.b === a));
 const VB_REL = { affinity: ['affinity', 'affinità'], contrast: ['contrast', 'contrasto'], proximity: ['proximity', 'vicinanza'] };
-const vbWhy = l => l ? (l.c4 === 'tema' && l.core ? `${X('Theme', 'Tema')} · ${coreName(l.core).toLowerCase()}` : `${X(...CATW[l.c4] || CATW.tema)} · ${X(...VB_REL[l.type] || VB_REL.affinity)}`) : '';
+const vbWhy = l => { if (!l) return ''; const c = linkCore(l); return `${vbCap(X(...CATW[l.c4] || CATW.tema))} · ${X(...VB_REL[l.type] || VB_REL.affinity)}${c ? ` · ${X('core', 'nucleo')} ${coreName(c)}` : ''}`; };
 const vbCap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 // the stage: the curator's own map, moved and zoomed with the fingers
 const vbStage = cls => `<div class="va-stage vb-stage ${cls || ''}${VS.space === 'work' ? ' only' : ''}"><div class="va-pz">${viMapSvg()}</div></div>`;
@@ -1205,7 +1215,7 @@ function vbGroups(sel) { const gs = viGroups(sel); return gs.filter(g => g.k ===
 
 function vbWork() { const live = viLive(), sel = VS.sel || VS.home, w = vbW(sel); if (!w) return vbMap();
   const hid = w.hide || {}, L = dvLinks().filter(l => l.a === sel || l.b === sel), nOut = dvOut(sel, new Set(live.map(x => x.artist))).length;
-  const kw = [...new Set([...(w.cores || []).map(c => coreName(c)), ...Lw(w, 'medium').split(/,| e | and /).map(s => s.trim()).filter(s => s && s.length < 22).slice(0, 3)].map(vbCap))].slice(0, 5);
+  const kw = wKw(w).slice(0, 6);
   const cat = Lw(w, 'catalogue'), desc = Lw(w, 'desc'), body = !hid.catalogue && cat ? cat : !hid.desc ? desc : '';
   const paras = t => t.split(/\n\n+/).map(p => `<p>${esc(p)}</p>`).join(''), first = body.split(/\n\n+/)[0];
   const cnt = c => L.filter(l => l.c4 === c).length;
@@ -1708,7 +1718,7 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
     const vsw = `<span class="wt-view">${[['list', X('List', 'Elenco')], ['grid', X('Grid', 'Griglia')]].map(([k, l]) => `<button class="${WV === k ? 'on' : ''}" data-wv="${k}" aria-pressed="${WV === k}">${l}</button>`).join('')}</span>`;
     const rows = !listed.length ? '' : WV === 'list'
       ? `<div class="wt" role="table"><div class="wt-h" role="row"><span>N.</span><span>${X('Artist', 'Artista')}</span><span>${X('Work', 'Opera')}</span></div>
-        ${listed.map(({ w, i }) => `<div class="wt-r" role="row" tabindex="0" data-details="${i}"><span>${w.pos || '—'}</span><span>${esc(w.artist || 'Untitled')}</span><span>${esc(Lw(w, 'work') || '—')}</span><button class="ib wt-del" data-del-work="${i}" aria-label="${X('Delete', 'Elimina')} ${esc(w.artist)}">${BIN}</button></div>`).join('')}</div>`
+        ${(() => { const km = kwMap(); return listed.map(({ w, i }) => { const kw = wKw(w, km); return `<div class="wt-r" role="row" tabindex="0" data-details="${i}"><span>${w.pos || '—'}</span><span>${esc(w.artist || 'Untitled')}</span><span>${esc(Lw(w, 'work') || '—')}${kw.length ? `<em class="wt-kw">${kw.map(esc).join(' · ')}</em>` : ''}</span><button class="ib wt-del" data-del-work="${i}" aria-label="${X('Delete', 'Elimina')} ${esc(w.artist)}">${BIN}</button></div>`; }).join(''); })()}</div>`
       : (() => { const g = {}; listed.forEach(o => { const k = roomTxt(o.w); (g[k] = g[k] || []).push(o); });
           return `<div class="wg">${Object.entries(g).map(([k, os]) => `<p class="wg-l">${esc(k)}</p><div class="wg-row">${os.map(({ w, i }) => `<button class="wg-c" data-details="${i}" title="${esc(w.artist)} · ${esc(Lw(w, 'work'))}">${w.img ? `<img src="${w.img}" alt="">` : `<span class="wg-ph">${esc(w.artist)}</span>`}<span class="wg-n">${w.pos || ''}</span></button>`).join('')}</div>`).join('')}</div>`; })();
     const live = S.wo.works.filter(w => !w.removed);
@@ -1890,6 +1900,7 @@ function openWork(i, edit) {
     ${row('Catalogue text', cat ? `<div class="t-body">${paras(cat)}</div>` : '<span class="why-empty t-body">—</span>', area('catalogue', cat, '', 220), cat ? 'From the catalogue · translated from the Italian edition' : '', 'catalogue')}
     ${row('Rooms', `<span class="t-body">${esc(rooms)}</span>`, inp('rooms', roomsText(w.rooms), X('e.g. Corderie · Room 2', 'es. Corderie · Sala 2')))}
     ${row('Curatorial cores', cores ? `<span class="t-body">${esc(cores)}</span>` : '<span class="why-empty t-body">Not assigned yet</span>', inp('cores', (w.cores || []).map(coreName).join('  /  '), 'e.g. Knowledge of the body  /  Procession'))}
+    ${(() => { const kw = wKw(w); return row(X('Keywords', 'Parole chiave'), kw.length ? `<span class="wk-chips">${kw.map(k => `<span>${esc(k)}</span>`).join('')}</span>` : `<span class="why-empty t-body">${X('None yet', 'Nessuna per ora')}</span>`, inp('kw', kw.join(', '), X('e.g. Sewing, Rubber, Body', 'es. Cucito, Gomma, Corpo')), Array.isArray(w.kw) ? X('Written by the curator · separate them with commas', 'Scritte da chi cura · separale con una virgola') : X('Found by Asterism in the texts · edit them freely, separated by commas', 'Trovate da Asterism nei testi · modificale liberamente, separate da una virgola')); })()}
     <p class="src t-body">${X('Sources', 'Fonti')}  ·  ${S.wo.files.length ? S.wo.files.map(f => esc(f.name)).join('  ·  ') + '  ·  catalogo_in_minor_keys.pdf' : X('added by hand', 'aggiunta a mano')}</p></div></div>`;
   bg.classList.add('show');
   (bg.querySelector('input,textarea,button') || bg).focus();
@@ -1953,6 +1964,7 @@ function saveModal() {
   w.hide = {}; bg.querySelectorAll('.mf.off[data-mrow]').forEach(r => { w.hide[r.dataset.mrow] = 1; });
   w.rooms = parseRooms(g('rooms')); const back = Object.fromEntries(Object.entries(D.coresIt || {}).map(([en, it]) => [it, en]));
   w.cores = g('cores').split('/').map(x => x.trim()).filter(Boolean).map(c => back[c] || c);
+  { const kv = g('kw'); if (kv !== undefined && kv !== null) { const n = kv.split(',').map(x => x.trim()).filter(Boolean); const auto = wKw(Object.assign({}, w, { kw: undefined })); if (n.join('|') !== auto.join('|')) w.kw = n; } }
   if (PAGE === 'validate') touched('w:' + w.artist);
   save(); const i = MODAL.i; render(); openWork(i, false);
 }
