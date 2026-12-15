@@ -1015,7 +1015,7 @@ function viIntro() { if (!VS.intro) return ''; const S1 = VI_STEPS(), i = VS.int
     ${s[2] ? `<div class="vi-ipic">${s[2]}</div>` : '<div class="vi-ipic"></div>'}<h2${s[2] ? '' : ' class="vi-wh"'}>${s[0]}</h2><p class="vi-itx">${s[1]}</p>
     <div class="vi-dots">${S1.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     <div class="vi-iact">${last ? `<button class="vi-skip vi-ghost" data-vintrofilt>${X('Open the filters', 'Apri i filtri')}</button>` : `<button class="vi-skip" data-vintro="0">${X('Skip', 'Salta')}</button>`}<button class="vi-room" data-vintro="${last ? 0 : i + 2}">${last ? X('Start', 'Inizia') : X('Next', 'Avanti')}</button></div></div></div>`; }
-try { if (PAGE === 'visit') { const k = +sessionStorage.getItem('asterism-vi-step'); sessionStorage.removeItem('asterism-vi-step'); if (k) VS.intro = k; else if (!QS.has('anteprima') && (window.AST_PREVIEW || !localStorage.getItem('asterism-vi-intro'))) VS.intro = 1; } } catch (x) { if (PAGE === 'visit' && !QS.has('anteprima')) VS.intro = 1; }
+try { if (PAGE === 'visit') { const k = +sessionStorage.getItem('asterism-vi-step'); sessionStorage.removeItem('asterism-vi-step'); if (k) VS.intro = k; else if (!QS.has('anteprima') && (window.AST_PREVIEW || !sessionStorage.getItem('asterism-vi-intro'))) VS.intro = 1; } } catch (x) { if (PAGE === 'visit' && !QS.has('anteprima')) VS.intro = 1; }
 // the platform's mark at rest (same drawing as the desktop header)
 const VI_MARK = (() => { const R = 26.5, ry = 11, cx = 30, cy = 15, f = n => n.toFixed(2);
   const ring = 'M' + [...Array(72)].map((_, i) => { const t = i / 72 * 2 * Math.PI; return f(cx + R * Math.cos(t)) + ' ' + f(cy + ry * Math.sin(t)); }).join('L') + 'Z';
@@ -1207,11 +1207,19 @@ const vbCap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 const vbStage = cls => `<div class="va-stage vb-stage ${cls || ''}${VS.space === 'work' ? ' only' : ''}"><div class="va-pz">${viMapSvg()}</div></div>`;
 
 // the routes from a work: the curators' one, then the threads with more than one work (a route of one work is not a route)
-function vbGroups(sel) { const gs = viGroups(sel); return gs.filter(g => g.k === '' ? g.list.length > 1 : g.list.length > 2).map(g => {
+// the keywords of the room's works, most shared first: suggestions for the visitor's own route
+function vbKeys() { const km = kwMap(), n = {}; viLive().forEach(w => { [...wKw(w, km), ...(w.cores || []).map(coreName)].forEach(k => { n[k] = (n[k] || 0) + 1; }); }); return Object.keys(n).filter(k => n[k] > 1).sort((a, b) => n[b] - n[a]); }
+// the visitor's own route: the works of the room whose keywords, cores or texts speak of the word, walked from where she is
+function vbQuery(from, q) { const t = q.trim().toLowerCase(); if (!t) return null; const km = kwMap();
+  const hit = w => [...wKw(w, km), ...(w.cores || []).map(coreName), Lw(w, 'work'), Lw(w, 'medium'), w.why || ''].join(' ').toLowerCase().includes(t);
+  const m = viLive().filter(w => w.artist !== from && hit(w)).map(w => w.artist);
+  const list = m.length && window.ASTMAP && ASTMAP.order ? ASTMAP.order(viApi(), [from, ...m], from) : [from, ...m];
+  return { k: 'q:' + t, lab: vbCap(q.trim()), list, kind: X('Your search', 'La tua ricerca'), desc: m.length ? `${m.length} ${m.length === 1 ? X('work in this room speaks of it', 'opera di questa sala ne parla') : X('works in this room speak of it, walked from where you are', 'opere di questa sala ne parlano, in ordine da dove sei')}.` : X('No work in this room speaks of it. Try another word.', 'Nessuna opera di questa sala ne parla. Prova un’altra parola.') }; }
+function vbGroups(sel) { const gs = viGroups(sel); const mine = VS.q ? vbQuery(sel, VS.q) : null; return gs.filter(g => g.k === '' ? g.list.length > 1 : g.list.length > 2).map(g => {
   const kind = g.k === '' ? X('Curators', 'Curatela') : g.k.startsWith('t:') ? X('Theme', 'Tema') : vbCap(X(...CATW[g.k.slice(2)] || CATW.tema));
   const desc = g.k === '' ? X('The order designed by those who curated the exhibition.', 'L’ordine pensato da chi ha curato la mostra.') : g.k.startsWith('t:') ? X('Works that share this theme, one after the other.', 'Opere che condividono questo tema, una dopo l’altra.')
     : ({ materia: X('Works made of related materials.', 'Opere fatte di materiali affini.'), gesto: X('Works born from a similar gesture.', 'Opere che nascono da un gesto simile.'), contesto: X('Works born in a close context.', 'Opere nate in un contesto vicino.') })[g.k.slice(2)] || '';
-  return Object.assign({}, g, { kind, desc }); }); }
+  return Object.assign({}, g, { kind, desc }); }).concat(mine && mine.list.length > 1 ? [mine] : []); }
 
 function vbWork() { const live = viLive(), sel = VS.sel || VS.home, w = vbW(sel); if (!w) return vbMap();
   const hid = w.hide || {}, L = dvLinks().filter(l => l.a === sel || l.b === sel), nOut = dvOut(sel, new Set(live.map(x => x.artist))).length;
@@ -1234,7 +1242,7 @@ function vbWork() { const live = viLive(), sel = VS.sel || VS.home, w = vbW(sel)
       ${['tema', 'materia', 'gesto', 'contesto'].map(c => `<div class="vb-cr">${ln(c)}<span>${vbCap(X(...CATW[c]))}</span><em>${cnt(c)}</em></div>`).join('')}</section>
     <div class="vb-cta"><button class="vb-btn" data-vtab="route" data-vfrom="${esc(sel)}">${X('Where to next?', 'Dove vado adesso?')} →</button></div></div>${vbBar()}`; }
 
-function vbMap() { const views = [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')]], sel = VS.sel, sp = { work: X('Its connections', 'Sue connessioni'), room: X('Room', 'Sala'), all: X('Exhibition', 'Mostra') };
+function vbMap() { const views = [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')]], sel = VS.sel, sp = { work: X('Work', 'Opera'), room: X('Room', 'Sala'), all: X('Exhibition', 'Mostra') };
   const spaces = [sel && viInRoom(sel) ? ['work', X('Only its connections', 'Solo le sue connessioni')] : null, ['room', X('The whole room', 'Tutta la sala')], ['all', X('The whole exhibition', 'Tutta la mostra')]].filter(Boolean);
   return `${vbHead(X('Map', 'Mappa'))}<p class="vb-place">${esc(VS.space === 'all' ? X('The whole exhibition', 'Tutta la mostra') : vbPlace())}</p>
     <div class="vb-ctl"><span class="vb-seg">${views.map(([v, l]) => `<button class="${viView() === v ? 'on' : ''}" data-vview="${v}" aria-pressed="${viView() === v}">${l}</button>`).join('')}</span>
@@ -1245,9 +1253,12 @@ function vbMap() { const views = [['constellation', X('Constellation', 'Costella
     ${vbBar()}${VS.filt ? viFilters() : ''}`; }
 
 function vbRoutes() { const from = VS.from || (VS.sel && viInRoom(VS.sel) ? VS.sel : VS.home); if (!from) return `${vbHead(X('Route', 'Percorso'))}<div class="vb-main vb-page"><h1 class="vb-h1 xl">${X('Where to next?', 'Dove vado adesso?')}</h1><p class="vb-sub">${X('Scan the QR next to a work, or tap one on the map: the routes start from there.', 'Scansiona il QR accanto a un’opera, o toccane una sulla mappa: i percorsi partono da lì.')}</p></div>${vbBar()}`;
-  const gs = vbGroups(from);
+  const gs = vbGroups(from), mine = VS.q ? vbQuery(from, VS.q) : null, keys = vbKeys().slice(0, 8);
   return `${vbHead(X('Route', 'Percorso'))}<div class="vb-main vb-page"><p class="vb-place">${X('From', 'Da')} ${esc(from)}</p><h1 class="vb-h1 xl">${X('Where to next?', 'Dove vado adesso?')}</h1>
-    <div class="vb-list">${gs.map(g => { const n = g.list.length - 1; return `<button class="vb-card" data-vrk2="${esc(g.k)}"><span class="vb-row"><em>${esc(g.kind)}</em><em>${g.cur ? `${X('stop', 'tappa')} ${g.cur.i} ${X('of', 'di')} ${g.cur.n}` : `${n} ${n === 1 ? X('work', 'opera') : X('works', 'opere')}`} · ${X('in this room', 'in questa sala')}</em></span><span class="vb-row"><b>${esc(g.lab)}</b><i>→</i></span><span class="vb-d">${esc(g.desc)}</span></button>`; }).join('')}</div></div>${vbBar()}`; }
+    <form class="vb-q" data-vqform role="search"><input type="search" name="q" value="${esc(VS.q || '')}" placeholder="${X('A theme you want to follow: sewing, water, memory…', 'Un tema da seguire: cucito, acqua, memoria…')}" aria-label="${X('Build your route from a word', 'Costruisci il tuo percorso da una parola')}" autocomplete="off"><button type="submit" aria-label="${X('Search', 'Cerca')}">→</button></form>
+    <div class="vb-qk">${keys.map(k => `<button data-vqk="${esc(k)}" class="${VS.q && VS.q.toLowerCase() === k.toLowerCase() ? 'on' : ''}">${esc(k)}</button>`).join('')}</div>
+    ${mine && mine.list.length < 2 ? `<p class="vb-empty">${esc(mine.desc)}</p>` : ''}
+    <div class="vb-list">${[...gs.filter(g => g.k.startsWith('q:')), ...gs.filter(g => !g.k.startsWith('q:'))].map(g => { const n = g.list.length - 1; return `<button class="vb-card" data-vrk2="${esc(g.k)}"><span class="vb-row"><em>${esc(g.kind)}</em><em>${g.cur ? `${X('stop', 'tappa')} ${g.cur.i} ${X('of', 'di')} ${g.cur.n}` : `${n} ${n === 1 ? X('work', 'opera') : X('works', 'opere')}`} · ${X('in this room', 'in questa sala')}</em></span><span class="vb-row"><b>${esc(g.lab)}</b><i>→</i></span><span class="vb-d">${esc(g.desc)}</span></button>`; }).join('')}</div></div>${vbBar()}`; }
 
 function vbRouteDetail() { const from = VS.from || VS.sel || VS.home, g = vbGroups(from).find(x => x.k === VS.rk2); if (!g) { VS.rk2 = null; return vbRoutes(); }
   const stops = g.list.slice(1), plan = VS.rv === 'plan';
@@ -1316,18 +1327,21 @@ function vbAbout() { const V = ASTVOCAB, F = dvFam(), d = det() || {};
 
 function VISIT() {
   if (!VS.space) viEnter();
-  if (!VS.tab) { VS.tab = 'map'; VS.space = 'room'; if (VS.home) vbDiaryAdd(VS.home, 'start'); }
+  if (!VS.tab) { VS.tab = 'map'; VS.space = VS.home && viInRoom(VS.home) ? 'work' : 'room'; if (VS.home) vbDiaryAdd(VS.home, 'start'); }
   if (VS.sheet === 1) { VS.tab = 'work'; VS.sheet = 0; }
   if (VS.tab !== 'route' || (!VS.ract && VS.rv !== 'plan')) { if (!VS.ract) { VS.route = false; VS.rlist = null; } }
   const body = VS.tab === 'work' ? vbWork() : VS.tab === 'route' ? (VS.ract ? vbActive() : VS.rend ? vbEnd() : VS.rk2 != null ? vbRouteDetail() : vbRoutes()) : VS.tab === 'diary' ? (VS.save ? vbSave() : vbDiary()) : VS.tab === 'scan' ? vbScan() : vbMap();
   return `<div class="va vb tab-${VS.tab}" style="${dvVars()}">${body}${VS.about ? vbAbout() : ''}</div>${viIntro()}`; }
 
+// the visitor's own route: typed word or tapped keyword
+document.addEventListener('submit', e => { if (PAGE !== 'visit' || !e.target.matches('[data-vqform]')) return; e.preventDefault(); VS.q = (e.target.q.value || '').trim(); VS.rk2 = null; render(); });
+document.addEventListener('click', e => { if (PAGE !== 'visit') return; const b = e.target.closest('[data-vqk]'); if (!b) return; const k = b.dataset.vqk; VS.q = VS.q && VS.q.toLowerCase() === k.toLowerCase() ? '' : k; VS.rk2 = null; render(); });
 document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vtab],[data-vabout],[data-vwork],[data-vrk2],[data-vrv],[data-vrstart],[data-vrnext],[data-vrexit],[data-vscan],[data-vpop],[data-vmore],[data-vscope],[data-vsave],[data-vsaved],[data-vintrofilt],[data-vspace]'); if (!t) return; const ds = t.dataset;
   const top = () => { const m = document.querySelector('.vb-main'); if (m) m.scrollTop = 0; };
   if (ds.vspace !== undefined) { VS.scope = false; render(); return; }
   if (ds.vabout !== undefined) { VS.about = !VS.about; render(); return; }
   if (ds.vscope !== undefined) { VS.scope = !VS.scope; render(); return; }
-  if (ds.vintrofilt !== undefined) { VS.intro = 0; try { localStorage.setItem('asterism-vi-intro', '1'); } catch (x) {} VS.tab = 'map'; VS.filt = true; render(); return; }
+  if (ds.vintrofilt !== undefined) { VS.intro = 0; try { sessionStorage.setItem('asterism-vi-intro', '1'); } catch (x) {} VS.tab = 'map'; VS.filt = true; render(); return; }
   if (ds.vmore !== undefined) { VS.more = !VS.more; render(); return; }
   if (ds.vwork !== undefined) { VS.sel = ds.vwork; VS.tab = 'work'; VS.more = false; VS.about = false; viHist(); render(); top(); return; }
   if (ds.vrk2 !== undefined) { VS.rk2 = ds.vrk2 === '' && !ds.vtab ? null : ds.vrk2; if (ds.vtab) { VS.rk2 = null; VS.rend = null; } VS.rv = 'list'; VS.tab = 'route'; render(); top(); return; }
@@ -1368,7 +1382,7 @@ document.addEventListener('click', e => { const t = PAGE === 'visit' && e.target
 
 document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vnav],[data-vroutepick],[data-vrk],[data-vopen],[data-vroutestart],[data-vlang],[data-vintro],[data-vview],[data-vfilt],[data-vspace],[data-vcat],[data-vtype],[data-vreset],[data-vsel],[data-vhl],[data-vn],[data-node],[data-onode],[data-link],[data-vsheet],[data-vroute]'); if (!t) return; const ds = t.dataset;
   if (ds.vlang !== undefined) { try { localStorage.setItem('asterism-lang', ITL ? 'en' : 'it'); sessionStorage.setItem('asterism-vi-noload', 1); if (VS.intro) sessionStorage.setItem('asterism-vi-step', VS.intro); } catch (x) {} location.reload(); return; }
-  if (ds.vintro !== undefined) { VS.intro = +ds.vintro; if (!VS.intro) { try { localStorage.setItem('asterism-vi-intro', '1'); } catch (x) {} } render(); return; }
+  if (ds.vintro !== undefined) { VS.intro = +ds.vintro; if (!VS.intro) { try { sessionStorage.setItem('asterism-vi-intro', '1'); } catch (x) {} } render(); return; }
   if (ds.vsheet !== undefined) { VS.sheet = +ds.vsheet; render(); const f = document.querySelector('.va-full'); if (f) f.scrollTop = 0; return; }
   if (ds.vview !== undefined) { VS.view = ds.vview; PZ.x = PZ.y = 0; PZ.s = 1; render(); return; }
   if (ds.vfilt !== undefined) { VS.filt = !VS.filt; render(); return; }
