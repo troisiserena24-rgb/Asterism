@@ -22,7 +22,7 @@ window.ASTVOCAB = (() => {
   const cat = l => CAT4[l.cat] || l.cat;
   const key = l => (l.rel || 2) >= 3;
 
-  // the star: one arm for each connection of the work. Arms that point at a work of the room aim at it (o.aim = angles in radians);
+  // the star: one ray for each connection of the work. Arms that point at a work of the room aim at it (o.aim = angles in radians);
   // the others fill the widest gaps. All arms have about the same length: the number of arms is what you read.
   function arms(n, aim = [], seed = 0) {
     // with nothing to aim at, spread the arms evenly, with a little irregularity like the mark of Asterism
@@ -59,9 +59,10 @@ window.ASTVOCAB = (() => {
     const k = o.k || 1, C = curve(a, b, o.bend == null ? .18 : o.bend, o.ra || 14 * k, o.rb || 14 * k), w = (o.w || 1.4) * k, cs = o.contrast || 'zigzag';
     const len = Math.hypot(C.q[0] - C.p[0], C.q[1] - C.p[1]), amp = 3.6 * k;
     let s = '';
-    if (l.type === 'contrast' && cs === 'bars') { // a plain thread with a bar across each end, like a labelled diagram
+    if (l.type === 'contrast' && cs === 'bars') { // a plain thread with two short bars across its middle (the sign in the centre, like affinity's circle)
       s += `<path class="v-th" d="${qd(C)}" stroke-width="${f(w)}"/>`;
-      [[C.p, C.dir(0)], [C.q, C.dir(1)]].forEach(([p, a0]) => { const a2 = a0 + Math.PI / 2, h = amp * 1.9; s += `<path class="v-th" style="stroke-linecap:butt" d="M${f(p[0] - Math.cos(a2) * h)},${f(p[1] - Math.sin(a2) * h)} L${f(p[0] + Math.cos(a2) * h)},${f(p[1] + Math.sin(a2) * h)}" stroke-width="${f(w)}"/>`; }); }
+      if (len > 18 * k) { const m = C.at(.5), a0 = C.dir(.5), a2 = a0 + Math.PI / 2, h = amp * 1.35, g = 2.2 * k;
+        [-1, 1].forEach(sg => { const p = [m[0] + Math.cos(a0) * g * sg, m[1] + Math.sin(a0) * g * sg]; s += `<path class="v-th" style="stroke-linecap:butt" d="M${f(p[0] - Math.cos(a2) * h)},${f(p[1] - Math.sin(a2) * h)} L${f(p[0] + Math.cos(a2) * h)},${f(p[1] + Math.sin(a2) * h)}" stroke-width="${f(w)}"/>`; }); } }
     else if (l.type === 'contrast' && cs === 'zigzag') { const n = Math.max(8, Math.round(len / (7 * k))); s += `<path class="v-th" d="${offsetPath(C, i => (i === 0 || i === n) ? 0 : (i % 2 ? amp : -amp), 0, 1, n)}" stroke-width="${f(w)}"/>`; }
     else if (l.type === 'contrast' && cs === 'double') { s += `<path class="v-th" d="${offsetPath(C, 2.6 * k)}" stroke-width="${f(w * .8)}"/><path class="v-th" d="${offsetPath(C, -2.6 * k)}" stroke-width="${f(w * .8)}"/>`; }
     else if (l.type === 'contrast' && cs === 'dots') { s += `<path class="v-th" d="${qd(C)}" stroke-width="${f(w * 2)}" stroke-dasharray="0.1 ${f(6.5 * k)}"/>`; }

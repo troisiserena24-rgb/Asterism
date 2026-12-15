@@ -47,7 +47,7 @@ From afar, the sculptures look like monumental totems, or perhaps masses of bodi
 — Cindy Sissokho`
 },
 'Nicholas Hlobo': {
-  work_it: 'Opere in gomma, cuoio e nastro',
+  work_it: 'Mphephethe uthe cwaka',
   medium_it: 'Gomma, cuoio, nastro, rame, legno e ottone',
   short_it: 'Gomma, cuoio e nastro riconfigurati attorno alla mascolinità e all’identità xhosa',
   desc_it: 'Hlobo cuce gomma e cuoio con il nastro, femminilizzando materiali legati al lavoro maschile nelle township e trasformando i suoi titoli in isiXhosa in una strategia che parla in modo diverso a chi conosce la lingua.',

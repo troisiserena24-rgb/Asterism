@@ -55,7 +55,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);-webk
   <span>Senza parole accanto: le due opere si somigliano</span>
 </div>
 <script src="js/links.js?v=3"></script>
-<script src="js/alberatura-data.js?v=1"></script>
+<script src="js/alberatura-data.js?v=202612151945"></script>
 <script>
 (() => {
   const f = n => (+n).toFixed(1), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -126,7 +126,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);-webk
   function why(i) {
     const el = document.getElementById('why');
     document.querySelectorAll('.it').forEach((g, j) => { g.classList.toggle('on', j === i); g.classList.toggle('dim', i != null && i >= 0 && j !== i); });
-    if (i == null || i < 0) { el.innerHTML = 'Al centro l’opera scelta. Ogni braccio porta a un’opera della mostra con cui è collegata, raggruppata per ciò che hanno in comune. Passa o clicca su un nome per leggere il motivo.'; return; }
+    if (i == null || i < 0) { el.innerHTML = 'Al centro l’opera scelta. Ogni raggio porta a un’opera della mostra con cui è collegata, raggruppata per ciò che hanno in comune. Passa o clicca su un nome per leggere il motivo.'; return; }
     const it = ITEMS[i], tw = tyword(it);
     el.innerHTML = `<b>${esc(S2[cur])} – ${esc(it.other)}</b> · ${CATN[it.l.cat]}${it.l.key ? ' · chiave' : ''}${tw ? ' · ' + tw : ''}<br>${esc(it.l.r || '')}`;
   }

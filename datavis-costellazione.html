@@ -59,7 +59,7 @@ aside p{margin:0 0 10px;text-wrap:pretty}
 </div>
 <div class="wrap"><div id="sky"></div><aside id="side" aria-live="polite"></aside></div>
 <script src="js/links.js?v=3"></script>
-<script src="js/alberatura-data.js?v=1"></script>
+<script src="js/alberatura-data.js?v=202612151945"></script>
 <script>
 (() => {
   const f = n => (+n).toFixed(1), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -170,9 +170,9 @@ aside p{margin:0 0 10px;text-wrap:pretty}
     if (line != null && EDGES[line]) { const { l } = EDGES[line];
       el.innerHTML = `<h2>${esc(l.a)}<br>${esc(l.b)}</h2><p class="m">${CATN[l.cat]} · ${CATQ[l.cat]}${l.key ? ' · collegamento chiave' : ''} · ${typeW(l, l.a)}</p><p>${esc(l.r || '')}</p>`; return; }
     if (focus) { const mine = L.filter(l => (!cat || l.cat === cat) && (!typ || l.type === typ) && (l.a === focus || l.b === focus)).sort((x, y) => (y.key - x.key));
-      el.innerHTML = `<h2>${esc(focus)}</h2><p class="m">${S2.includes(focus) ? 'Sala 2 · ' + (S2.indexOf(focus) + 1) + ' · ' : ''}${mine.length} collegamenti</p><span class="lb">Ogni braccio è un’opera</span><ul>`
+      el.innerHTML = `<h2>${esc(focus)}</h2><p class="m">${S2.includes(focus) ? 'Sala 2 · ' + (S2.indexOf(focus) + 1) + ' · ' : ''}${mine.length} collegamenti</p><span class="lb">Ogni raggio è un’opera</span><ul>`
         + mine.map(l => { const o = l.a === focus ? l.b : l.a; return `<li><b>${esc(o)}</b><br><span class="m">${CATN[l.cat]}${l.key ? ' · chiave' : ''} · ${typeW(l, focus)}</span><br>${esc(l.r || '')}</li>`; }).join('') + '</ul>'; return; }
-    el.innerHTML = `<h2>Un asterismo</h2><p>Ogni stella è un’opera: le grandi sono le opere della Sala 2, con il numero che hanno nella sala; le piccole sono le opere del resto della mostra. <b>Le linee</b> uniscono due opere collegate e cambiano con il tipo di rapporto: <b>continua</b> se si somigliano, <b>tratteggiata</b> se sono in contrasto, <b>con la freccia</b> se una viene prima dell’altra. Le più spesse sono i collegamenti chiave. Clicca una voce della legenda per vedere solo quel tipo.</p><p>I bracci corti portano a opere che stanno nel resto della mostra: per vederle scegli <b>Con il resto della mostra</b>.</p><p>Clicca una stella per leggere i suoi collegamenti, o una linea per sapere che cosa unisce le due opere.</p>`;
+    el.innerHTML = `<h2>Un asterismo</h2><p>Ogni stella è un’opera: le grandi sono le opere della Sala 2, con il numero che hanno nella sala; le piccole sono le opere del resto della mostra. <b>Le linee</b> uniscono due opere collegate e cambiano con il tipo di rapporto: <b>continua</b> se si somigliano, <b>tratteggiata</b> se sono in contrasto, <b>con la freccia</b> se una viene prima dell’altra. Le più spesse sono i collegamenti chiave. Clicca una voce della legenda per vedere solo quel tipo.</p><p>I raggi corti portano a opere che stanno nel resto della mostra: per vederle scegli <b>Con il resto della mostra</b>.</p><p>Clicca una stella per leggere i suoi collegamenti, o una linea per sapere che cosa unisce le due opere.</p>`;
   }
 
   document.getElementById('fcat').insertAdjacentHTML('beforeend', `<button type="button" data-c="" class="on">Tutto</button>` + Object.keys(CATN).map(c => `<button type="button" data-c="${c}">${CATN[c]}</button>`).join(''));

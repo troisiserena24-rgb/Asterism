@@ -81,7 +81,7 @@ main{padding:28px var(--gutter) 120px;max-width:1680px;margin:0 auto}
 <main>
   <div class="title">
     <h1 id="headline"></h1>
-    <p>Ogni stella è un’opera, ogni braccio un collegamento. Scegli un’opera, oppure una parola della frase qui accanto, per vedere i fili.</p>
+    <p>Ogni stella è un’opera, ogni raggio un collegamento. Scegli un’opera, oppure una parola della frase qui accanto, per vedere i fili.</p>
   </div>
   <div class="grid">
     <div>
@@ -103,11 +103,11 @@ main{padding:28px var(--gutter) 120px;max-width:1680px;margin:0 auto}
     <div class="tiles" id="tiles"></div>
   </section>
 </main>
-<script src="js/data.js?v=202611221000"></script>
-<script src="js/data-i18n.js?v=202612051730"></script>
+<script src="js/data.js?v=202612151945"></script>
+<script src="js/data-i18n.js?v=202612151945"></script>
 <script src="js/links.js?v=4"></script>
-<script src="js/alberatura-data.js?v=2"></script>
-<script src="js/vocab.js?v=202611300330"></script>
+<script src="js/alberatura-data.js?v=202612151945"></script>
+<script src="js/vocab.js?v=202612151205"></script>
 <script>
 (() => {
   const V = ASTVOCAB, D = window.AST_DATA, f = n => (+n).toFixed(1), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -184,7 +184,7 @@ main{padding:28px var(--gutter) 120px;max-width:1680px;margin:0 auto}
     const con = L.filter(l => l.type === 'contrast'), cs = con.every(l => l.c4 === con[0].c4) ? PER[con[0].c4] : '';
     const q = pos(con[0] ? con[0].a : most);
     const note = (x, y, to, lines) => `<g class="ann"><path d="M${f(x)},${f(y + 12)} L${f(to[0])},${f(to[1] - 52)}"/>${lines.map((t, i) => `<text class="${i ? '' : 'h'}" x="${f(x)}" y="${f(y - (lines.length - 1 - i) * 36)}" text-anchor="middle">${t}</text>`).join('')}</g>`;
-    return note(p[0] + 330, -70, p, [`${sur(most)}: la più collegata`, `${total(most)} bracci, ${mine(most).length} verso questa sala`])
+    return note(p[0] + 330, -70, p, [`${sur(most)}: la più collegata`, `${total(most)} raggi, ${mine(most).length} verso questa sala`])
       + (con.length ? note(q[0] + 40, -70, q, [`${con.length === 2 ? 'Due sole' : con.length} opposizioni`, cs ? `entrambe sul${cs.startsWith('la') ? 'la ' + cs.slice(3) : ' ' + cs.slice(3)}` : '']) : '');
   }
 
@@ -193,7 +193,7 @@ main{padding:28px var(--gutter) 120px;max-width:1680px;margin:0 auto}
     const cnt = (k, v) => L.filter(l => (k === 'type' ? l.type === v : l.c4 === v) && (k === 'type' ? (!S.cat || l.c4 === S.cat) : (!S.type || l.type === S.type))).length;
     const b = (k, v, label, smp = '') => `<button type="button" class="${S[k] === v ? 'on' : ''}" data-k="${k}" data-v="${v}" aria-pressed="${S[k] === v}">${smp}${label}<span class="n">${cnt(k, v)}</span></button>`;
     document.getElementById('sent').innerHTML = `<span class="w">Un’opera</span> ${TYPES.map(t => b('type', t, VERB[t], lineSmp(t))).join(' ')} <span class="w">un’altra, per</span> ${CATS.map(c => b('cat', c, PER[c])).join(' ')}`;
-    document.getElementById('key').innerHTML = `${starSmp(7)}<span>Ogni stella è un’opera: ogni braccio è un collegamento, con un’opera di questa sala o del resto della mostra.</span>`;
+    document.getElementById('key').innerHTML = `${starSmp(7)}<span>Ogni stella è un’opera: ogni raggio è un collegamento, con un’opera di questa sala o del resto della mostra.</span>`;
     document.getElementById('reset').innerHTML = S.sel || S.cat || S.type ? `<button class="reset" data-reset>Torna alla sala a riposo</button>` : '';
   }
 
@@ -232,7 +232,7 @@ main{padding:28px var(--gutter) 120px;max-width:1680px;margin:0 auto}
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.st')) { e.preventDefault(); S.sel = S.sel === e.target.dataset.n ? null : e.target.dataset.n; S.th = null; draw(); } if (e.key === 'Escape') { S.sel = null; S.th = null; draw(); } });
 
   // small multiples
-  document.getElementById('tiles').innerHTML = `<figure>${mapSvg({ sel: null, threads: [], mini: true, k: 5 })}<figcaption><b>A riposo</b><span>Le 11 opere e i loro bracci</span></figcaption></figure>` +
+  document.getElementById('tiles').innerHTML = `<figure>${mapSvg({ sel: null, threads: [], mini: true, k: 5 })}<figcaption><b>A riposo</b><span>Le 11 opere e i loro raggi</span></figcaption></figure>` +
     WORKS.map(w => `<figure>${mapSvg({ sel: w.artist, threads: mine(w.artist), mini: true, k: 5 })}<figcaption><b>${w.pos} · ${esc(sur(w.artist))}</b><span>${mine(w.artist).length} fili in sala · ${OUT(w.artist).length} fuori</span></figcaption></figure>`).join('');
   draw();
 })();

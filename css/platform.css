@@ -2243,3 +2243,236 @@ body[data-page="map"] .mtool1 .mpanel-btn.madd.on{background:var(--ink);color:va
 .vb-qk button.on{background:var(--ink);color:var(--paper)}
 .vb-qk button:not(.on):hover{background:var(--accent)}
 .vb-seg button{white-space:nowrap}
+/* visitor: language in the header, readable "Done" in the filters */
+.vb-lang{justify-self:end;display:inline-flex;gap:10px}
+.vb-lang button{all:unset;cursor:pointer;font-size:13px;letter-spacing:.03em;color:var(--muted)}
+.vb-lang button.on{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.vb-lang button:not(.on):hover{background:var(--accent);color:var(--ink)}
+.vb-top.dark .vb-lang button.on{color:var(--paper)}
+.vb .va-fh button{color:var(--paper);background:var(--ink)}
+.vb .va-fh button:hover{background:var(--accent);color:var(--ink)}
+/* ---------- welcome, third pass: one card, three slides scrolling sideways ---------- */
+.vi-card.vi-car{position:relative;height:auto;max-width:370px;padding:16px 0 14px;animation:none;text-transform:uppercase;letter-spacing:.02em}
+.vi-x{all:unset;cursor:pointer;position:absolute;top:12px;right:16px;z-index:2;font-size:11px;letter-spacing:.05em;color:var(--muted)}
+.vi-x:hover{color:var(--ink);background:var(--accent)}
+.vi-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.vi-track::-webkit-scrollbar{display:none}
+.vi-slide{flex:0 0 100%;scroll-snap-align:start;box-sizing:border-box;padding:18px 20px 0}
+.vi-pic{height:170px;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.vi-pic svg{width:100%;height:100%}
+.vi-slide h2{margin:0 0 6px;font-weight:400;font-size:22px;line-height:1;letter-spacing:0}
+.vi-slide .vi-itx{margin:0;font-size:12.5px;line-height:1.3;min-height:3.9em}
+.vi-car .vi-dots{margin:14px 0 10px}
+.vi-car .vi-dots i{background:var(--soft)}
+.vi-car .vi-dots i.on{background:var(--accent)}
+.vi-car .vi-iact{padding:0 20px;display:flex;gap:8px}
+.vi-car .vi-iact button{flex:1;margin:0;min-height:44px;font-size:12px}
+.vi-car .vi-filt{all:unset;box-sizing:border-box;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--ink);border-radius:999px;font-size:12px}
+.vi-car .vi-filt[hidden]{display:none}
+.vi-car .vi-filt:hover{background:var(--accent)}
+/* ---------- about, redrawn: what it is, how it works, the grammar, the exhibition ---------- */
+.ab-hero{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:26px 0 18px;border-bottom:1px solid var(--rule)}
+.ab-hero .vi-mark{width:64px;height:32px}
+.ab-hero h1{margin:6px 0 0;font-weight:400;font-size:40px;line-height:.95;text-transform:uppercase}
+.ab-hero p{margin:0;font-size:16px;line-height:1.35;color:var(--muted)}
+.ab-how{list-style:none;margin:0;padding:6px 0 4px}
+.ab-how li{display:grid;grid-template-columns:34px 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--soft);font-size:15px;line-height:1.35}
+.ab-how b{font-weight:400;color:var(--accent);font-size:12px;padding-top:2px}
+.ab .vb-btn.ghost{margin-top:16px}
+.ab-sec{margin-top:28px}
+.ab-r{display:grid;grid-template-columns:72px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--soft)}
+.ab-s{grid-row:1/3;display:flex;align-items:center;justify-content:center}
+.ab-n{font-size:15px}
+.ab-t{font-size:13px;line-height:1.35;color:var(--muted)}
+.ab-note{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.ab-ex{margin:0;font-size:18px;text-transform:uppercase}
+.ab-foot{margin:30px 0 10px;padding-top:12px;border-top:1px solid var(--rule);font-size:12px;line-height:1.4;color:var(--muted)}
+/* welcome: larger type */
+.vi-slide h2{font-size:26px;line-height:1}
+.vi-slide .vi-itx{font-size:14.5px;line-height:1.32;min-height:4em}
+.vi-pic{height:160px}
+/* the loading: all in black, the name set like the desktop header, closer to the mark */
+.vi-load .vi-mark,.vi-load svg{color:var(--ink)}
+.vi-load{gap:8px}
+.vi-lname{font-size:var(--fs-label,13px);font-weight:500;letter-spacing:.03em}
+/* about, again: the landing's big word, few large lines, the grammar as a grid of symbols */
+.vb-top.ab-on .vb-logo{color:var(--accent)}
+.ab-word{margin:18px 0 6px;font-weight:400;font-size:64px;line-height:.85;letter-spacing:-.02em;text-transform:uppercase}
+.ab-lead{margin:0 0 18px;font-size:19px;line-height:1.28}
+.ab-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.ab-rows li{display:grid;grid-template-columns:36px 1fr;padding:12px 0;border-bottom:1px solid var(--rule);font-size:17px;line-height:1.25}
+.ab-rows b{font-weight:400;color:var(--accent);font-size:13px;padding-top:3px}
+.ab-leg{margin-top:30px}
+.ab-leg .vb-lab{margin-top:18px}
+.ab-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.ab-y{display:flex;align-items:center;gap:10px;font-size:15px}
+.ab-y .ab-s{flex:none;width:64px;display:flex;justify-content:center}
+.ab .vb-cta{margin-top:34px}
+/* routes: on orange, every word in black */
+.vb-card:hover em,.vb-card:hover .vb-d,.vb-card:hover i{color:var(--ink)}
+.vb-qk button:hover{color:var(--ink)}
+/* the route as a small constellation */
+.vb-rart{margin:4px 0 6px}
+.vb-rart svg{display:block}
+.vb-rn{font-size:10px;fill:var(--muted);stroke:none;font-family:var(--sans)}
+.vb-stop i.pl{color:var(--ink);font-size:11px;letter-spacing:.03em;text-transform:uppercase;margin-top:2px}
+/* diary list: theme and place instead of "stop" */
+.vb-dl button{display:grid;grid-template-columns:22px 1fr;align-items:start;gap:6px}
+.vb-dl b{font-weight:400;color:var(--muted);font-size:13px;padding-top:2px}
+.vb-dl .t{display:flex;flex-direction:column;gap:2px}
+.vb-dl .t em{font-style:normal;font-size:12px;color:var(--muted)}
+.vb-acc{margin-top:24px;padding-top:14px;border-top:1px solid var(--rule)}
+.vb-acc .vb-btn{margin-top:12px}
+.vb-sw{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 0;font-size:16px}
+.vb-sw i{width:40px;height:22px;border-radius:11px;border:1px solid var(--ink);position:relative;flex:none}
+.vb-sw i::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:left .2s}
+.vb-sw.on i{background:var(--accent)}
+.vb-sw.on i::after{left:21px}
+.vb-acn{margin:0;font-size:13px;color:var(--muted);line-height:1.35}
+.vb-or{display:flex;align-items:center;gap:10px;margin:14px 0 4px;color:var(--muted);font-size:12px}
+.vb-or::before,.vb-or::after{content:'';flex:1;height:1px;background:var(--soft)}
+/* anything that turns orange under the finger keeps its words black */
+.vb-dl button:hover em,.vb-dl button:hover b,.vb-stop:hover em,.vb-stop:hover i,.vb-stop:hover .x i{color:var(--ink)}
+/* labels in the pills centred on their capitals, whatever font the phone has: the box is trimmed to the cap height and the padding is even */
+@supports (text-box: trim-both cap alphabetic) {
+  .vb-btn,.vi-more,.vi-room,.vi-car .vi-filt,.vi-ghost,.vb-seg button,.vb-qk button,.vb-kw span{text-box:trim-both cap alphabetic;text-indent:.03em;line-height:1.1!important;min-height:0!important;height:auto!important;text-align:center}
+  .vb-btn{display:block;padding:20px 18px}
+  .vi-more,.vi-room{display:block!important;padding:18px!important}
+  .vi-car .vi-filt,.vi-ghost{display:block!important;padding:17px 16px!important}
+  .vb-seg button{display:inline-block;padding:8px 11px}
+  .vb-qk button{display:inline-block;padding:8px 10px}
+  .vb-kw span{display:inline-block;padding:7px 10px}
+}
+/* about: one column, symbols on a fixed track so every name starts on the same line */
+.ab-lead+.ab-lead{margin-top:-6px}
+.ab-l0{margin-top:26px}
+.ab-list{display:flex;flex-direction:column;border-top:1px solid var(--rule)}
+.ab-list .ab-y{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:0;min-height:44px;border-bottom:1px solid var(--rule);font-size:16px}
+.ab-list .ab-s{width:auto;justify-content:flex-start}
+.ab-leg .vb-lab{margin:22px 0 6px}
+.ab-list .ab-s{width:64px;justify-content:center;display:flex;align-items:center}
+.ab-list .ab-s svg{display:block}
+.ab-list .ab-y>span:last-child{line-height:1.2}
+.ab-list .ab-s{grid-row:auto}
+/* about: the legend without rules, just symbols and names with air between them */
+.ab-list{border-top:0;gap:2px}
+.ab-list .ab-y{border-bottom:0;min-height:38px}
+/* loader: the wordmark in regular */
+.vi-lname{font-weight:400!important}
+/* active route: the next stop as a small row, picture, name, theme and place */
+.vb-nx{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;margin:12px 0 2px;padding-top:12px;border-top:1px solid var(--rule)}
+.vb-nx img,.vb-nx>span:first-child{width:44px;height:44px;object-fit:cover;display:block;background:var(--soft)}
+.vb-nx .t{display:flex;flex-direction:column;gap:2px}
+.vb-nx b{font-weight:400;font-size:16px}
+.vb-nx em{font-style:normal;font-size:12px;color:var(--muted)}
+/* keyword chips: the chosen one stays black on hover, the word never disappears */
+.vb-qk button.on,.vb-qk button.on:hover{background:var(--ink);color:var(--paper)}
+/* the keyword filter in use, and the way back to all routes */
+.vb-qon{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:-4px 0 12px;font-size:13px}
+.vb-qon .vb-ul{font-size:13px;white-space:nowrap}
+/* end of a route: the works it leads to in other rooms */
+.vb-outl{display:flex;flex-direction:column}
+.vb-out{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.vb-out b{font-weight:400;font-size:17px}
+.vb-out em{font-style:normal;font-size:12px;color:var(--muted)}
+.vb-out:hover{background:var(--accent)}
+.vb-out:hover em{color:var(--ink)}
+/* a route being walked: seen, here, next, still to see */
+.mapsvg .rt-l.rt-done{stroke:var(--ink);opacity:.9}
+.mapsvg .rt-l.rt-nx{stroke:var(--accent);opacity:1;animation:rtDash 1.2s linear infinite}
+.mapsvg .rt-l.rt-fut{stroke:var(--ink);opacity:.25}
+@keyframes rtDash{to{stroke-dashoffset:-24}}
+.mapsvg .rt-m.done circle{fill:var(--ink);stroke:var(--ink)}
+.mapsvg .rt-m.done text{fill:var(--paper)}
+.mapsvg .rt-m.cur>circle:not(.rt-halo){fill:var(--accent);stroke:var(--accent)}
+.mapsvg .rt-m.cur text{fill:var(--ink)}
+.mapsvg .rt-m.nx>circle:not(.rt-halo){fill:var(--paper);stroke:var(--accent);stroke-width:2}
+.mapsvg .rt-m.nx text{fill:var(--accent)}
+.mapsvg .rt-m.fut{opacity:.35}
+.mapsvg .rt-m.fut circle{stroke:var(--ink)}.mapsvg .rt-m.fut text{fill:var(--ink)}
+.mapsvg .rt-halo{fill:var(--accent);fill-opacity:.18;stroke:none}
+.mapsvg .rt-halo.nx{fill:none;stroke:var(--accent);stroke-opacity:1;animation:rtPulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes rtPulse{0%,100%{opacity:1}50%{opacity:.25}}
+.mapsvg .rt-tag text{font-family:var(--sans);letter-spacing:.06em;paint-order:stroke;stroke:var(--paper);stroke-width:4px}
+.mapsvg .rt-tag.cur text{fill:var(--ink)}
+.mapsvg .rt-tag.nx text{fill:var(--accent)}
+/* the work in front of you: a card that reads as something to open */
+.vb-ncard{display:grid!important;grid-template-columns:56px 1fr;gap:12px;align-items:center;border:1px solid var(--ink);border-radius:14px;padding:10px;box-sizing:border-box}
+.vb-ncard img,.vb-ncard .ph{width:56px;height:56px;object-fit:cover;border-radius:8px;display:block;background:var(--soft)}
+.vb-ncard .t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vb-ncard .nm{font-size:20px;line-height:1.05;text-transform:uppercase}
+.vb-ncard em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb-ncard u{font-size:12px;text-underline-offset:3px;margin-top:2px}
+.vb-ncard:hover{background:var(--accent)}
+.vb-ncard:hover em{color:var(--ink)}
+.tab-route .vb-foot .vb-ncard .nm,.vb-foot .vb-ncard .nm{font-size:20px}
+/* next stop: the button itself says where you go */
+.vb-go{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;margin-top:10px;padding:12px 18px;border-radius:26px;background:var(--ink);color:var(--paper);text-align:center}
+.vb-go .l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.vb-go .nm{font-size:18px;text-transform:uppercase;letter-spacing:.02em}
+.vb-go .pl{font-size:11px;opacity:.7}
+.vb-go:hover{background:var(--accent);color:var(--ink)}
+.vb-go:hover .l{color:var(--ink)}
+.vb-foot .vb-go .nm,.vb-foot .vb-go .pl{color:var(--paper)}
+.vb-foot .vb-go:hover .nm,.vb-foot .vb-go:hover .pl{color:var(--ink)}
+.vb-ncard em{text-transform:none;letter-spacing:0}
+.vb-ncard u{text-transform:none}
+/* end of a route: two figures, the plan, the list */
+.vb-sum{display:flex;gap:28px;margin:6px 0 4px}
+.vb-sum div{display:flex;align-items:baseline;gap:6px}
+.vb-sum b{font-weight:400;font-size:34px;line-height:1}
+.vb-sum span{font-size:13px;color:var(--muted)}
+.vb-stage.vb-pl{height:auto!important;min-height:0!important;aspect-ratio:2.2/1;margin:8px 0}
+/* next stop, slimmer: a small line of where, then artist and work on one line */
+.vb-go{align-items:flex-start;gap:4px;padding:10px 20px;border-radius:22px;text-align:left}
+.vb-go .l{font-size:10.5px;letter-spacing:.05em}
+.vb-go .nm{font-size:15px;text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.vb-go .nm b{font-weight:400;text-transform:uppercase;letter-spacing:.02em}
+.vb-go .nm i{font-style:normal;opacity:.75}
+/* a work in another room: the Corderie in thin lines, you and it */
+.vo-box{margin:14px -6px 12px}
+.vo-map{display:block;overflow:visible}
+.vo-n{font-family:var(--sans);font-size:7px;fill:var(--muted)}
+.vo-n.on{fill:var(--accent);font-size:8px}
+.vo-l{fill:none;stroke:var(--accent);stroke-width:1.2;stroke-dasharray:3 3;animation:rtDash 1.2s linear infinite}
+.vo-here{fill:var(--ink)}
+.vo-t{font-family:var(--sans);font-size:6.5px;letter-spacing:.06em;fill:var(--ink)}
+.vo-halo{fill:var(--accent);fill-opacity:.2;stroke:var(--accent);stroke-width:.8}
+.vo-st .ln,.vo-st path,.vo-st line{stroke:var(--ink)}
+/* route: progress, stop count and the mini plan in one band; the big plan zoomed on where you are */
+.vb-ahead{display:grid;grid-template-columns:1fr 112px;grid-template-rows:auto auto;column-gap:14px;align-items:center;padding:0 16px}
+.vb-ahead .vb-prog{grid-column:1;margin:0;padding:0}
+.vb-ahead .vb-place{grid-column:1;margin:6px 0 0;padding:0}
+.vb-mini{grid-column:2;grid-row:1/3;width:112px;height:auto;display:block}
+.vb-mini .mi-l{fill:none;stroke:var(--ink);stroke-width:10;stroke-dasharray:24 18;opacity:.45}
+.vb-mini .mi-d{fill:var(--paper);stroke:var(--ink);stroke-width:10;opacity:.5}
+.vb-mini .mi-d.done{fill:var(--ink);opacity:1}
+.vb-mini .mi-d.cur{fill:var(--accent);stroke:var(--accent);opacity:1}
+.vb-mini .mi-d.nx{fill:var(--paper);stroke:var(--accent);stroke-width:14;opacity:1}
+/* with the zoom the route marks read at a normal size */
+.vb-cam .mapsvg .rt-tag text{font-weight:500}
+.vb-stage.vb-cam{overflow:hidden}
+.vb-cam .va-pz svg{overflow:hidden}
+.vb-ahead{padding-top:10px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+/* work page: "read more" and the outside link as two quiet pills on one line */
+.vb-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.vb-pill{all:unset;cursor:pointer;box-sizing:border-box;display:inline-block;padding:8px 14px;border:1px solid var(--ink);border-radius:999px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);text-decoration:none;line-height:1.1}
+.vb-pill:hover{background:var(--ink);color:var(--paper)}
+@supports (text-box: trim-both cap alphabetic){.vb-pill{text-box:trim-both cap alphabetic;padding:10px 14px}}
+.vb-pills .vb-pill,.vb-pills button.vb-pill{font-size:12px;letter-spacing:.04em;font-weight:400;padding:10px 14px}
+/* work page: "read more" continues the text, the outside link is a quiet line after it */
+.vb-more{all:unset;cursor:pointer;display:inline-block;margin-top:10px;font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.vb-more:hover{color:var(--accent)}
+.vb-ext{margin-top:18px;padding-top:10px;border-top:1px solid var(--rule)}
+.vb-ext a{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-decoration:none}
+.vb-ext a:hover{color:var(--ink)}
+/* suggestions under the search field, only while typing */
+.vb-sug{display:flex;flex-direction:column;margin:-6px 0 12px;border:1px solid var(--ink);border-radius:14px;overflow:hidden}
+.vb-sug[hidden]{display:none}
+.vb-sug button{all:unset;cursor:pointer;padding:10px 16px;font-size:15px;border-bottom:1px solid var(--rule)}
+.vb-sug button:last-child{border-bottom:0}
+.vb-sug button:hover{background:var(--accent)}
+.vb-stage.vb-pl{aspect-ratio:1.95/1;margin:4px -8px}
+/* work titles on the map, under the asterisk */
+.mapsvg .ntt{font-family:var(--sans);fill:var(--muted);font-style:normal;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+.mapsvg .ntt{fill:var(--ink);opacity:.75}
