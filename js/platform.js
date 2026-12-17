@@ -2503,6 +2503,7 @@ function saveFlash(on) { let box = document.querySelector('.save-flash');
   if (!box) { box = document.createElement('div'); box.className = 'save-flash'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
   box.innerHTML = `<i aria-hidden="true"></i><span>${X('Saved at ', 'Salvato alle ')}${t}</span><em>${X('Your work stays in your account', 'Il lavoro resta nel tuo account')}</em>`;
   requestAnimationFrame(() => box.classList.add('show')); }
+document.addEventListener('click', e => { if (PAGE !== 'visit' && e.target.closest('.stepnav button.next')) { save(); saveFlash(true); } }, true);
 document.addEventListener('mouseover', e => { if (PAGE !== 'visit' && e.target.closest('.stepnav .next') && !e.relatedTarget?.closest?.('.stepnav .next')) saveFlash(true); });
 document.addEventListener('mouseout', e => { if (PAGE !== 'visit' && e.target.closest('.stepnav .next') && !e.relatedTarget?.closest?.('.stepnav .next')) saveFlash(false); });
 document.addEventListener('focusin', e => { if (PAGE !== 'visit' && e.target.closest('.stepnav .next')) saveFlash(true); });

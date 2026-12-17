@@ -2545,3 +2545,9 @@ body[data-page="account"],body[data-page="login"]{--tick:24px}
 /* Continue is the main action: wider than Back */
 .stepnav{grid-template-columns:minmax(220px,30%) 0 1fr}
 .save-flash{right:var(--gutter)}
+/* the saved note, quieter: paper, a hairline, small text, no black block */
+.save-flash{background:var(--paper);color:var(--ink);border:1px solid var(--rule);padding:10px 14px;column-gap:8px;box-shadow:0 6px 18px rgba(11,11,11,.06)}
+.save-flash span{font-size:var(--fs-label);letter-spacing:.04em}
+.save-flash em{font-size:12px;color:var(--muted);opacity:1}
+.save-flash i{width:6px;height:6px}
+.save-flash{border-color:rgba(11,11,11,.15)}
