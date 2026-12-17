@@ -173,7 +173,7 @@ window.ASTMAP = (() => {
   /* ---------- the suggested route ----------
      a visiting order, separate from the numbers of the works. Asterism proposes it from the plan
      (from the entrance side to the nearest work, then the nearest to that one…); the curator can reorder it */
-  let ROUTE = false, NUM = false, RLIST = null, RI = null, TITLES = null;
+  let ROUTE = false, NUM = false, RLIST = null, RI = null, TITLES = null, ELB = null, LBL = null;
   function proposeRoute() { const pl = Object.values(A.D.plans || {}).find(q => q.spots), ws = works().filter(w => w.pos && pl && pl.spots[w.pos]);
     if (!ws.length) return works().slice().sort((a, b) => (a.pos || 99) - (b.pos || 99)).map(w => w.artist);
     const P = w => pl.spots[w.pos], left = ws.slice().sort((a, b) => P(a)[0] - P(b)[0] || P(a)[1] - P(b)[1]), out = [left[0]], rest = new Set(ws.slice(1).length ? ws.filter(w => w !== left[0]) : []);
@@ -225,6 +225,13 @@ window.ASTMAP = (() => {
      affinity: a plain line · contrast: a bar across each end · sequence: an arrowhead where it arrives (from a to b).
      ends = how far from p and from q the sign sits (in k units, so it stops before the star); null = no sign at that end */
   function line(p, q, l, k, forward = true, cls = '', ends = [46, 46]) {
+    // on the room plan the lines follow the room instead of cutting across it: from each work straight to the long axis of the hall,
+    // along it, then to the other work. Each connection keeps its own lane on the axis, so they run side by side and do not pile up
+    if (ELB && !l.__s && [p, q].every(z => z[0] >= ELB.x0 && z[0] <= ELB.x1 && z[1] >= ELB.y0 && z[1] <= ELB.y1)) {
+      const h = [...String(l.id || l.a + l.b)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), lane = ELB.y + ((h % 9) - 4) * 7 * k;
+      const a1 = [p[0], lane], b1 = [q[0], lane], solo = Object.assign({}, l, { __s: 1, type: 'line', content: '', content_it: '', sample: 0 }), mid = Object.assign({}, l, { __s: 1 });
+      if (Math.abs(p[0] - q[0]) < 4 * k) return line(p, q, mid, k, forward, cls, ends);
+      return line(p, a1, solo, k, forward, cls, [ends[0], 0]) + line(a1, b1, mid, k, forward, cls, [0, 0]) + line(b1, q, solo, k, forward, cls, [0, ends[1]]); }
     const w = 1.6 * k, ang = Math.atan2(q[1] - p[1], q[0] - p[0]), dx = Math.cos(ang), dy = Math.sin(ang), len = Math.hypot(q[0] - p[0], q[1] - p[1]);
     const at = (end, inset) => end === 'p' ? [p[0] + dx * inset * k, p[1] + dy * inset * k] : [q[0] - dx * inset * k, q[1] - dy * inset * k];
     const cat = l.type === 'proximity' ? '' : (l.cat ? c4(l) : l.c4 || ''), cc = cat ? ' c-' + cat : '';
@@ -388,6 +395,12 @@ window.ASTMAP = (() => {
     const lit = l => (!focus && !fl) || (focus && (l.a === focus || l.b === focus)) || fl === l.id;
     let g = ''; THS = { stars: Object.values(P).flatMap(([x, y]) => [[x, y], [x, y - 26 * K0()], [x - 34 * K0(), y - 26 * K0()], [x + 34 * K0(), y - 26 * K0()], [x, y + 30 * K0()], [x - 34 * K0(), y + 30 * K0()], [x + 34 * K0(), y + 30 * K0()]]), pts: [] };
     // the room as a line drawing: walls and works traced in thin ink on the paper, no grey fill
+    ELB = null; LBL = null;
+    if (view === 'plan' && !ROUTE) { const p = Object.values(A.D.plans).find(q => q.spots); ELB = { x0: ox, x1: ox + p.w, y0: oy, y1: oy + p.h, y: oy + (p.axis || p.h / 2) };
+      // names out of the plan: in a row above it (works in the upper half) and below it (lower half), joined to their star by a thin leader
+      const k0 = K(), rows = { t: [], b: [] }; Object.entries(P).forEach(([n, q]) => { if (O[n]) return; rows[q[1] < ELB.y ? 't' : 'b'].push({ n, x: q[0], y: q[1] }); });
+      const fsL = 12 * k0, wd = n => n.length * fsL * .66 + 18 * k0;
+      LBL = {}; Object.entries(rows).forEach(([r, arr]) => { arr.sort((u, v) => u.x - v.x); let right = -1e9; arr.forEach(o => { const x = Math.max(o.x, right + wd(o.n) / 2); right = x + wd(o.n) / 2; LBL[o.n] = { x, y: r === 't' ? ELB.y0 - 34 * k0 : ELB.y1 + 44 * k0, r }; }); }); }
     if (view === 'plan') { const p = Object.values(A.D.plans).find(q => q.spots); g += p.line ? `<image class="pl-line" href="${p.line}" x="${ox}" y="${oy}" width="${p.w}" height="${p.h}" opacity=".55"/>` : `<image href="${p.src}" x="${ox}" y="${oy}" width="${p.w}" height="${p.h}" opacity=".14"/>`; }
     // the lines between two stars: an arm of each, continuing until it reaches the other
     let lines = '';
@@ -416,7 +429,7 @@ window.ASTMAP = (() => {
       const off = !inCore || (focus && !on && !mine.some(l => l.a === focus || l.b === focus)) || (fl && !mine.some(l => l.id === fl) && !away.some(l => l.id === fl));
       // the nucleus: one ray for each connection, in the room and towards the other rooms
       const armsSvg = ast(p, mine.length + away.length, 19 * k, 2 * k, w.artist), bare = '';
-      const yName = p[1] - 26 * k, tt = TITLES && TITLES[w.artist], lab = `<text class="nl" x="${f1(p[0])}" y="${f1(yName)}" text-anchor="middle">${esc(w.artist)}</text>${tt ? `<text class="ntt" x="${f1(p[0])}" y="${f1(p[1] + 42 * k)}" text-anchor="middle" style="font-size:${f1(15 * k)}px">${esc(tt.length > 34 ? tt.slice(0, 32) + '…' : tt)}</text>` : ''}`;
+      const yName = p[1] - 26 * k, tt = TITLES && TITLES[w.artist], LB = LBL && LBL[w.artist], lab = LB ? `<path class="lead" d="M${f1(p[0])},${f1(p[1] + (LB.r === 't' ? -22 : 22) * k)} L${f1(p[0])},${f1(LB.r === 't' ? ELB.y0 - 8 * k : ELB.y1 + 8 * k)} L${f1(LB.x)},${f1(LB.r === 't' ? LB.y + 8 * k : LB.y - 18 * k)}" stroke-width="${f1(.8 * k)}"/><text class="nl out" x="${f1(LB.x)}" y="${f1(LB.y)}" text-anchor="middle" style="font-size:${f1(12 * k)}px">${esc(w.artist)}</text>` : `<text class="nl" x="${f1(p[0])}" y="${f1(yName)}" text-anchor="middle">${esc(w.artist)}</text>${tt ? `<text class="ntt" x="${f1(p[0])}" y="${f1(p[1] + 42 * k)}" text-anchor="middle" style="font-size:${f1(15 * k)}px">${esc(tt.length > 34 ? tt.slice(0, 32) + '…' : tt)}</text>` : ''}`;
       stars += `<g class="node${on ? ' on' : ''}${off ? ' dim' : ''}" style="--k:${f1(k)}" data-node="${esc(w.artist)}" tabindex="0" role="button" aria-label="${w.pos || ''} ${esc(w.artist)}">
         <g class="xa"${mine.length + away.length ? '' : ' opacity=".4"'}>${armsSvg}</g><circle class="hub" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${20 * k}"/>${on ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${16 * k}" fill="none" stroke="var(--ink)" stroke-width="${1.2 * k}"/>` : ''}
         ${NUM ? `<text class="nn" x="${f1(p[0])}" y="${f1(yName - 19 * k)}" text-anchor="middle" style="font-size:${16 * k}px">${w.pos || ''}</text>` : ''}${lab}<title>${esc(w.artist)}</title></g>`; });

@@ -2476,3 +2476,45 @@ body[data-page="map"] .mtool1 .mpanel-btn.madd.on{background:var(--ink);color:va
 /* work titles on the map, under the asterisk */
 .mapsvg .ntt{font-family:var(--sans);fill:var(--muted);font-style:normal;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
 .mapsvg .ntt{fill:var(--ink);opacity:.75}
+
+/* ---------- correlatore review, 16 Dec ---------- */
+/* steps strip: no longer a black band like the home ticker. Paper, a rule under it, done steps marked, the current one in black */
+.steps{height:40px;background:var(--paper);color:var(--muted);border-bottom:1px solid var(--ink);border-top:1px solid var(--rule);justify-content:stretch;padding:0;gap:0}
+.steps .sep{display:none}
+.steps a,.steps span.s{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;align-self:stretch;color:var(--muted);border-right:1px solid var(--rule);margin:0;padding:0 8px}
+.steps a:last-of-type,.steps span.s:last-of-type{border-right:0}
+.steps .done{color:var(--ink)}
+.steps .done::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.steps .cur,.steps a.cur{background:var(--ink);color:var(--paper);margin:0;padding:0 8px}
+.steps .cur::after{display:none}
+.steps a:hover{color:var(--ink);background:var(--soft)}
+.steps a.cur:hover{background:var(--ink);color:var(--paper)}
+body:not(.visit){--tick:40px}
+/* bottom bar: back on the left, the autosave note in the middle, Continue as a solid black button */
+.stepnav{grid-template-columns:auto 1fr minmax(300px,34%)}
+.stepnav .sn-saved{align-self:center;justify-self:end;padding:0 24px;font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.stepnav .next{background:var(--ink);color:var(--paper)}
+.stepnav .next:hover,.stepnav .next:focus-visible{background:var(--accent);color:var(--ink)}
+/* the phase pattern: a small sign of the step, not a second focal point */
+.head .pmap{opacity:.45;transform:scale(.62);transform-origin:top right}
+/* account and login: the home ticker, not the steps of a project */
+.top .ticker{height:24px;background:var(--ink);color:var(--paper);overflow:hidden;white-space:nowrap;display:flex;align-items:center}
+.top .ticker .track{display:inline-flex;align-items:center;animation:run 110s linear infinite}
+.top .ticker:hover .track{animation-play-state:paused}
+.top .ticker .seq{display:inline-flex;align-items:center;gap:32px;padding-right:32px;font-size:var(--fs-label);text-transform:uppercase;letter-spacing:.02em}
+@keyframes run{to{transform:translateX(-50%)}}
+body[data-page="account"],body[data-page="login"]{--tick:24px}
+/* account profile: read first, then Edit */
+.ac-ro{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.ac-ro .v{font-size:var(--fs-large);line-height:1.2}
+.ac-edit{margin-top:16px}
+/* plan: names out of the plan, joined by a thin leader */
+.mapsvg .lead{fill:none;stroke:var(--ink);opacity:.35}
+/* style: templates at the top */
+.sty-tpl{padding:4px 0 18px;border-bottom:1px solid var(--rule);margin-bottom:6px}
+.sty-tpl-r{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.sty-tp{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--rule);font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase}
+.sty-tp .sw{display:flex;gap:0}
+.sty-tp .sw i{width:16px;height:16px;border:1px solid rgba(11,11,11,.25);margin-right:-1px}
+.sty-tp:hover{border-color:var(--ink)}
+.sty-tp.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}

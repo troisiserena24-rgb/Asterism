@@ -1,6 +1,6 @@
 const track=document.getElementById('track');
-// the visitor's questions, the ones Asterism answers, separated by asterisks
-const acts=['Why is this artwork here?','What does it share with the artwork in the next room?','Who decided this order?','Where should I go next?','What did the curator see between these artworks?'];
+// the claim, then the questions a curator asks about their own exhibition, separated by asterisks
+const acts=['Every exhibition is held together by links no one sees','How do I show why these works stand together?','What do they say to each other?','Will visitors see the thread I followed?'];
 const seq=`<span class="seq">${acts.map(a=>`<span>${a}</span><span class="ast-sep">*</span>`).join('')}</span>`;
 track.innerHTML=seq.repeat(2);
 // the big asterisk: opens regular (rays out to the edges, across the title), then keeps re-drawing itself

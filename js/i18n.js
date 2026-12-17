@@ -23,8 +23,8 @@ window.ASTI18N = (() => {
     'Review': 'Revisione', 'Shows each connection with the reason you gave it': 'Ogni legame accanto al motivo per cui l’hai tracciato',
     'Materials': 'Materiali', 'Files for print and screen, in the style you choose': 'File per la stampa e per lo schermo, nello stile che scegli',
     'Visitor map': 'Mappa per i visitatori', 'Online, ready to follow in the rooms': 'Online, da seguire durante la visita',
-    'Insights': 'Analisi', 'Which paths visitors followed': 'Quali percorsi hanno seguito i visitatori', 'Start a new project': 'Inizia un nuovo progetto',
-    'Why is this artwork here?': 'Perché quest’opera è qui?', 'What does it share with the artwork in the next room?': 'Che cosa ha in comune con l’opera della sala accanto?',
+    'Insights': 'Analisi', 'Which paths visitors followed': 'Quali percorsi hanno seguito i visitatori', 'Start a new project': 'Inizia un nuovo progetto', 'Visitor app': 'App del visitatore', 'by links no one sees.': 'su legami che nessuno vede.',
+    'Every exhibition is held together by links no one sees': 'Ogni mostra si regge su legami che nessuno vede', 'How do I show why these works stand together?': 'Come mostro perché queste opere stanno insieme?', 'What do they say to each other?': 'Che cosa si dicono l’una con l’altra?', 'Will visitors see the thread I followed?': 'Chi visita vedrà il filo che ho seguito?', 'Why is this artwork here?': 'Perché quest’opera è qui?', 'What does it share with the artwork in the next room?': 'Che cosa ha in comune con l’opera della sala accanto?',
     'Who decided this order?': 'Chi ha deciso quest’ordine?', 'Where should I go next?': 'Dove vado adesso?', 'What did the curator see between these artworks?': 'Che cosa ci ha visto chi ha curato la mostra?',
     'Asterism home': 'Asterism, home', 'Asterism — landing': 'Asterism — pagina iniziale', 'About Asterism': 'Su Asterism',
     /* header, steps, navigation */

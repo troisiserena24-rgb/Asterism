@@ -28,7 +28,10 @@ if (PAGE === 'visit' && !(S.wo && S.wo.works && S.wo.works.length)) { S.wo = { f
   ['why', 'thought'].forEach(k => { if (!(w[k] || '').trim() && t[k]) { w[k] = t[k]; w.sim[k] = 1; } }); };
   (D.works.list || []).forEach(fill);
   if (S.wo && S.wo.works && !S.simV) { S.wo.works.forEach(fill); S.simV = 1; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} } })();
-const save = () => { if (PAGE === 'visit') return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { if (PAGE === 'visit') return; S.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} snSaved(); };
+// "saved" note in the bottom bar: the work is kept as you go, you can leave and come back
+const snSaved = () => { const el = document.querySelector('.sn-saved'); if (!el) return; const t = S.savedAt ? new Date(S.savedAt) : null;
+  el.textContent = t ? X('Saved automatically · ', 'Salvato automaticamente · ') + t.toLocaleTimeString(ITL ? 'it-IT' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : X('Your work is saved as you go', 'Il lavoro si salva man mano'); };
 /* language: interface strings are swapped by js/i18n.js; the content picks its Italian field (_it) here */
 const ITL = (window.ASTI18N || {}).lang === 'it';
 const X = (en, it) => ITL ? it : en;
@@ -115,7 +118,7 @@ function chrome() {
       <a class="mark" href="index.html" aria-label="Asterism home"><svg id="spin" viewBox="0 0 60 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"><path class="ring"/><path class="arms"/></svg></a>
       <span class="right"><a class="acc ${PAGE === 'account' || PAGE === 'login' ? 'cur' : ''}" href="${ACC && ACC.on ? 'account.html' : 'login.html'}">${ACC && ACC.on ? esc((ACC.name || 'Account').split(' ')[0]) : X('Log in', 'Accedi')}</a>${window.ASTI18N ? ASTI18N.sw() : ''}</span>
     </div>
-    <nav class="steps" aria-label="Steps">${steps}</nav>`;
+    ${PAGE === 'account' || PAGE === 'login' ? `<div class="ticker" aria-hidden="true"><div class="track">${(() => { const q = [X('Every exhibition is held together by links no one sees', 'Ogni mostra si regge su legami che nessuno vede'), X('How do I show why these works stand together?', 'Come mostro perché queste opere stanno insieme?'), X('What do they say to each other?', 'Che cosa si dicono l’una con l’altra?'), X('Will visitors see the thread I followed?', 'Chi visita vedrà il filo che ho seguito?')]; const seq = `<span class="seq">${q.map(a => `<span>${a}</span><span class="ast-sep">*</span>`).join('')}</span>`; return seq + seq; })()}</div></div>` : `<nav class="steps" aria-label="Steps">${steps}</nav>`}`;
   spin();
 }
 
@@ -134,7 +137,7 @@ function head(title, text) {
     <div class="ticks"><i style="left:0"></i><i style="left:6.6%"></i><i style="left:40.4%"></i><i style="left:70.2%"></i><i style="right:0"></i></div>`;
 }
 /* side bars: fixed on the left and right edges; they move to a new place for every step and every open section */
-function sideBars() {
+function sideBars() { return; // removed: read as scrollbars
   let box = document.querySelector('.sbars');
   if (!box) { box = document.createElement('div'); box.className = 'sbars'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<i class="sbar"></i><i class="sbar"></i><i class="sbar"></i>'; document.body.appendChild(box); }
   let seed = (CUR * 131 + (S.open[PAGE] || 0) * 977 + 7) % 2147483647;
@@ -190,8 +193,9 @@ const astIcon = (k = myShape(), cell = 4, o = {}) => { const C = ORD(k), n = o.u
 
 function stepnav(back, next) {
   const nav = document.querySelector('.stepnav');
-  nav.innerHTML = `<a href="${back.href}">${ARROW_L}<span>${back.label}</span></a><span class="div"></span>` +
+  nav.innerHTML = `<a href="${back.href}">${ARROW_L}<span>${back.label}</span></a><span class="sn-saved" aria-live="polite"></span>` +
     (!next ? '<span></span>' : next.end ? `<a class="next end" href="${next.href}"><span>${next.label}</span></a>` : next.href ? `<a class="next" href="${next.href}"><span>${next.label}</span>${ARROW_R}</a>` : `<button class="next" id="next-btn"><span>${next.label}</span>${ARROW_R}</button>`);
+  snSaved();
 }
 
 function section(no, title, isDone, body) {
@@ -1625,9 +1629,10 @@ const PAGES = {
         <select data-acrole="${i}" aria-label="${X('Role', 'Ruolo')}">${Object.entries(TEAM_ROLES).map(([k, r]) => `<option value="${k}" ${m.role === k ? 'selected' : ''}>${X(r[0], r[1])}</option>`).join('')}</select><button class="txt-btn" data-acrm="${i}">${X('Remove', 'Rimuovi')}</button></li>`).join('')}</ul>
       <div class="ac-inv"><input data-acinv type="email" placeholder="${X('Email of a colleague', 'Email di un collega')}" value="${esc(AF.invite)}"><select data-acinvrole>${Object.entries(TEAM_ROLES).map(([k, r]) => `<option value="${k}">${X(r[0], r[1])}</option>`).join('')}</select><button class="btn" data-acinvgo>${X('Invite', 'Invita')}</button></div>
       <p class="ac-rh" data-acrh>${X(TEAM_ROLES.edit[2], TEAM_ROLES.edit[3])}</p>`;
-    const pf = (k, lb, v, type = 'text') => `<label class="ac-f"><span class="lab">${lb}</span><input data-acp="${k}" type="${type}" value="${esc(v || '')}"></label>`;
+    const ED = !!S.acEdit, pf = (k, lb, v, type = 'text') => ED ? `<label class="ac-f"><span class="lab">${lb}</span><input data-acp="${k}" type="${type}" value="${esc(v || '')}"></label>` : `<div class="ac-f ac-ro"><span class="lab">${lb}</span><span class="v">${esc(v || '—')}</span></div>`;
     const profile = `<div class="ac-prof">${pf('name', X('Name and surname', 'Nome e cognome'), ACC.name)}${pf('email', 'Email', ACC.email, 'email')}${pf('inst', X('Institution', 'Istituzione'), ACC.inst)}
-      <label class="ac-f"><span class="lab">${X('Role', 'Ruolo')}</span><select data-acp="role">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}" ${ACC.role === k ? 'selected' : ''}>${X(...r)}</option>`).join('')}</select></label></div>
+      ${ED ? `<label class="ac-f"><span class="lab">${X('Role', 'Ruolo')}</span><select data-acp="role">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}" ${ACC.role === k ? 'selected' : ''}>${X(...r)}</option>`).join('')}</select></label>` : `<div class="ac-f ac-ro"><span class="lab">${X('Role', 'Ruolo')}</span><span class="v">${ROLES[ACC.role] ? X(...ROLES[ACC.role]) : '—'}</span></div>`}</div>
+      <div class="ac-edit">${ED ? `<button type="button" class="btn" data-acedit="0">${X('Done', 'Fatto')}</button>` : `<button type="button" class="btn ghost" data-acedit="1">${X('Edit', 'Modifica')}</button>`}</div>
       <div class="ac-f ac-prof-sh"><span class="lab">${X('Your asterism', 'Il tuo asterisco')}</span>${shapePick(myShape())}</div>`;
     const P = ACC.prefs = Object.assign({ report: 'weekly' }, ACC.prefs || {});
     const chip = (k, v, lb) => `<button type="button" class="chip ${P[k] === v ? 'on' : ''}" data-acpref="${k}|${v}" aria-pressed="${P[k] === v}">${lb}</button>`;
@@ -1764,7 +1769,15 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
     const tsmp = t => `<svg class="dvHs" viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><style>${V.CSS}</style>${V.thread([2, 6], [28, 6], { type: t }, { bend: 0, ra: .01, rb: .01, w: 1.3, contrast: 'bars' })}</svg>`;
     const fchip = (k, v, label, n, pre = '') => { const a = !st[k].length || st[k].includes(v); return `<button type="button" class="sty-opt ${a ? 'on' : ''}" data-styf="${k}|${v}" aria-pressed="${a}">${pre}${label}<span class="c">${n}</span></button>`; };
     const shown = ALL.filter(dvPass).length;
-    const controls = `<div class="sty-ctl">
+    // ready-made combinations of background, colour, asterisk, line and typeface: a start, then every choice below can still be changed
+    const TPL = [['carta', X('Paper', 'Carta'), { bg: 'light', bgc: '', color: 'ink', star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B']],
+      ['segnale', X('Signal', 'Segnale'), { bg: 'light', bgc: '', color: 'accent', accent: '#E0361B', star: 'ast', stroke: 'l', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B', '#E0361B']],
+      ['atlante', X('Atlas', 'Atlante'), { bg: 'light', bgc: '', color: 'cat', star: 'serif', stroke: 's', font: 'serif', plan: 'show' }, ['#F2F1EE', ...Object.values(DV_CAT.light).slice(0, 3)]],
+      ['notte', X('Night', 'Notte'), { bg: 'dark', bgc: '', color: 'accent', accent: DV_ACC.dark[0][0], star: 'mono', stroke: 'm', font: 'mono', plan: 'light' }, ['#0B0B0B', '#F2F1EE', DV_ACC.dark[0][0]]]];
+    const tplOn = t => Object.entries(t[2]).every(([k, v]) => k === 'bgc' || (st[k] || '').toString().toLowerCase() === v.toString().toLowerCase());
+    const tpl = `<div class="sty-tpl"><p class="lab">${X('Start from a template', 'Parti da un modello')}</p><div class="sty-tpl-r">${TPL.map(t => `<button type="button" class="sty-tp ${tplOn(t) ? 'on' : ''}" data-stytpl="${t[0]}" aria-pressed="${tplOn(t)}"><span class="sw">${t[3].map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${t[1]}</span></button>`).join('')}</div></div>`;
+    window.__STY_TPL = TPL;
+    const controls = `<div class="sty-ctl">${tpl}
       ${grp('01', X('What the map shows', 'Che cosa mostra la mappa'), X('Nothing chosen: all of them.', 'Se non scegli nulla, ci sono tutte.'),
         `${sub(X('What they share · chosen in 05 Map', 'Che cosa le unisce · scelte in 05 Mappa'))}<div class="sty-row">${dvMapCats().length ? '' : `<p class="t-body sty-cn">${X('None ticked in the map.', 'Nessuna spuntata nella mappa.')} <a class="sty-go" href="map.html">${X('Go to the map', 'Vai alla mappa')}</a></p>`}${dvMapCats().map(c => fchip('fcat', c, X(...CATW[c]).replace(/^./, m => m.toUpperCase()), ALL.filter(l => l.c4 === c).length)).join('')}</div>
         ${sub(X('Type of relation · ticked in 05 Map', 'Tipo di rapporto · spuntati in 05 Mappa'))}${dvMapTypes().length ? `<div class="sty-row">${dvMapTypes().map(t => fchip('ftype', t, X(...TYW[t]), ALL.filter(dvPass).filter(l => l.type === t).length, tsmp(t))).join('')}</div>` : `<p class="t-body sty-cn">${X('None ticked in the map.', 'Nessuno spuntato nella mappa.')} <a class="sty-go" href="map.html">${X('Go to the map', 'Vai alla mappa')}</a></p>`}
@@ -2247,6 +2260,7 @@ document.addEventListener('click', e => {
   if (ds.wreset !== undefined) { STY().wcol = {}; save(); render(); return; }
   if (ds.treset !== undefined) { STY().tcol = {}; save(); render(); return; }
   if (ds.wpick) { const st = STY(); st.work = ds.wpick; save(); render(); return; }
+  if (ds.stytpl) { const t = (window.__STY_TPL || []).find(x => x[0] === ds.stytpl); if (t) { const st = STY(); Object.assign(st, t[2]); if (st.mark === 'image') st.mark = 'star'; st.ok = 0; save(); render(); toast(X('Template applied', 'Modello applicato') + ' · ' + t[1]); } return; }
   if (ds.sty) { const [k, v] = ds.sty.split('|'), st = STY(); if (k === 'star' && st.mark === 'image') return;
     // the floor plan options show on the plan: switch the preview to it
     if (k === 'plan') st.view = 'plan';
@@ -2255,6 +2269,7 @@ document.addEventListener('click', e => {
     if (k === 'bg') st.bgc = ''; st[k] = v; st.ok = 0; save(); render(); return; }
   if (ds.acshape) { if (PAGE === 'account' && ACC) { ACC.shape = ds.acshape; saveAcc(); chrome(); render(); toast(X('Asterism changed', 'Asterisco cambiato')); } else { AF_SHAPE.k = ds.acshape; const keep = [...document.querySelectorAll('[data-af]')].map(e => [e.dataset.af, e.type === 'checkbox' ? e.checked : e.value]); render(); keep.forEach(([k, v]) => { const e = document.querySelector(`[data-af="${k}"]`); if (e) { if (e.type === 'checkbox') e.checked = v; else e.value = v; } }); } return; }
   if (ds.actab) { AF.tab = ds.actab; render(); return; }
+  if (ds.acedit !== undefined) { S.acEdit = ds.acedit === '1'; if (!S.acEdit) { saveAcc(); toast(X('Profile saved', 'Profilo salvato')); } render(); return; }
   if (ds.acdemo !== undefined) { ACC = { name: X('Demo curator', 'Curatrice di prova'), email: 'curatela@inminorkeys.demo', inst: 'La Biennale di Venezia', role: 'curator', shape: AF_SHAPE.k || 'eight', since: Date.now(), on: true, team: [] }; saveAcc(); try { if (!(S.wo && S.wo.works && S.wo.works.length)) localStorage.setItem('asterism-loaddemo', NEXT_NEW ? 'exhibition.html' : 'account.html'); } catch (x) {} location.href = (() => { try { return localStorage.getItem('asterism-loaddemo') ? 'map.html' : null; } catch (x) { return null; } })() || (NEXT_NEW ? 'exhibition.html?new' : 'account.html'); return; }
   // prototype shortcut: "Log in" with empty fields fills them with Serena's profile and enters (a demo address, never a real one)
   if (ds.acin !== undefined && !((document.querySelector('[data-af="email"]') || {}).value || '').trim()) {
