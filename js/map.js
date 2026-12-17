@@ -167,8 +167,10 @@ window.ASTMAP = (() => {
     return P;
   }
   let STY3 = null; // the curator's style, when 06 Style draws this map: { line: l => colour, node: n => colour, sw: weight, star: fn }
-  const LC = l => { const c = STY3 && STY3.line && STY3.line(l); return c ? ` style="--ink:${c}"` : ''; };
-  const NC = n => { const c = STY3 && STY3.node && STY3.node(n); return c ? `--ink:${c};` : ''; };
+  const LC = l => { const c = STY3 && STY3.line && STY3.line(l), o = DZ ? Math.min(DZ[l.a] ?? 1, DZ[l.b] ?? 1) : 1, st = (c ? `--ink:${c};` : '') + (o < .99 ? `opacity:${o.toFixed(2)};` : ''); return st ? ` style="${st}"` : ''; };
+  const NC = n => { const c = STY3 && STY3.node && STY3.node(n), o = DZ ? DZ[n] ?? 1 : 1; return (c ? `--ink:${c};` : '') + (o < .99 ? `opacity:${o.toFixed(2)};` : ''); };
+  const D3 = 1100; // the eye's distance in the 3D view: closer than before, so the depth reads
+  let DZ = null; // in 3D, how far each work is (as an opacity): the far ones step back
   let P3OVR = null; // the turned positions of the 3D view: the room is then drawn exactly as the flat constellation
   function positions() {
     if (P3OVR) return P3OVR;
@@ -438,25 +440,26 @@ window.ASTMAP = (() => {
   /* 3D = the flat constellation, explorable in space: every work keeps the x, y of the 2D map and only gains a depth (its core).
      x and y are divided by the perspective of that depth, so the 3D view, before turning it, is exactly the flat map */
   function nodes3d() {
-    const N = {}, D = 1700, [vw, vh] = W['3d'], put = (n, x, y, z) => { const k = (D - z) / D; N[n] = [x * k, y * k, z]; };
+    const N = {}, D = D3, [vw, vh] = W['3d'], put = (n, x, y, z) => { const k = (D - z) / D; N[n] = [x * k, y * k, z]; };
     if (scope === 'room') { const P0 = layout(), [cw, ch] = W.constellation, cs = [...new Set(works().map(coreOf).filter(Boolean))], n = cs.length;
-      works().forEach(w => { const p = P0[w.artist]; if (!p) return; const i = cs.indexOf(coreOf(w)); put(w.artist, (p[0] - cw / 2) * vw / cw, (p[1] - ch / 2) * vh / ch, n > 1 ? (i / (n - 1) - .5) * vw * .4 : 0); }); }
-    else { const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope), G = allConst(T, names), zc = i => G.n > 1 ? (i / (G.n - 1) - .5) * 1400 * .3 : 0;
+      works().forEach(w => { const p = P0[w.artist]; if (!p) return; const i = cs.indexOf(coreOf(w)); put(w.artist, (p[0] - cw / 2) * vw / cw, (p[1] - ch / 2) * vh / ch, n > 1 ? (i / (n - 1) - .5) * vw * .9 : 0); }); }
+    else { const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope), G = allConst(T, names), zc = i => G.n > 1 ? (i / (G.n - 1) - .5) * 1400 * .7 : 0;
       Object.entries(G.P).forEach(([nm, p]) => put(nm, p[0] - 700, p[1] - 450, zc(G.CI[nm])));
       G.CL.forEach((c, j) => put('\u0000core' + j, c.x - 700, c.y - 450, zc(c.i))); N.__cl = G.CL; }
     return N;
   }
   function svg3d() {
-    const [vw, vh] = scope === 'room' ? W['3d'] : [1400, 900], cx = vw / 2, cy = vh / 2, D = 1700, c = Math.cos(ROT3), s = Math.sin(ROT3), cX = Math.cos(ROTX), sX = Math.sin(ROTX), N = nodes3d();
+    const [vw, vh] = scope === 'room' ? W['3d'] : [1400, 900], cx = vw / 2, cy = vh / 2, D = D3, c = Math.cos(ROT3), s = Math.sin(ROT3), cX = Math.cos(ROTX), sX = Math.sin(ROTX), N = nodes3d();
     const CL = N.__cl || []; delete N.__cl; const CP = {}; Object.keys(N).filter(n => n.startsWith('\u0000core')).forEach(n => { CP[n] = N[n]; delete N[n]; });
-    if (scope === 'room') { const P3 = {}; Object.entries(N).forEach(([n, [x, y, z]]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); P3[n] = [cx + x2 * k, cy + y3 * k]; });
-      const v0 = view; view = 'constellation'; P3OVR = P3; let out; try { out = svg(); } finally { view = v0; P3OVR = null; }
+    const turnedY = Math.min(1, Math.abs(Math.sin(ROT3)) * 2.2), depth = Z => { const zs = Object.values(Z), z0 = Math.min(...zs), z1 = Math.max(...zs), o = {}; Object.entries(Z).forEach(([n, z]) => { o[n] = z1 > z0 ? 1 - turnedY * .72 * (1 - (z - z0) / (z1 - z0)) : 1; }); return o; };
+    if (scope === 'room') { const P3 = {}, Z = {}; Object.entries(N).forEach(([n, [x, y, z]]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); P3[n] = [cx + x2 * k, cy + y3 * k]; Z[n] = z3; });
+      const v0 = view; view = 'constellation'; P3OVR = P3; DZ = depth(Z); let out; try { out = svg(); } finally { view = v0; P3OVR = null; DZ = null; }
       return out.replace('class="mapsvg constellation', 'class="mapsvg constellation v3d'); }
     if (scope !== 'room') { // the same drawing as the flat map, with the turned positions (nothing else changes: names, stars, lines)
       const pr = ([x, y, z]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); return [cx + x2 * k, cy + y3 * k, z3]; };
-      const P3 = {}; Object.entries(N).forEach(([n, v]) => { const q = pr(v); P3[n] = [q[0], q[1]]; });
+      const P3 = {}, Z = {}; Object.entries(N).forEach(([n, v]) => { const q = pr(v); P3[n] = [q[0], q[1]]; Z[n] = q[2]; });
       const labs = CL.map((cl, j) => { const v = CP['\u0000core' + j]; if (!v) return ''; const q = pr(v); return `<text class="acore" x="${f1(q[0])}" y="${f1(q[1])}" text-anchor="${cl.an}">${esc(cl.t)}</text>`; }).join('');
-      return allDraw(window.AST_TREE || { works: [], cores: [] }, P3, vw, vh, '', labs, ' v3d'); }
+      DZ = depth(Z); try { return allDraw(window.AST_TREE || { works: [], cores: [] }, P3, vw, vh, '', labs, ' v3d'); } finally { DZ = null; } }
     const L = (scope === 'room' ? links().filter(visible) : [...links().filter(visible), ...allX().filter(visibleAll)]).filter(l => N[l.a] && N[l.b]);
     const Q = {}; Object.entries(N).forEach(([n, [x, y, z]]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); Q[n] = { x: cx + x2 * k, y: cy + y3 * k, z: z3, k }; });
     const zs = Object.values(Q).map(q => q.z), zSorted = [...zs].sort((a, b) => b - a), zFront = zSorted[Math.max(0, Math.ceil(zSorted.length * .35) - 1)], z0 = Math.min(...zs), z1 = Math.max(...zs), turned = Math.min(1, (Math.abs(Math.sin(ROT3)) + Math.abs(Math.sin(ROTX))) * 2.2), fade = z => z1 > z0 ? 1 - turned * .7 * (1 - (z - z0) / (z1 - z0)) : 1;
@@ -765,7 +768,12 @@ window.ASTMAP = (() => {
   // zoom and drag on the map: the viewBox moves, so the lines stay sharp at every scale
   let ZM = { key: '', z: 1, x: 0, y: 0 }, PAN = null, NOCLICK = false;
   const zKey = () => [scope, view, outM].join('|');
-  function zBase(s) { if (!s.dataset.vb0) s.dataset.vb0 = s.getAttribute('viewBox'); return s.dataset.vb0.split(/[\s,]+/).map(Number); }
+  // the starting view: what is drawn, in the middle of the whole frame, kept clear of the legend on the left (and as much on the right)
+  function zBase(s) { if (!s.dataset.vb0) { let v = s.getAttribute('viewBox');
+      try { const b = s.getBBox(), r = s.getBoundingClientRect(); if (b.width && r.width && r.height) { const side = r.width > 900 ? 230 : 16, uw = Math.max(.4, (r.width - 2 * side) / r.width), uh = (r.height - 56) / r.height, A = r.width / r.height;
+        const W2 = Math.max(b.width / uw, b.height / uh * A), H2 = W2 / A; v = [b.x + b.width / 2 - W2 / 2, b.y + b.height / 2 - H2 / 2, W2, H2].map(n => n.toFixed(1)).join(' '); } } catch (e) {}
+      s.dataset.vb0 = v; }
+    return s.dataset.vb0.split(/[\s,]+/).map(Number); }
   function zApply(root) {
     const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return;
     if (ZM.key !== zKey()) ZM = { key: zKey(), z: 1, x: 0, y: 0 };

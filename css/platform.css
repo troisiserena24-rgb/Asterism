@@ -2512,7 +2512,7 @@ body[data-page="account"],body[data-page="login"]{--tick:24px}
 .mapsvg .lead{fill:none;stroke:var(--ink);opacity:.35}
 /* style: templates at the top */
 .sty-tpl{padding:4px 0 18px;border-bottom:1px solid var(--rule);margin-bottom:6px}
-.sty-tpl-r{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.sty-tpl-r{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .sty-tp{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--rule);font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase}
 .sty-tp .sw{display:flex;gap:0}
 .sty-tp .sw i{width:16px;height:16px;border:1px solid rgba(11,11,11,.25);margin-right:-1px}
@@ -2600,5 +2600,11 @@ body[data-page="map"] .mwrap.pedit .mnew,body[data-page="map"] .mwrap.pedit .mzo
 .dv-screen.am .mapsvg image{opacity:var(--plo)!important}
 .dv-screen.am .mapsvg .v-star{fill:none;stroke:var(--ink);stroke-linecap:round}
 .dv-screen.am .mapsvg text{font-family:var(--sans)}
-.sty-tplmsg{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%) scale(.98);z-index:20;padding:16px 28px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);font-size:var(--fs-heading);text-transform:uppercase;letter-spacing:-.01em;pointer-events:none;opacity:0;transition:opacity .25s ease,transform .25s ease}
-.sty-tplmsg.on{opacity:1;transform:translate(-50%,-50%)}
+.sty-tplmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;padding:8px 14px;background:var(--paper);color:var(--ink);border:1px solid rgba(11,11,11,.15);font-size:var(--fs-label);letter-spacing:.04em;text-transform:uppercase;pointer-events:none;opacity:0;transition:opacity .2s ease}
+.sty-tplmsg.on{opacity:1}
+/* the map takes the whole frame: it is centred in it and can be moved anywhere without being cut */
+body[data-page="map"] .mcanvas .mapsvg{width:100%;margin-left:0;overflow:visible}
+/* the map never leaves its frame: in 05 the canvas, in 06 the preview */
+body[data-page="map"] .mcanvas{overflow:hidden}
+body[data-page="style"] .dv-prev,body[data-page="style"] .dv-prev .dv-screen.am{overflow:hidden;position:relative}
+body[data-page="style"] .dv-prev .dv-screen.am .mapsvg{flex:1;min-height:0;overflow:hidden}

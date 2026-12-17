@@ -1793,11 +1793,15 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
     const fchip = (k, v, label, n, pre = '') => { const a = !st[k].length || st[k].includes(v); return `<button type="button" class="sty-opt ${a ? 'on' : ''}" data-styf="${k}|${v}" aria-pressed="${a}">${pre}${label}<span class="c">${n}</span></button>`; };
     const shown = ALL.filter(dvPass).length;
     // ready-made combinations of background, colour, asterisk, line and typeface: a start, then every choice below can still be changed
+    // templates in the colours of Asterism: paper, ink and its orange, plus one by category
+    const OR = '#FF5A28';
     const TPL = [['carta', X('Paper', 'Carta'), { bg: 'light', bgc: '', color: 'ink', star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B']],
-      ['segnale', X('Signal', 'Segnale'), { bg: 'light', bgc: '', color: 'accent', accent: '#E0361B', star: 'ast', stroke: 'l', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B', '#E0361B']],
-      ['atlante', X('Atlas', 'Atlante'), { bg: 'light', bgc: '', color: 'cat', star: 'serif', stroke: 's', font: 'serif', plan: 'show' }, ['#F2F1EE', ...Object.values(DV_CAT.light).slice(0, 3)]],
-      ['notte', X('Night', 'Notte'), { bg: 'dark', bgc: '', color: 'accent', accent: DV_ACC.dark[0][0], star: 'mono', stroke: 'm', font: 'mono', plan: 'light' }, ['#0B0B0B', '#F2F1EE', DV_ACC.dark[0][0]]]];
-    const tplOn = t => Object.entries(t[2]).every(([k, v]) => k === 'bgc' || (st[k] || '').toString().toLowerCase() === v.toString().toLowerCase());
+      ['asterism', 'Asterism', { bg: 'light', bgc: '', color: 'accent', accent: OR, star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B', OR]],
+      ['segnale', X('Signal', 'Segnale'), { bg: 'light', bgc: '', color: 'accent', accent: OR, star: 'geo', stroke: 'l', font: 'grotesk', plan: 'show' }, ['#F2F1EE', OR, '#0B0B0B']],
+      ['arancio', X('Orange', 'Arancio'), { bg: 'light', bgc: OR, color: 'ink', star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, [OR, '#0B0B0B']],
+      ['notte', X('Night', 'Notte'), { bg: 'dark', bgc: '', color: 'accent', accent: OR, star: 'mono', stroke: 'm', font: 'mono', plan: 'light' }, ['#0B0B0B', '#F2F1EE', OR]],
+      ['atlante', X('Atlas', 'Atlante'), { bg: 'light', bgc: '', color: 'cat', star: 'serif', stroke: 's', font: 'serif', plan: 'show' }, ['#F2F1EE', ...Object.values(DV_CAT.light).slice(0, 3)]]];
+    const tplOn = t => Object.entries(t[2]).every(([k, v]) => (st[k] || '').toString().toLowerCase() === v.toString().toLowerCase());
     const tpl = `<div class="sty-tpl"><p class="lab">${X('Start from a template', 'Parti da un modello')}</p><div class="sty-tpl-r">${TPL.map(t => `<button type="button" class="sty-tp ${tplOn(t) ? 'on' : ''}" data-stytpl="${t[0]}" aria-pressed="${tplOn(t)}"><span class="sw">${t[3].map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${t[1]}</span></button>`).join('')}</div></div>`;
     window.__STY_TPL = TPL;
     const controls = `<div class="sty-ctl">${tpl}
@@ -2285,8 +2289,10 @@ document.addEventListener('click', e => {
   if (ds.wpick) { const st = STY(); st.work = ds.wpick; save(); render(); return; }
   if (ds.stytpl) { const t = (window.__STY_TPL || []).find(x => x[0] === ds.stytpl); if (t) { const st = STY(); Object.assign(st, t[2]); if (st.mark === 'image') st.mark = 'star';
       // a template starts clean: the colours chosen one by one before (categories, relations, works) give way to its own
-      delete st.ccol; delete st.tcol; delete st.wcol; if (!t[2].accent) delete st.accent; st.ok = 0; save(); render();
-      // the name of the template, in the middle of the preview, for a moment
+      delete st.ccol; delete st.tcol; delete st.wcol; if (!t[2].accent) delete st.accent; st.ok = 0; save();
+      // redraw keeping the frame of the preview (zoom and position), so the map does not jump
+      const o = document.querySelector('.dv-prev svg'), vb = o && o.getAttribute('viewBox'), vb0 = o && o.dataset.vb0, y = window.scrollY, sc = document.querySelector('.sty-ctl'), sct = sc ? sc.scrollTop : 0;
+      render(); const n = document.querySelector('.dv-prev svg'); if (n && vb0) { n.dataset.vb0 = vb0; n.setAttribute('viewBox', vb); } window.scrollTo(0, y); const sc2 = document.querySelector('.sty-ctl'); if (sc2) sc2.scrollTop = sct;
       const pv = document.querySelector('.sty-prev'); if (pv) { const m = document.createElement('div'); m.className = 'sty-tplmsg'; m.setAttribute('role', 'status'); m.textContent = X('Template', 'Modello') + ' · ' + t[1]; pv.appendChild(m);
         requestAnimationFrame(() => m.classList.add('on')); setTimeout(() => { m.classList.remove('on'); setTimeout(() => m.remove(), 400); }, 1400); } } return; }
   if (ds.sty) { const [k, v] = ds.sty.split('|'), st = STY(); if (k === 'star' && st.mark === 'image') return;
@@ -2470,7 +2476,12 @@ const DV_R3 = [0, 0]; // the 3D of 06 Style starts flat, as the constellation, a
 (() => {
   let SZ = { z: 1, x: 0, y: 0 }, PN = null, NOCL = false;
   const svgEl = () => document.querySelector('body[data-page="style"] .dv-prev svg.dvH, body[data-page="style"] .dv-prev svg.mapsvg');
-  const base = s => { if (!s.dataset.vb0) s.dataset.vb0 = s.getAttribute('viewBox'); return s.dataset.vb0.split(/[\s,]+/).map(Number); };
+  // the starting frame: what is drawn, in the middle of the preview (clear of the legend at the bottom)
+  const base = s => { if (!s.dataset.vb0) { let v = s.getAttribute('viewBox');
+      try { if (s.matches('.mapsvg')) { const b = s.getBBox(), r = s.getBoundingClientRect(); if (b.width && r.width && r.height) { const uw = .9, uh = Math.max(.5, (r.height - 110) / r.height), A = r.width / r.height, W2 = Math.max(b.width / uw, b.height / uh * A), H2 = W2 / A;
+        v = [b.x + b.width / 2 - W2 / 2, b.y + b.height / 2 - H2 / 2 + 20 * H2 / r.height, W2, H2].map(n => n.toFixed(1)).join(' '); } } } catch (e) {}
+      s.dataset.vb0 = v; }
+    return s.dataset.vb0.split(/[\s,]+/).map(Number); };
   const apply = () => { const s = svgEl(); if (!s) return; const [bx, by, bw, bh] = base(s), w = bw / SZ.z, h = bh / SZ.z;
     SZ.x = Math.min(Math.max(SZ.x, -w / 2), bw - w / 2); SZ.y = Math.min(Math.max(SZ.y, -h / 2), bh - h / 2);
     s.setAttribute('viewBox', `${bx + SZ.x} ${by + SZ.y} ${w} ${h}`); s.style.cursor = PN && PN.moved ? 'grabbing' : 'grab'; };
