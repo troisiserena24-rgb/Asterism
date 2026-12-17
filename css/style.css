@@ -216,3 +216,6 @@ svg.ast.ast-or line{stroke:var(--accent,#FF5A28)}
 @media (max-width:760px){.intro2{grid-template-columns:1fr;row-gap:24px;padding-top:64px}.intro2 .i2-l,.intro2 .i2-d{grid-column:1}.intro2 .gridp{display:none}
   .foot{grid-template-columns:1fr}.foot>*{grid-column:1!important}.foot .f-lang{justify-self:start}}
 .foot .f-lang{display:flex;gap:12px}
+/* the grid alone below the hero */
+.intro2{padding-top:72px}
+.intro2 .i2-l{grid-column:1/7}
