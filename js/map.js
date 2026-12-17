@@ -453,7 +453,7 @@ window.ASTMAP = (() => {
   function svg3d() {
     const [vw, vh] = scope === 'room' ? W['3d'] : [1400, 900], cx = vw / 2, cy = vh / 2, D = D3, c = Math.cos(ROT3), s = Math.sin(ROT3), cX = Math.cos(ROTX), sX = Math.sin(ROTX), N = nodes3d();
     const CL = N.__cl || []; delete N.__cl; const CP = {}; Object.keys(N).filter(n => n.startsWith('\u0000core')).forEach(n => { CP[n] = N[n]; delete N[n]; });
-    const turnedY = Math.min(1, Math.abs(Math.sin(ROT3)) * 2.2), depth = Z => { const zs = Object.values(Z), z0 = Math.min(...zs), z1 = Math.max(...zs), o = {}; Object.entries(Z).forEach(([n, z]) => { o[n] = z1 > z0 ? 1 - turnedY * .72 * (1 - (z - z0) / (z1 - z0)) : 1; }); return o; };
+    const turnedY = Math.min(1, Math.abs(Math.sin(ROT3)) * 2.2), depth = Z => { const zs = Object.values(Z), z0 = Math.min(...zs), z1 = Math.max(...zs), o = {}; Object.entries(Z).forEach(([n, z]) => { o[n] = z1 > z0 ? 1 - turnedY * .45 * (1 - (z - z0) / (z1 - z0)) : 1; }); return o; };
     if (scope === 'room') { const P3 = {}, Z = {}; Object.entries(N).forEach(([n, [x, y, z]]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); P3[n] = [cx + x2 * k, cy + y3 * Math.pow(k, .35)]; Z[n] = z3; });
       const v0 = view; view = 'constellation'; P3OVR = P3; DZ = depth(Z); let out; try { out = svg(); } finally { view = v0; P3OVR = null; DZ = null; }
       return out.replace('class="mapsvg constellation', 'class="mapsvg constellation v3d'); }
