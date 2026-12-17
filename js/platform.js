@@ -30,10 +30,18 @@ if (PAGE === 'visit' && !(S.wo && S.wo.works && S.wo.works.length)) { S.wo = { f
   ['why', 'thought'].forEach(k => { if (!(w[k] || '').trim() && t[k]) { w[k] = t[k]; w.sim[k] = 1; } }); };
   (D.works.list || []).forEach(fill);
   if (S.wo && S.wo.works && !S.simV) { S.wo.works.forEach(fill); S.simV = 1; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} } })();
-const save = () => { if (PAGE === 'visit') return; S.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} snSaved(); };
+// the time of the last save moves only when something really changed (opening a page saves too, but changes nothing)
+let LASTSIG = null; const sigOf = () => { const t = S.savedAt; S.savedAt = 0; const j = JSON.stringify(S); S.savedAt = t; return j; };
+const save = () => { if (PAGE === 'visit') return; const sg = sigOf(); if (LASTSIG === null) { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) { o.savedAt = 0; LASTSIG = JSON.stringify(o); } } catch (e) {} }
+  if (sg !== LASTSIG || !S.savedAt) S.savedAt = Date.now(); LASTSIG = sg; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} snSaved(); };
 // "saved" note in the bottom bar: the work is kept as you go, you can leave and come back
+// when the project was last saved: the time today, the day and the time on another day
+const savedWhen = t => { const hm = t.toLocaleTimeString(ITL ? 'it-IT' : 'en-GB', { hour: '2-digit', minute: '2-digit' }), today = new Date().toDateString() === t.toDateString();
+  if (today) return X('Saved ', 'Salvato alle ') + hm;
+  const dd = t.toLocaleDateString(ITL ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short', year: t.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+  return X(`Saved ${dd}, ${hm}`, `Salvato il ${dd} alle ${hm}`); };
 const snSaved = () => { const el = document.querySelector('.sn-saved'); if (!el) return; const t = S.savedAt ? new Date(S.savedAt) : null;
-  el.innerHTML = '<i aria-hidden="true"></i>' + (t ? X('Saved ', 'Salvato alle ') + t.toLocaleTimeString(ITL ? 'it-IT' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : X('Saved as you go', 'Si salva da solo'));
+  el.innerHTML = '<i aria-hidden="true"></i>' + (t ? savedWhen(t) : X('Saved as you go', 'Si salva da solo'));
   el.title = X('Every change is saved as you go: you can leave and pick up later from your account.', 'Ogni modifica si salva da sola: puoi uscire e riprendere più tardi dal tuo account.'); };
 /* language: interface strings are swapped by js/i18n.js; the content picks its Italian field (_it) here */
 const ITL = (window.ASTI18N || {}).lang === 'it';
@@ -631,9 +639,10 @@ function dvPreview() {
 }
 /* the preview of 06 Style is the map of 05 Map (same drawing, same plans, same 3D), with the curator's style on top:
    paper and ink, writing, the colour of the lines and of the works, the weight, the shape of the asterisk, how much plan is seen */
-function dvPreview0() {
-  const st = STY(), sp = st.space || 'room', vw = st.view || 'constellation', dark = st.bg === 'dark' ? 'dark' : 'light';
-  const sel = st.work == null ? (sp === 'room' ? dvFirst() : '') : st.work === '__all' ? '' : st.work;
+// the options of the map of 05 with the style of 06: the preview and the downloaded files use the same
+function dvMapOpts(over = {}) {
+  const st = STY(), sp = over.space || st.space || 'room', vw = over.view || st.view || 'constellation', dark = st.bg === 'dark' ? 'dark' : 'light';
+  const sel = 'sel' in over ? over.sel : st.work == null ? (sp === 'room' ? dvFirst() : '') : st.work === '__all' ? '' : st.work;
   const j = (a, n) => a.length === n ? '' : a.length ? a.join(',') : '-';
   const acc = st.accent || DV_ACC[dark][0][0], near = n => !!sel && (n === sel || dvLinks().concat(S.xlinks || []).some(l => l.status !== 'rejected' && ((l.a === sel && l.b === n) || (l.b === sel && l.a === n))));
   const CAT = { theme: 'tema', concept: 'tema', material: 'materia', practice: 'gesto', place: 'contesto', time: 'contesto' }, cat = l => CAT[l.cat] || l.cat || 'tema';
@@ -643,8 +652,11 @@ function dvPreview0() {
     : st.color === 'work' ? l => sel && (l.a === sel || l.b === sel) ? dvWCol(sel) : null : null;
   const node = st.color === 'accent' ? n => n === sel ? acc : null : st.color === 'work' ? n => S.wo.works.some(w => w.artist === n && !w.removed) ? dvWCol(n) : null : null;
   const F = dvFam(), star = F.star === 'ast' ? null : (p, n, R, sw, a0) => dvStar(p[0], p[1], R, { n, sw, seed: a0 }, F);
-  const svg = window.ASTMAP && ASTMAP.render ? ASTMAP.render(viApi(), window.__DVO = { view: vw, scope: sp === 'room' ? 'room' : 'corderie', sel: sel || null, cat: j(dvMapCats(), 4), type: j(dvMapTypes(), 2), out: st.out === 'out' ? 1 : 0, rot: [DV_R3[0], 0],
-    num: st.wNum !== false, style: { line, node, sw: DV_W[st.stroke] || 1, star } }) : '';
+  return { view: vw, scope: sp === 'room' ? 'room' : 'corderie', sel: sel || null, cat: j(dvMapCats(), 4), type: j(dvMapTypes(), 2), out: 'out' in over ? (over.out ? 1 : 0) : st.out === 'out' ? 1 : 0, rot: [over.rot0 ? 0 : DV_R3[0], 0],
+    num: st.wNum !== false, style: { line, node, sw: DV_W[st.stroke] || 1, star } };
+}
+function dvPreview0() { const st = STY();
+  const svg = window.ASTMAP && ASTMAP.render ? ASTMAP.render(viApi(), window.__DVO = dvMapOpts()) : '';
   return `<div class="dv-screen am" style="${dvVars()};--plo:${{ show: .55, light: .3, none: 0 }[st.plan] ?? .3}">${svg}${dvLegend()}</div>`;
 }
 /* the style on the other spaces: the same choices (sign of the work, shape of the asterisk, colour, weight, writing, background, plan)
@@ -778,22 +790,33 @@ function dlItems() {
   DV_SPACES.filter(([sp]) => sp !== 'room' && dvSpaceNames(sp).length).forEach(([sp, en, it]) => { const t = X(en, it);
     out.push({ id: 'm-' + sp, kind: 'map', group: 'map', title: t, sub: X(`${dvSpaceNames(sp).length} works`, `${dvSpaceNames(sp).length} opere`), opt: { space: sp }, head: t, file: sp === 'all' ? 'tutta-la-mostra' : slug(it) }); });
   out.push({ id: 'q-room', kind: 'poster', group: 'qr', title: X('Entrance of Room 2', 'Ingresso della Sala 2'), sub: X('The map of the room and its QR · A3', 'La mappa della sala e il suo QR · A3'), file: 'sala-2-ingresso' });
-  live.forEach(w => out.push({ id: `q-${w.pos}`, kind: 'qr', group: 'qr', w, title: `${w.pos} · ${w.artist}`, sub: X('Opens the map from this work · 10 × 14 cm', 'Apre la mappa da questa opera · 10 × 14 cm'), file: `opera-${String(w.pos).padStart(2, '0')}-${slug(sur(w.artist))}` }));
-  // the wall labels: artist, work, year, medium, with the QR of the work in them (15 × 10 cm), ready for print and for the catalogue
-  live.forEach(w => out.push({ id: `l-${w.pos}`, kind: 'label', group: 'label', w, title: `${w.pos} · ${w.artist}`, file: `didascalia-${String(w.pos).padStart(2, '0')}-${slug(sur(w.artist))}` }));
+  // the QR of each work: alone, or inside its wall label (artist, work, year, medium), as the curator chooses
+  live.forEach(w => out.push({ id: `q-${w.pos}`, kind: DLF.labels ? 'label' : 'qr', group: 'qr', w, title: `${w.pos} · ${w.artist}`, file: `${DLF.labels ? 'didascalia' : 'qr'}-${String(w.pos).padStart(2, '0')}-${slug(sur(w.artist))}` }));
   return out;
 }
 
 /* the files, as standalone SVG: concrete colours and fonts, so they look the same outside the browser */
 function dlRoot() { const st = STY(), [pa, ink, mut, soft] = dvPaper();
   const font = st.font === 'serif' ? "'Times New Roman',Times,Georgia,serif" : st.font === 'mono' ? "Menlo,Consolas,'Courier New',monospace" : "'Helvetica Neue',Helvetica,Arial,sans-serif";
-  return { pa, ink, mut, font, css: `.dlx{--paper:${pa};--ink:${ink};--muted:${mut};--soft:${soft};--sans:${font}}.dlx .t{font-family:${font};fill:${ink}}.dlx .m{fill:${mut}}.dlx .i{font-style:italic}` }; }
+  return { pa, ink, mut, font, css: `.dlx{--paper:${pa};--ink:${ink};--muted:${mut};--soft:${soft};--sans:${font};--accent:${dvAcc()}}${dlMapCss()}.dlx .mapsvg image{opacity:var(--plo)}.dlx .t{font-family:${font};fill:${ink}}.dlx .m{fill:${mut}}.dlx .i{font-style:italic}` }; }
 const dlClip = (L, k) => L.length > k ? L.slice(0, k - 1).concat(L[k - 1].replace(/\W*$/, '') + '…') : L;
 const dlWrap = (t, n) => { const lines = ['']; String(t || '').split(/\s+/).forEach(x => { const l = lines[lines.length - 1]; if ((l + ' ' + x).trim().length > n && l) lines.push(x); else lines[lines.length - 1] = (l + ' ' + x).trim(); }); return lines; };
 const dlText = (x, y, t, size, cls = '', o = {}) => `<text class="t ${cls}" x="${x}" y="${y}" style="font-size:${size}px${o.ls ? ';letter-spacing:' + o.ls : ''}${o.w ? ';font-weight:' + o.w : ''}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''}>${esc(t)}</text>`;
 const dlLines = (x, y, lines, size, lh, cls = '', o = {}) => lines.map((l, i) => dlText(x, y + i * lh, l, size, cls, o)).join('');
 // the map, placed at x,y with width w (its height follows its own proportions)
-function dlMapAt(opt, x, y, w) { const vw = STY().view || 'constellation', svg = opt.space ? dvMapSpace(opt.space, vw) : vw === 'constellation' ? dvMapSpace('room', 'constellation', { out: opt.out }) : dvMap(opt), vb = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number), h = w * vb[3] / vb[2];
+// the rules that draw the map in the site, copied into the file, so the downloaded map has the same lines as on screen
+let DL_MCSS = null;
+const dlMapCss = () => { if (DL_MCSS != null) return DL_MCSS; let c = '';
+  for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } for (const r of rs || []) if (r.selectorText && /\.mapsvg/.test(r.selectorText) && !/body\[|mcanvas|dv-prev|dv-screen|:hover|:focus/.test(r.selectorText)) c += r.cssText.replace(/vector-effect:\s*non-scaling-stroke;?/g, ''); }
+  return (DL_MCSS = c); };
+// what is drawn, measured in the page, so the file is framed on the map
+const dlBox = svg => { const h = document.createElement('div'); h.style.cssText = 'position:absolute;left:-99999px;top:0;width:1200px;height:900px;visibility:hidden'; h.innerHTML = svg; document.body.appendChild(h);
+  try { const b = h.querySelector('svg').getBBox(); return [b.x, b.y, b.width, b.height]; } catch (e) { return null; } finally { h.remove(); } };
+function dlMapAt(opt, x, y, w) { if (window.ASTMAP && ASTMAP.render) { const vw = STY().view === 'plan' ? 'plan' : 'constellation';
+    const o = dvMapOpts({ view: vw, space: opt.space ? 'corderie' : 'room', out: !!opt.out, sel: '', rot0: 1 }), svg = ASTMAP.render(viApi(), o), b = dlBox(svg) || svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number), p = Math.max(b[2], b[3]) * .03;
+    const vb = [b[0] - p, b[1] - p, b[2] + 2 * p, b[3] + 2 * p], h = w * vb[3] / vb[2], plo = { show: .55, light: .3, none: 0 }[STY().plan] ?? .3;
+    return { h, svg: svg.replace(/viewBox="[^"]+"/, `viewBox="${vb.map(n => n.toFixed(1)).join(' ')}"`).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" style="--plo:${plo}" `) }; }
+ const vw = STY().view || 'constellation', svg = opt.space ? dvMapSpace(opt.space, vw) : vw === 'constellation' ? dvMapSpace('room', 'constellation', { out: opt.out }) : dvMap(opt), vb = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number), h = w * vb[3] / vb[2];
   return { h, svg: svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `) }; }
 // the legend, with the same signs as the map
 function dlLegend(x, y, s) { const st = STY(), F = dvFam(), V = ASTVOCAB, k = DV_W[st.stroke] || 1, dark = st.bg === 'dark', acc = dvAcc(), lc = st.color === 'accent' ? acc : '';
@@ -817,19 +840,13 @@ function dlSvg(it) {
     return { w: W, h: H, svg: open(W, H) + m.svg + `<g transform="translate(${M},${ly}) scale(${vert ? .65 : .75})">${dlLegend(0, 0, 1)}</g>` + '</svg>' }; }
   if (it.kind === 'qr') { const W = 1000, H = 1000, url = DL_URL(it.w.pos);
     return { w: W, h: H, svg: open(W, H) + dlQrPath(url, 60, 60, 880) + '</svg>' }; }
-  if (it.kind === 'label') { const W = 1500, H = 1000, M = 70, w = it.w, url = DL_URL(w.pos), Q = 300, C = (W - 2 * M) / 3, tw = 2 * C - 40;
-    // Swiss: a grid of three columns, everything flush left, hierarchy only by size and weight, one rule, the QR on the grid's bottom corner
-    const T = (x, y, t, fs, o = {}) => `<text x="${x}" y="${y}" style="font-size:${fs}px;font-family:${R.font};fill:${o.m ? R.mut : R.ink}${o.w ? ';font-weight:' + o.w : ''};letter-spacing:${o.ls || '0'}"${o.a ? ` text-anchor="${o.a}"` : ''}>${esc(t)}</text>`;
-    const nch = fs => Math.max(8, Math.floor(tw / (fs * .56)));
-    const name = dlWrap(w.artist, nch(74)), work = dlClip(dlWrap(Lw(w, 'work'), nch(44)), 3), med = [w.year].filter(Boolean).concat(dlClip(dlWrap(Lw(w, 'medium'), nch(28)), 3));
-    let g = T(M, M + 22, X('Room 2', 'Sala 2'), 24, { ls: '.02em' }) + T(M + C, M + 22, 'Arsenale, Corderie', 24, { ls: '.02em' }) + T(M + 2 * C, M + 22, (det() && det().title) || 'In Minor Keys', 24, { ls: '.02em' });
-    g += `<rect x="${M}" y="${M + 44}" width="${W - 2 * M}" height="3" fill="${R.ink}"/>`;
-    g += T(W - M, M + 220, String(w.pos).padStart(2, '0'), 170, { a: 'end', w: 500, ls: '-.03em' });
-    let y = M + 150; g += name.map((l, i) => T(M, y + i * 80, l, 74, { w: 500, ls: '-.01em' })).join(''); y += name.length * 80 + 36;
-    g += work.map((l, i) => T(M, y + i * 54, l, 44)).join(''); y += work.length * 54 + 30;
-    g += med.map((l, i) => T(M, y + i * 38, l, 28, { m: 1 })).join('');
-    g += T(M, H - M - 38, X('Frame the QR', 'Inquadra il QR'), 28) + T(M, H - M, X('and see which works this one speaks with', 'e scopri con quali opere dialoga'), 28);
-    g += dlQrPath(url, W - M - Q, H - M - Q, Q);
+  if (it.kind === 'label') { const W = 1000, M = 60, Q = W - 2 * M, w = it.w, url = DL_URL(w.pos), fs = 40, lh = 50;
+    // only the QR and, under it, what identifies the work: the real wall label belongs to the graphic design of the exhibition
+    const T = (y, t, o = {}) => `<text x="${M}" y="${y}" style="font-size:${fs}px;font-family:${R.font};fill:${o.m ? R.mut : R.ink}">${esc(t)}</text>`;
+    const work = dlClip(dlWrap(Lw(w, 'work'), 40), 2);
+    let y = M + Q + 70, g = dlQrPath(url, M, M, Q) + T(y, `${String(w.pos).padStart(2, '0')}  ${w.artist}`); y += lh;
+    g += work.map((l, i) => T(y + i * lh, l, { m: 1 })).join(''); y += work.length * lh;
+    const H = y + M - 20;
     return { w: W, h: H, svg: open(W, H) + g + '</svg>' }; }
   if (it.kind === 'poster') { const W = 1000, H = 1000, url = DL_URL('');
     return { w: W, h: H, svg: open(W, H) + dlQrPath(url, 60, 60, 880) + '</svg>' }; }
@@ -846,7 +863,7 @@ const dlPng = (o, type = 'image/png') => new Promise((res, rej) => { const img =
   img.onerror = rej; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(o.svg); });
 const blobUrl = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
 // page sizes in millimetres: maps on A3, labels at their size, the entrance poster on A3
-const dlPage = (it, o) => it.kind === 'label' ? [150, 100] : it.kind === 'qr' || it.kind === 'poster' ? [80, 80] : [420, 297].sort((a, b) => o.w >= o.h ? b - a : a - b);
+const dlPage = (it, o) => it.kind === 'label' ? [80, Math.round(80 * o.h / o.w)] : it.kind === 'qr' || it.kind === 'poster' ? [80, 80] : [420, 297].sort((a, b) => o.w >= o.h ? b - a : a - b);
 async function dlPdf(items) { const { jsPDF } = window.jspdf; let pdf = null;
   for (const it of items) { const o = await dlStandalone(it), png = await blobUrl(await dlPng(o)), [pw, ph] = dlPage(it, o), ori = pw > ph ? 'landscape' : 'portrait';
     if (!pdf) pdf = new jsPDF({ orientation: ori, unit: 'mm', format: [pw, ph], compress: true }); else pdf.addPage([pw, ph], ori);
@@ -1655,6 +1672,7 @@ const PAGES = {
     const proj = started ? `<article class="ac-proj">${miniGrid()}<div class="ac-pt"><p class="lab">${pub ? X('Online', 'Online') : X('In progress', 'In lavorazione')}</p><h3>${esc(d.title || X('New exhibition', 'Nuova mostra'))}</h3>
         <p class="t-body m">${esc((d.institution || '').split('·').map(x => x.trim()).filter(Boolean).slice(-1)[0] || '')}${d.dates ? ' · ' + esc(d.dates) : ''}</p>
         <p class="t-body">${X(`${doneCount()} of ${doneTotal()} done`, `${doneCount()} su ${doneTotal()} completati`)} · ${doneCount() >= doneTotal() ? X('all steps completed', 'tutte le fasi completate') : X('next: ', 'prossima: ') + String(ns + 1).padStart(2, '0') + ' ' + (ITL ? STEP_IT[ns] : STEPS[ns])}</p>
+        ${S.savedAt ? `<p class="t-body m ac-saved">${(() => { const t = new Date(S.savedAt); return X('Last change ', 'Ultima modifica ') + t.toLocaleDateString(ITL ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + X(', ', ', alle ') + t.toLocaleTimeString(ITL ? 'it-IT' : 'en-GB', { hour: '2-digit', minute: '2-digit' }); })()}</p>` : ''}
         <div class="ac-act">${doneCount() >= doneTotal() ? `<a class="btn" href="publish.html">${X('Open', 'Apri')} →</a>` : `<a class="btn" href="${LINKS[ns + 1]}">${X('Continue', 'Riprendi')} →</a>`}${pub ? `<a class="btn primary" href="insights.html">${X('See the insights of this exhibition', 'Vedi le analisi di questa mostra')}</a><a class="txt-btn" href="visita.html" target="_blank" rel="noopener">${X('Public map', 'Mappa pubblica')} ↗</a>` : ''}</div>
         ${pub ? '' : `<p class="t-body m ac-later">${X('The insights arrive after publishing, from the first day the exhibition is open.', 'Le analisi arrivano dopo la pubblicazione, dal primo giorno di apertura della mostra.')}</p>`}</div></article>` : '';
     const pro = ACC.plan === 'pro', full = started && !pro;
@@ -1763,20 +1781,19 @@ const PAGES = {
       <div class="in-exp"><button class="btn" data-insx>${X('Download the data (CSV)', 'Scarica i dati (CSV)')}</button></div>`;
   },
   download() {
-    head(X('Download', 'Download'), X('Choose the format: Asterism prepares the maps of every space, the QR codes of the works and their wall labels.', 'Scegli il formato: Asterism prepara le mappe di ogni spazio, i QR code delle opere e le loro didascalie.'));
+    head(X('Download', 'Download'), X('Choose the format: Asterism prepares the maps of every space and the QR codes of the works, with or without their wall label.', 'Scegli il formato: Asterism prepara le mappe di ogni spazio e i QR code delle opere, con o senza didascalia.'));
     const live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos);
     if (!live.length) return `<p class="t-body-l" style="padding:24px 0">${X('Add the works in 3 Works first.', 'Prima aggiungi le opere in 3 Opere.')} <a class="link" href="works.html">${X('Go to works', 'Vai alle opere')}</a></p>`;
-    const items = dlItems().filter(it => DLF.labels || it.group !== 'label');
+    const items = dlItems();
     const fmt = `<div class="dl-fmt"><span class="lab">${X('Format', 'Formato')}</span><div class="segs mf">${[['jpg', 'JPEG'], ['png', 'PNG'], ['pdf', 'PDF']].map(([v, l]) => `<button type="button" class="${DLF.fmt === v ? 'on' : ''}" data-dl="fmt|${v}" aria-pressed="${DLF.fmt === v}"><span>${l}</span></button>`).join('')}</div>
-      <button type="button" class="dl-ck${DLF.labels ? ' on' : ''}" data-dllab aria-pressed="${DLF.labels}"><span class="mcat-ck" aria-hidden="true"></span>${X('Wall labels with QR', 'Didascalie con QR')}</button>
       <button class="btn primary dl-allbtn" data-dlfold="all">${X('Download everything', 'Scarica tutto')} · ${items.length} ${X('files', 'file')}</button></div>`;
     const row = it => `<li class="dl-row"><div class="dl-th" data-dlprev="${it.id}" role="button" tabindex="0" title="${X('Preview', 'Anteprima')}">${dlSvg(it).svg.replace(/ width="\d+" height="\d+"><style>/, '><style>')}</div><div class="dl-tx"><p class="t-body"><b>${esc(it.title)}</b></p></div>
       <div class="dl-act"><button class="dl-file" data-dlone="${it.id}" title="${X('Download', 'Scarica')}">${it.file}.${DLF.fmt === 'jpg' ? 'jpg' : DLF.fmt}</button></div></li>`;
     const folder = (g, t) => { const its = items.filter(it => it.group === g), open = DLF.open[g];
       return `<section class="dl-fold"><div class="dl-fh"><button class="dl-ft" data-dlopen="${g}" aria-expanded="${open}"><span class="dl-ico" aria-hidden="true">${open ? '▾' : '▸'}</span><span class="dl-name">${t}</span><span class="t-body m">${its.length} ${X('files', 'file')}</span></button>
-        <button class="btn" data-dlfold="${g}">${X('Download the folder', 'Scarica la cartella')}</button></div>${open ? `<ul class="dl-list">${its.map(row).join('')}</ul>` : ''}</section>`; };
+        ${g === 'qr' ? `<button type="button" class="dl-ck${DLF.labels ? ' on' : ''}" data-dllab aria-pressed="${DLF.labels}"><span class="mcat-ck" aria-hidden="true"></span>${X('With the wall label', 'Con la didascalia')}</button>` : ''}<button class="btn" data-dlfold="${g}">${X('Download the folder', 'Scarica la cartella')}</button></div>${open ? `<ul class="dl-list">${its.map(row).join('')}</ul>` : ''}</section>`; };
     const note = '';
-    return `<div class="dl2">${fmt}${folder('map', X('Maps', 'Mappe'))}${folder('qr', X('QR codes', 'QR code'))}${DLF.labels ? folder('label', X('Wall labels with QR', 'Didascalie con QR')) : ''}${note}</div>`;
+    return `<div class="dl2">${fmt}${folder('map', X('Maps', 'Mappe'))}${folder('qr', X('QR codes', 'QR code'))}${note}</div>`;
   },
   style() {
     head(X('Style', 'Stile'), X('How the map looks to visitors.', 'Come la mappa appare a chi visita.'));
@@ -2372,7 +2389,7 @@ document.addEventListener('click', e => {
   if (ds.dl) { const [k, v] = ds.dl.split('|'); DLF[k] = v; render(); return; }
   if (ds.dlopen) { DLF.open[ds.dlopen] = !DLF.open[ds.dlopen]; render(); return; }
   if (ds.dllab !== undefined) { DLF.labels = !DLF.labels; render(); return; }
-  if (ds.dlfold) { const g = ds.dlfold; dlGo(dlItems().filter(it => g === 'all' ? (DLF.labels || it.group !== 'label') : it.group === g), g === 'all' ? 'asterism' : X(...DL_DIR[g])); return; }
+  if (ds.dlfold) { const g = ds.dlfold; dlGo(dlItems().filter(it => g === 'all' || it.group === g), g === 'all' ? 'asterism' : X(...DL_DIR[g])); return; }
   if (ds.dlone) { dlGo(dlItems().filter(it => it.id === ds.dlone)); return; }
   if (ds.dlprev) { const all = dlItems(), i = all.findIndex(x => x.id === ds.dlprev), it = all[i]; if (!it) return; const o = dlSvg(it), bg = document.querySelector('.modal-bg'), prv = all[(i - 1 + all.length) % all.length], nxt = all[(i + 1) % all.length];
     bg.innerHTML = `<div class="modal dl-pvm" role="dialog" aria-modal="true" aria-label="${X('Preview', 'Anteprima')}"><div class="dl-pvh"><p class="t-body"><b>${esc(it.title)}</b> · ${it.file}.${DLF.fmt === 'jpg' ? 'jpg' : DLF.fmt}</p><div class="dl-pva"><span class="dl-pvn">${i + 1} / ${all.length}</span><button class="btn dl-arr" data-dlprev="${prv.id}" aria-label="${X('Previous', 'Precedente')}">←</button><button class="btn dl-arr" data-dlprev="${nxt.id}" aria-label="${X('Next', 'Successivo')}">→</button><button class="btn primary" data-dlone="${it.id}">${X('Download', 'Scarica')}</button><button class="txt-btn" data-dlpx>${X('Close', 'Chiudi')}</button></div></div>

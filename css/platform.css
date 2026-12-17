@@ -2618,3 +2618,5 @@ body[data-page="style"] .dv-prev svg.mapsvg :is([data-node],[data-onode]){cursor
 .dl-ck{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:10px;font-size:var(--fs-body)}
 .dl-ck.on .mcat-ck{background:var(--accent);border-color:var(--accent)}
 .dl-ck:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.dl-fh .dl-ck{margin-left:auto}
+.top .right .sn-saved{display:none!important} /* the saved time is shown on Continue and in the account, not in the header */

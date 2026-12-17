@@ -521,9 +521,14 @@ window.ASTMAP = (() => {
         mine.forEach((m, i) => { (off[m.id] = off[m.id] || {})[n] = (i - (mine.length - 1) / 2) * 4 * k; }); });
       ELB.lanes = {}; LL.forEach(o => { ELB.lanes[o.l.id] = { y: ly(o.i), dp: (off[o.l.id] || {})[o.l.a] || 0, dq: (off[o.l.id] || {})[o.l.b] || 0 }; }); }
     THS.segs = []; THS.dry = true; L.forEach(l => { if (P[l.a] && P[l.b]) line(P[l.a], P[l.b], l, k); }); THS.dry = false;
-    [...L].sort((x, y) => (lit(y) ? 1 : 0) - (lit(x) ? 1 : 0)).forEach(l => { const p = P[l.a], q = P[l.b]; if (!p || !q) return;
+    // a work that steps back takes its lines with it: a line is never darker than the stars it joins
+    const nOff = n => { const w = byArtist(n); if (!w) return false; const mine = L.filter(l => l.a === n || l.b === n), away = OUT2 ? [] : E.filter(l => l.a === n || l.b === n);
+      const inCore = !F.core || (w.cores || []).includes(F.core) || mine.some(l => [l.a, l.b].some(m => (byArtist(m) && (byArtist(m).cores || []).includes(F.core))));
+      return !inCore || (focus && focus !== n && !mine.some(l => l.a === focus || l.b === focus)) || (fl && !mine.some(l => l.id === fl) && !away.some(l => l.id === fl)); };
+    const litL = l => lit(l) && !nOff(l.a) && !nOff(l.b);
+    [...L].sort((x, y) => (litL(y) ? 1 : 0) - (litL(x) ? 1 : 0)).forEach(l => { const p = P[l.a], q = P[l.b]; if (!p || !q) return;
       const tip = `<title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title>`;
-      lines += `<g class="lk ${l.status}${lit(l) ? '' : ' dim'}${fl === l.id ? ' on' : ''}"${LC(l)}>${line(p, q, l, k)}<path class="hit" data-link="${l.id}" d="${ELB && ELB.lanes && ELB.lanes[l.id] ? (N => `M${f1(p[0] + N.dp)},${f1(p[1])} L${f1(p[0] + N.dp)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(q[1])}`)(ELB.lanes[l.id]) : `M${f1(p[0])},${f1(p[1])} L${f1(q[0])},${f1(q[1])}`}" fill="none" stroke-width="${10 * k}">${tip}</path></g>`; });
+      lines += `<g class="lk ${l.status}${litL(l) ? '' : ' dim'}${fl === l.id ? ' on' : ''}"${LC(l)}>${line(p, q, l, k)}<path class="hit" data-link="${l.id}" d="${ELB && ELB.lanes && ELB.lanes[l.id] ? (N => `M${f1(p[0] + N.dp)},${f1(p[1])} L${f1(p[0] + N.dp)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(q[1])}`)(ELB.lanes[l.id]) : `M${f1(p[0])},${f1(p[1])} L${f1(q[0])},${f1(q[1])}`}" fill="none" stroke-width="${10 * k}">${tip}</path></g>`; });
     // the stars
     let stars = '';
     works().forEach(w => { const p = P[w.artist]; if (!p) return;
