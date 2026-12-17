@@ -129,7 +129,7 @@ window.ASTMAP = (() => {
 
   /* ---------- geometry ---------- */
   const W = { constellation: [1100, 820], plan: [2000, 907], '3d': [1100, 820] };
-  let ROT3 = -0.5, ROTX = -0.18; // the turn of the 3D constellation: around the vertical axis (Y) and the horizontal one (X), in radians
+  let ROT3 = 0, ROTX = 0, IN3D = false; // the turn of the 3D constellation: around the vertical axis (Y) and the horizontal one (X), in radians
   // smooth motion: one drawing per frame, a little inertia after a drag, eased turns from the buttons
   let R3 = { pend: false, vx: 0, vy: 0, inert: 0, tw: 0 };
   function frame3d(root) { if (R3.pend) return; R3.pend = true; requestAnimationFrame(() => { R3.pend = false; redraw3d(root); }); }
@@ -362,17 +362,21 @@ window.ASTMAP = (() => {
     const clip = `<defs><clipPath id="hallclip"><rect x="${f1(vx0)}" y="${f1(ELB.y0 - 20)}" width="${f1(vw2)}" height="${f1(ELB.y1 - ELB.y0 + 44)}"/></clipPath></defs><g class="hall" clip-path="url(#hallclip)">${bg}</g>`;
     return `<svg class="mapsvg allx hallx" viewBox="${f1(vx0)} ${f1(vy0)} ${f1(vw2)} ${f1(vh2)}" role="img" aria-label="${X('Map of Arsenale · Corderie', 'Mappa di Arsenale · Corderie')}">${clip}${arcs}${dots}${idx}</svg>`;
   }
+  // the whole exhibition as a constellation: each core is a small ring of works, the rings sit on a large ellipse (the 3D view starts from the same drawing)
+  function allConst(T, names, W2 = 1400, H2 = 900) {
+    const P = {}, CI = {}; let coreLabs = ''; const cx = W2 / 2, cy = H2 / 2, cores = T.cores.filter(c => T.works.some(w => w.core === c.id && names.includes(w.a)));
+    cores.forEach((c, i) => { const a = -Math.PI / 2 + i / cores.length * Math.PI * 2, gx = cx + Math.cos(a) * 470, gy = cy + Math.sin(a) * 300;
+      const ws = T.works.filter(w => w.core === c.id && names.includes(w.a)), r = ws.length < 2 ? 0 : 22 + ws.length * 7;
+      ws.forEach((w, j) => { const b = a + Math.PI + (j / ws.length) * Math.PI * 2; P[w.a] = [gx + Math.cos(b) * r, gy + Math.sin(b) * r]; CI[w.a] = i; });
+      const q = [cx + Math.cos(a) * 600, cy + Math.sin(a) * 405], left = Math.cos(a) < -.2, right = Math.cos(a) > .2;
+      coreLabs += `<text class="acore" x="${f1(q[0])}" y="${f1(q[1])}" text-anchor="${left ? 'end' : right ? 'start' : 'middle'}">${esc(c.name || c.id)}</text>`; });
+    return { P, coreLabs, CI, n: cores.length };
+  }
   function svgAll() {
     const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope);
     let W2 = 1400, H2 = 900, P = {}, bg = '', coreLabs = '';
     if (view === 'plan') ({ P, W2, H2, bg } = planLayout(names));
-    else { const cx = W2 / 2, cy = H2 / 2, cores = T.cores.filter(c => T.works.some(w => w.core === c.id && names.includes(w.a)));
-      // each core is a small ring of works, the rings sit on a large ellipse
-      cores.forEach((c, i) => { const a = -Math.PI / 2 + i / cores.length * Math.PI * 2, gx = cx + Math.cos(a) * 470, gy = cy + Math.sin(a) * 300;
-        const ws = T.works.filter(w => w.core === c.id && names.includes(w.a)), r = ws.length < 2 ? 0 : 22 + ws.length * 7;
-        ws.forEach((w, j) => { const b = a + Math.PI + (j / ws.length) * Math.PI * 2; P[w.a] = [gx + Math.cos(b) * r, gy + Math.sin(b) * r]; });
-        const q = [cx + Math.cos(a) * 600, cy + Math.sin(a) * 405], left = Math.cos(a) < -.2, right = Math.cos(a) > .2;
-        coreLabs += `<text class="acore" x="${f1(q[0])}" y="${f1(q[1])}" text-anchor="${left ? 'end' : right ? 'start' : 'middle'}">${esc(c.name || c.id)}</text>`; }); }
+    else ({ P, coreLabs } = allConst(T, names, W2, H2));
     const k = .62, L = [...links().filter(visible), ...allX().filter(visibleAll)].filter(l => P[l.a] && P[l.b]);
     // the Corderie are one long hall: on its plan the lines run along its axis (as in the room plan) and the names sit outside, above and below
     ELB = null; if (view === 'plan' && scope === 'corderie') { const pts = Object.values(P); if (pts.length) { const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), y0 = Math.min(...ys) - 12, y1 = Math.max(...ys) + 12;
@@ -420,21 +424,21 @@ window.ASTMAP = (() => {
   /* ---------- 3D: the constellation in depth, turning around the vertical (Y) axis ----------
      depth is not decoration: in a room it is the curatorial core of each work (one plane per core),
      on the whole exhibition each core is a ring of works and the rings stand around a circle */
+  /* 3D = the flat constellation, explorable in space: every work keeps the x, y of the 2D map and only gains a depth (its core).
+     x and y are divided by the perspective of that depth, so the 3D view, before turning it, is exactly the flat map */
   function nodes3d() {
-    const N = {};
-    if (scope === 'room') { const P0 = layout(), [vw, vh] = W.constellation, cs = [...new Set(works().map(coreOf).filter(Boolean))], n = cs.length;
-      works().forEach(w => { const p = P0[w.artist]; if (!p) return; const i = cs.indexOf(coreOf(w)), z = n > 1 ? (i / (n - 1) - .5) * vw * .42 : 0;
-        N[w.artist] = [(p[0] - vw / 2) * .8, (p[1] - vh / 2) * .8, z * .8]; }); }
-    else { const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope), cores = T.cores.filter(c => T.works.some(w => w.core === c.id && names.includes(w.a)));
-      cores.forEach((c, i) => { const a = i / cores.length * Math.PI * 2, gx = Math.cos(a) * 470, gz = Math.sin(a) * 470, gy = (i % 2 ? 1 : -1) * 120, ws = T.works.filter(w => w.core === c.id && names.includes(w.a)), r = ws.length < 2 ? 0 : 40 + ws.length * 12;
-        ws.forEach((w, j) => { const b = -Math.PI / 2 + j / ws.length * Math.PI * 2; N[w.a] = [(gx + Math.cos(b) * r * Math.cos(a + Math.PI / 2)) * .8, (gy + Math.sin(b) * r * 1.2) * .8, (gz + Math.cos(b) * r * Math.sin(a + Math.PI / 2)) * .8]; }); }); }
+    const N = {}, D = 1700, [vw, vh] = W['3d'], put = (n, x, y, z) => { const k = (D - z) / D; N[n] = [x * k, y * k, z]; };
+    if (scope === 'room') { const P0 = layout(), [cw, ch] = W.constellation, cs = [...new Set(works().map(coreOf).filter(Boolean))], n = cs.length;
+      works().forEach(w => { const p = P0[w.artist]; if (!p) return; const i = cs.indexOf(coreOf(w)); put(w.artist, (p[0] - cw / 2) * vw / cw, (p[1] - ch / 2) * vh / ch, n > 1 ? (i / (n - 1) - .5) * vw * .4 : 0); }); }
+    else { const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope), G = allConst(T, names), f = vw / 1400;
+      Object.entries(G.P).forEach(([nm, p]) => put(nm, (p[0] - 700) * f, (p[1] - 450) * f, G.n > 1 ? (G.CI[nm] / (G.n - 1) - .5) * vw * .4 : 0)); }
     return N;
   }
   function svg3d() {
     const [vw, vh] = W['3d'], cx = vw / 2, cy = vh / 2, D = 1700, c = Math.cos(ROT3), s = Math.sin(ROT3), cX = Math.cos(ROTX), sX = Math.sin(ROTX), N = nodes3d();
     const L = (scope === 'room' ? links().filter(visible) : [...links().filter(visible), ...allX().filter(visibleAll)]).filter(l => N[l.a] && N[l.b]);
     const Q = {}; Object.entries(N).forEach(([n, [x, y, z]]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); Q[n] = { x: cx + x2 * k, y: cy + y3 * k, z: z3, k }; });
-    const zs = Object.values(Q).map(q => q.z), zSorted = [...zs].sort((a, b) => b - a), zFront = zSorted[Math.max(0, Math.ceil(zSorted.length * .35) - 1)], z0 = Math.min(...zs), z1 = Math.max(...zs), fade = z => z1 > z0 ? .3 + .7 * (z - z0) / (z1 - z0) : 1;
+    const zs = Object.values(Q).map(q => q.z), zSorted = [...zs].sort((a, b) => b - a), zFront = zSorted[Math.max(0, Math.ceil(zSorted.length * .35) - 1)], z0 = Math.min(...zs), z1 = Math.max(...zs), turned = Math.min(1, (Math.abs(Math.sin(ROT3)) + Math.abs(Math.sin(ROTX))) * 2.2), fade = z => z1 > z0 ? 1 - turned * .7 * (1 - (z - z0) / (z1 - z0)) : 1;
     const focus = sel && (sel.kind === 'node' || sel.kind === 'onode') ? sel.id : null, fl = sel && sel.kind === 'link' ? sel.id : null;
     const lit = l => (!focus && !fl) || (focus && (l.a === focus || l.b === focus)) || fl === l.id;
     const big = scope === 'room', items = [];
@@ -774,6 +778,9 @@ window.ASTMAP = (() => {
     root.querySelector('.mpanel').scrollTop = scrollP;
     if (Q && !adding && !sel) filterList(root.querySelector('.mpanel'), Q);
     zApply(root);
+    // entering 3D: it opens as the flat map, then turns a little, so you see it is the same drawing with depth
+    if (view === '3d' && !IN3D) { IN3D = true; if (ROT3 || ROTX) { ROT3 = 0; ROTX = 0; redraw3d(root); } setTimeout(() => { if (view === '3d') turn3d(root, -0.45, -0.16); }, 450); }
+    else if (view !== '3d') IN3D = false;
   }
   function save() { A.save(); }
   function mount(api) {
