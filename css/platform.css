@@ -2542,3 +2542,6 @@ body[data-page="account"],body[data-page="login"]{--tick:24px}
 .save-flash span{font-size:var(--fs-body);text-transform:uppercase;letter-spacing:.03em}
 .save-flash em{font-style:normal;font-size:var(--fs-label);opacity:.6}
 .stepnav .next.going{background:var(--accent);color:var(--ink)}
+/* Continue is the main action: wider than Back */
+.stepnav{grid-template-columns:minmax(220px,30%) 0 1fr}
+.save-flash{right:var(--gutter)}

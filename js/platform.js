@@ -2496,13 +2496,20 @@ const DV_R3 = [-.5, -.18];
     if (!LOCK.includes(to) || (a && /demo/.test(a.getAttribute('href')))) return;
     e.preventDefault(); e.stopImmediatePropagation(); notice(); }, true);
 })();
+// the "saved" note above Continue: on hover, and on click before moving to the next step
+function saveFlash(on) { let box = document.querySelector('.save-flash');
+  if (!on) { if (box && !document.querySelector('.stepnav .next.going')) box.classList.remove('show'); return; }
+  const t = new Date(S.savedAt || Date.now()).toLocaleTimeString(ITL ? 'it-IT' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+  if (!box) { box = document.createElement('div'); box.className = 'save-flash'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
+  box.innerHTML = `<i aria-hidden="true"></i><span>${X('Saved at ', 'Salvato alle ')}${t}</span><em>${X('Your work stays in your account', 'Il lavoro resta nel tuo account')}</em>`;
+  requestAnimationFrame(() => box.classList.add('show')); }
+document.addEventListener('mouseover', e => { if (PAGE !== 'visit' && e.target.closest('.stepnav .next') && !e.relatedTarget?.closest?.('.stepnav .next')) saveFlash(true); });
+document.addEventListener('mouseout', e => { if (PAGE !== 'visit' && e.target.closest('.stepnav .next') && !e.relatedTarget?.closest?.('.stepnav .next')) saveFlash(false); });
+document.addEventListener('focusin', e => { if (PAGE !== 'visit' && e.target.closest('.stepnav .next')) saveFlash(true); });
+document.addEventListener('focusout', e => { if (PAGE !== 'visit' && e.target.closest('.stepnav .next')) saveFlash(false); });
 // Continue: before moving on, say that the work is saved and when, then go to the next step
 document.addEventListener('click', e => { if (PAGE === 'visit' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
-  const a = e.target.closest('.stepnav a.next'); if (!a) return; e.preventDefault(); save();
-  const t = new Date(S.savedAt || Date.now()).toLocaleTimeString(ITL ? 'it-IT' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
-  let box = document.querySelector('.save-flash'); if (!box) { box = document.createElement('div'); box.className = 'save-flash'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
-  box.innerHTML = `<i aria-hidden="true"></i><span>${X('Saved at ', 'Salvato alle ')}${t}</span><em>${X('Your work stays in your account', 'Il lavoro resta nel tuo account')}</em>`;
-  requestAnimationFrame(() => box.classList.add('show')); a.classList.add('going');
+  const a = e.target.closest('.stepnav a.next'); if (!a) return; e.preventDefault(); save(); saveFlash(true); a.classList.add('going');
   setTimeout(() => { location.href = a.getAttribute('href'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 1100); });
 if (PAGE !== 'visit') chrome();
 render();

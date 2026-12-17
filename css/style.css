@@ -255,3 +255,15 @@ svg.ast.ast-or line{stroke:var(--accent,#FF5A28)}
 .hstep h3{grid-column:4/8;margin:0}
 .hstep p{grid-column:8/13;max-width:none}
 @media (max-width:760px){.hstep{grid-template-columns:1fr;row-gap:8px}.hstep>*{grid-column:1!important}}
+/* features: no longer rows like "how it works" but a grid of eight short entries, four by two, on a dark band */
+.info .feats{margin:150px calc(-1 * var(--gutter)) 0;padding:56px var(--gutter) 64px;background:var(--ink);color:var(--paper)}
+.info .feats .k{color:rgba(242,241,238,.6);margin-bottom:28px}
+.info .feats .rows{display:grid;grid-template-columns:repeat(4,1fr);column-gap:16px;row-gap:40px}
+.info .feats .rows .row{display:flex;flex-direction:column;gap:10px;border-top:1px solid rgba(242,241,238,.25);border-bottom:0;padding:14px 24px 0 0}
+.info .feats .row .no{padding:0;font-size:14px;color:var(--accent)}
+.info .feats .row h3{font-size:24px;line-height:1.1;text-transform:uppercase;letter-spacing:.01em}
+.info .feats .row p{font-size:16px;line-height:1.35;color:rgba(242,241,238,.75)}
+@media (max-width:900px){.info .feats .rows{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.info .feats .rows{grid-template-columns:1fr}}
+.info .feats{position:relative;z-index:6}
+.info{z-index:3}
