@@ -1,6 +1,6 @@
 const track=document.getElementById('track');
 // the claim, then the questions a curator asks about their own exhibition, separated by asterisks
-const acts=['Every exhibition is held together by links no one sees','How do I show why these works stand together?','What do they say to each other?','Will visitors see the thread I followed?'];
+const acts=['Every exhibition is held together by links no one sees','How do I make the links between the works visible?','Will visitors understand why I put them side by side?','How do I tell the thread I followed?','Which routes will visitors choose?'];
 const seq=`<span class="seq">${acts.map(a=>`<span>${a}</span><span class="ast-sep">*</span>`).join('')}</span>`;
 track.innerHTML=seq.repeat(2);
 // the big asterisk: opens regular (rays out to the edges, across the title), then keeps re-drawing itself
@@ -65,3 +65,9 @@ if(reduce){draw(0);addEventListener('resize',()=>draw(0));}else requestAnimation
  let a=0,last=performance.now(),speed=2*Math.PI/9000;const link=svg.closest('a');
  link.addEventListener('mouseenter',()=>speed=2*Math.PI/2500);link.addEventListener('mouseleave',()=>speed=2*Math.PI/9000);
  const loop=t=>{a+=(t-last)*speed;last=t;draw(a);requestAnimationFrame(loop);};requestAnimationFrame(loop);})();
+
+// how it works: the step that crosses the middle of the screen sets the drawing
+(() => { const svg = document.getElementById('howsvg'), steps = document.querySelectorAll('.hstep'); if (!svg || !steps.length || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const n = e.target.dataset.hs; svg.setAttribute('class', 'hs-' + n);
+    steps.forEach(s => s.classList.toggle('on', s === e.target)); }), { rootMargin: '-45% 0px -45% 0px' });
+  steps.forEach(s => io.observe(s)); steps[0].classList.add('on'); })();
