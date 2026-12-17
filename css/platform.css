@@ -2576,22 +2576,24 @@ body[data-page="map"] .mwrap.pedit .mnew,body[data-page="map"] .mwrap.pedit .mzo
 .mapsvg.plan:not(.route) .pl-line{opacity:.3}
 /* Arsenale · Corderie: numbers on the plan, arcs over the hall, the index of names under it */
 .mapsvg.hallx .hall image{opacity:.35}
-.mapsvg.hallx .hk .ln{stroke:var(--ink);opacity:.35}
+.mapsvg.hallx .hk .ln{stroke:var(--ink);opacity:.5}
 .mapsvg.hallx .hk .ln.ring{fill:var(--paper)}
 .mapsvg.hallx .hk .ln.main.c-contesto{stroke-dasharray:3 2}
-.mapsvg.hallx .hk.r2 .ln{stroke:var(--ink);opacity:.85}
 .mapsvg.hallx .hk.on .ln{stroke:var(--ink);opacity:1;stroke-width:1.2}
 .mapsvg.hallx .hk.dim .ln{opacity:.07}
 .mapsvg.hallx .hn{cursor:pointer;outline:none}
 .mapsvg.hallx .hn circle{fill:var(--paper);stroke:var(--ink);stroke-width:.8}
 .mapsvg.hallx .hn text{font-family:var(--sans);font-size:8px;fill:var(--ink);pointer-events:none;letter-spacing:.02em}
-.mapsvg.hallx .hn.r2 circle{fill:var(--ink)}.mapsvg.hallx .hn.r2 text{fill:var(--paper)}
 .mapsvg.hallx .hn.on circle,.mapsvg.hallx .hn:hover circle,.mapsvg.hallx .hn:focus-visible circle{fill:var(--accent);stroke:var(--accent)}.mapsvg.hallx .hn.on text,.mapsvg.hallx .hn:hover text{fill:var(--ink)}
 .mapsvg.hallx .hn.dim{opacity:.25}
-.mapsvg.hallx .hx-h{font-family:var(--sans);font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;fill:var(--muted)}
+.mapsvg.hallx .hx-h{font-family:var(--sans);font-size:12px;text-transform:uppercase;letter-spacing:.06em;fill:var(--muted)}
 .mapsvg.hallx .hx-r{stroke:var(--ink);stroke-width:.5;fill:none}
 .mapsvg.hallx .hx{cursor:pointer}
-.mapsvg.hallx .hx text{font-family:var(--sans);font-size:10.5px;fill:var(--ink)}
+.mapsvg.hallx .hx text{font-family:var(--sans);font-size:14px;fill:var(--ink)}
 .mapsvg.hallx .hx .hx-n{fill:var(--muted);font-variant-numeric:tabular-nums}
 .mapsvg.hallx .hx:hover text,.mapsvg.hallx .hx.on text{fill:var(--accent)}
 .mapsvg.hallx .hx.dim{opacity:.3}
+
+/* the map sits in the middle of the free part of the frame: between the legend and the right edge, or the panel when it is open */
+body[data-page="map"] .mwrap.pon .mcanvas .mapsvg{width:calc(100% - 210px - 410px)}
+body[data-page="map"] .mwrap.pedit .mcanvas .mapsvg{width:calc(100% - 210px - 470px)}
