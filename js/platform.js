@@ -16,6 +16,8 @@ const blank = () => ({
 });
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
+// the prototype keeps only Arsenale · Corderie: projects saved before drop the Giardini and the Artiglierie
+if (S && S.sp) { const keep = x => !/Giardini|Artiglierie/.test((x && (x.name || x.kind)) || ''); if (Array.isArray(S.sp.venues)) S.sp.venues = S.sp.venues.filter(keep); if (Array.isArray(S.sp.files)) S.sp.files = S.sp.files.filter(keep); }
 // proximity is no longer a relation: the visitor already perceives which works stand side by side
 try { if (S.links) S.links = S.links.filter(l => l.type !== 'proximity'); if (S.xlinks) S.xlinks = S.xlinks.filter(l => l.type !== 'proximity'); } catch (e) {}
 if (new URLSearchParams(location.search).has('new')) { S = blank(); history.replaceState(null, '', location.pathname); }
@@ -275,7 +277,7 @@ function plan(key, mode, used) {
     const on = used && used.has(+n), cls = mode === 'placement' ? (on ? 'on' : 'off') : '';
     return `<span class="m ${cls}" style="left:${((x - p.ox) / p.w * 100).toFixed(2)}%;top:${((y - p.oy) / p.h * 100).toFixed(2)}%">${n}</span>`;
   }).join('');
-  return `<div class="plan ${key === 'arsenale' ? 'ar' : 'cp'}"><img src="${p.src}" alt="Floor plan · ${key === 'arsenale' ? 'Arsenale, Corderie and Artiglierie' : 'Giardini, Central Pavilion'}">${ms}</div>`;
+  return `<div class="plan ${key === 'arsenale' ? 'ar' : 'cp'}"><img src="${p.src}" alt="Floor plan · ${key === 'arsenale' ? 'Arsenale, Corderie' : 'Giardini, Central Pavilion'}">${ms}</div>`;
 }
 
 /* shared by the filters of Spaces and Works: a dropdown drawn by the platform, a numbered filter, a map of fixed size */
@@ -291,7 +293,7 @@ function plansGallery() {
   const read = S.sp.files.flatMap(f => (f.preview && f.preview.pages) || []);
   // venue plans: one drawing can hold more venues (Corderie and Artiglierie are on the Arsenale plan)
   const vPlans = [...new Set(S.sp.venues.map(v => v.plan).filter(Boolean))].map(k => ({ kind: 'venue', key: k, venues: S.sp.venues.filter(v => v.plan === k).map(v => v.name),
-    rooms: S.sp.venues.filter(v => v.plan === k).flatMap(v => v.rooms.map(r => v.name + '|' + r)), cap: k === 'arsenale' ? X('Arsenale · Corderie and Artiglierie', 'Arsenale · Corderie e Artiglierie') : X('Giardini · Central Pavilion', 'Giardini · Padiglione Centrale') }));
+    rooms: S.sp.venues.filter(v => v.plan === k).flatMap(v => v.rooms.map(r => v.name + '|' + r)), cap: k === 'arsenale' ? X('Arsenale · Corderie', 'Arsenale · Corderie') : X('Giardini · Central Pavilion', 'Giardini · Padiglione Centrale') }));
   // room layouts: any plan of a single room you uploaded
   const rPlans = Object.entries(D.plans).filter(([k, p]) => p.room && read.includes(p.src)).map(([k, p]) => ({ kind: 'room', key: k, venues: [p.room[0]], rooms: [p.room[0] + '|' + p.room[1]], cap: `${short(p.room[0])} · Room ${p.room[1]}` }));
   const all = [...vPlans, ...rPlans];
@@ -630,9 +632,9 @@ function dvPreview() {
    on the plans of the guide. Each work sits on the marker of its room; the connections are those of the project (Room 2, towards and
    among the other rooms). */
 /* spaces, generated from the data: the whole exhibition, each venue, Room 2. With many spaces the list grows, it does not get wider */
-const DV_SPACES = [['all', 'Whole exhibition', 'Tutta la mostra'], ['giardini', 'Giardini · Central Pavilion', 'Giardini · Padiglione Centrale'], ['corderie', 'Arsenale · Corderie', 'Arsenale · Corderie'], ['artiglierie', 'Arsenale · Artiglierie', 'Arsenale · Artiglierie'], ['room', 'Room 2', 'Sala 2']];
+const DV_SPACES = [['corderie', 'Arsenale · Corderie', 'Arsenale · Corderie'], ['room', 'Room 2', 'Sala 2']];
 const dvRoomOf = n => S.wo.works.find(x => x.artist === n && !x.removed) ? 'Arsenale · Corderie · Sala 2' : (window.AST_SIM_ROOM ? window.AST_SIM_ROOM(n) : '');
-const dvInSpace = (n, sp) => { const r = dvRoomOf(n); return sp === 'all' ? true : sp === 'room' ? !!S.wo.works.find(x => x.artist === n && !x.removed && x.pos) : sp === 'giardini' ? /Giardini/.test(r) : sp === 'corderie' ? /Corderie/.test(r) : sp === 'artiglierie' ? /Artiglierie/.test(r) : false; };
+const dvInSpace = (n, sp) => { const r = dvRoomOf(n); return sp === 'all' ? /Corderie/.test(r) : sp === 'room' ? !!S.wo.works.find(x => x.artist === n && !x.removed && x.pos) : sp === 'giardini' ? /Giardini/.test(r) : sp === 'corderie' ? /Corderie/.test(r) : sp === 'artiglierie' ? /Artiglierie/.test(r) : false; };
 const dvSpaceNames = sp => { const T = window.AST_TREE || { works: [] }, ns = T.works.map(w => w.a).filter(n => dvInSpace(n, sp));
   S.wo.works.filter(w => !w.removed && w.pos && (sp === 'room' || sp === 'all' || sp === 'corderie')).forEach(w => { if (!ns.includes(w.artist)) ns.push(w.artist); }); return ns; };
 // Room 2 in constellation: the same small force layout as the map in 05, so the stars sit where the curator placed them
@@ -679,7 +681,7 @@ function dvMapSpace(space, view = 'plan', o = {}) {
   if (o.out) xl.forEach(l => { if (inR(l.a) && !names.includes(l.b)) names.push(l.b); if (inR(l.b) && !names.includes(l.a)) names.push(l.a); });
   let W2 = 1400, H2 = 900, P = {}, bg = '', coreLabs = '';
   if (view === 'plan') {
-    const keys = space === 'giardini' ? ['central-pavilion'] : space === 'all' ? ['arsenale', 'central-pavilion'] : ['arsenale']; let y = 20;
+    const keys = ['arsenale']; let y = 20;
     keys.forEach(key => { const p = D.plans[key]; if (!p) return; const sc = Math.min(W2 / p.w, 620 / p.h), x0 = (W2 - p.w * sc) / 2;
       bg += `<image href="${p.src}" x="${x0.toFixed(1)}" y="${y.toFixed(1)}" width="${(p.w * sc).toFixed(1)}" height="${(p.h * sc).toFixed(1)}" opacity="${DV_PLAN[st.plan] * (dark ? .7 : 1) * 1.6}" ${dark ? 'style="filter:invert(1)"' : ''}/>`;
       const byRoom = {}; names.forEach(n => { const r = dvRoomOf(n); if ((key === 'central-pavilion') !== /Giardini/.test(r) || !/Sala (\d+)/.test(r)) return; const m = +r.match(/Sala (\d+)/)[1]; (byRoom[m] = byRoom[m] || []).push(n); });
@@ -1806,7 +1808,7 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
       </div>`;
     const cur = st.work == null ? '__most' : st.work;
     const sp = st.space || 'room', vw = st.view || 'constellation';
-    const spDD = dd('sspace', { v: 'all', l: X('Whole exhibition', 'Tutta la mostra'), n: dvSpaceNames('all').length }, sp, DV_SPACES.filter(x => x[0] !== 'all').map(([v, en, it]) => ({ v, l: X(en, it), n: dvSpaceNames(v).length })));
+    const spDD = dd('sspace', { v: 'all', l: X('Arsenale · Corderie', 'Arsenale · Corderie'), n: dvSpaceNames('all').length }, sp === 'corderie' ? 'all' : sp, DV_SPACES.filter(x => x[0] === 'room').map(([v, en, it]) => ({ v, l: X(en, it), n: dvSpaceNames(v).length })));
     const prev = `<div class="sty-prev"><div class="sty-top"><div class="segs mviewseg" role="radiogroup" aria-label="${X('View', 'Vista')}">${[['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')], ['3d', '3D']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${vw === v}" class="${vw === v ? 'on' : ''}" data-sty="view|${v}"><span>${l}</span></button>`).join('')}</div></div>
       <div class="sty-pvbar"><div class="mg"><span class="lab">${X('Space', 'Spazio')}</span>${spDD}</div>
       <div class="mg"><span class="lab">${X('Work', 'Opera')}</span>${(() => { const ns = dvSpaceNames(sp), pos = n => { const w = live.find(x => x.artist === n); return w ? w.pos : 999; };

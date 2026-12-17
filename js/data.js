@@ -24,14 +24,10 @@ window.AST_DATA = {
   spaces: {
     files: [
       { kind: 'Arsenale · Corderie', name: 'planimetria_corderie.pdf', preview: { type: 'pages', pages: ['assets/docs/guida/p-10.jpg'] } },
-      { kind: 'Corderie · Room 2', name: 'sala2_planimetria_bn.png', preview: { type: 'pages', pages: ['assets/img/sala2-plan.png'], wide: true } },
-      { kind: 'Arsenale · Artiglierie', name: 'artiglierie_pianta.pdf', preview: { type: 'pages', pages: ['assets/docs/guida/p-10.jpg'] } },
-      { kind: 'Giardini · Central Pavilion', name: 'padiglione_centrale.pdf', preview: { type: 'pages', pages: ['assets/docs/guida/p-08.jpg'] } }
+      { kind: 'Corderie · Room 2', name: 'sala2_planimetria_bn.png', preview: { type: 'pages', pages: ['assets/img/sala2-plan.png'], wide: true } }
     ],
     venues: [
-      { name: 'Arsenale · Corderie', rooms: [1, 2, 3, 4, 5, 6, 7], plan: 'arsenale' },
-      { name: 'Arsenale · Artiglierie', rooms: [8, 9, 10], plan: 'arsenale' },
-      { name: 'Giardini · Central Pavilion', rooms: Array.from({ length: 23 }, (_, i) => i + 1), plan: 'central-pavilion' }
+      { name: 'Arsenale · Corderie', rooms: [1, 2, 3, 4, 5, 6, 7], plan: 'arsenale' }
     ]
   },
   works: {
@@ -110,7 +106,7 @@ window.AST_DATA = {
       spots: { 1: [294, 247], 2: [235, 717], 3: [641, 143], 4: [567, 717], 5: [581, 454], 6: [877, 452], 7: [1049, 235], 8: [1231, 454], 9: [1504, 225], 10: [1695, 235], 11: [1752, 539] } },
     'central-pavilion': { src: 'assets/img/plan-central-pavilion.svg', w: 305, h: 335, ox: 140, oy: 118,
       rooms: { 1: [273.3, 442.1], 2: [273.3, 415], 3: [273.3, 371.4], 4: [273.3, 316.5], 5: [273.3, 264.2], 6: [367.4, 186.8], 7: [273.3, 220.3], 8: [240.9, 194.5], 9: [229.7, 229.8], 10: [229.7, 258.3], 11: [229.7, 301.7], 12: [177.6, 285.1], 13: [229.7, 332.9], 14: [227.3, 372.7], 15: [334.7, 384.6], 16: [334.7, 360.7], 17: [334.7, 328], 18: [334.7, 295.3], 19: [334.7, 252.2], 20: [382.9, 290], 21: [380.5, 325.1], 22: [372.3, 367.9], 23: [397.3, 413.2] } },
-    'arsenale': { src: 'assets/img/plan-arsenale.svg', w: 572, h: 150, ox: 12, oy: 145,
-      rooms: { 1: [55.5, 272.9], 2: [129.4, 272.9], 3: [217, 272.9], 4: [307.1, 272.9], 5: [347.8, 272.4], 6: [415, 272.9], 7: [526.5, 272.9], 8: [548.4, 247.2], 9: [546.2, 229.9], 10: [538.8, 193.8] } }
+    'arsenale': { src: 'assets/img/plan-arsenale.svg', w: 572, h: 45, ox: 12, oy: 250, // only the Corderie: the drawing is cropped to the hall
+      rooms: { 1: [55.5, 272.9], 2: [129.4, 272.9], 3: [217, 272.9], 4: [307.1, 272.9], 5: [347.8, 272.4], 6: [415, 272.9], 7: [526.5, 272.9] } }
   }
 };
