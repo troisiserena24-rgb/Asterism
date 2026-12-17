@@ -2576,11 +2576,12 @@ body[data-page="map"] .mwrap.pedit .mnew,body[data-page="map"] .mwrap.pedit .mzo
 .mapsvg.plan:not(.route) .pl-line{opacity:.3}
 /* Arsenale · Corderie: numbers on the plan, arcs over the hall, the index of names under it */
 .mapsvg.hallx .hall image{opacity:.35}
-.mapsvg.hallx .hk .hl{fill:none;stroke:var(--muted);stroke-width:.6;opacity:.55}
-.mapsvg.hallx .hk.r2 .hl{stroke:var(--ink);opacity:.8}
-.mapsvg.hallx .hk.ct .hl{stroke-dasharray:3 2}
-.mapsvg.hallx .hk.on .hl{stroke:var(--ink);stroke-width:1.2;opacity:1}
-.mapsvg.hallx .hk.dim .hl{opacity:.08}
+.mapsvg.hallx .hk .ln{stroke:var(--ink);opacity:.35}
+.mapsvg.hallx .hk .ln.ring{fill:var(--paper)}
+.mapsvg.hallx .hk .ln.main.c-contesto{stroke-dasharray:3 2}
+.mapsvg.hallx .hk.r2 .ln{stroke:var(--ink);opacity:.85}
+.mapsvg.hallx .hk.on .ln{stroke:var(--ink);opacity:1;stroke-width:1.2}
+.mapsvg.hallx .hk.dim .ln{opacity:.07}
 .mapsvg.hallx .hn{cursor:pointer;outline:none}
 .mapsvg.hallx .hn circle{fill:var(--paper);stroke:var(--ink);stroke-width:.8}
 .mapsvg.hallx .hn text{font-family:var(--sans);font-size:8px;fill:var(--ink);pointer-events:none;letter-spacing:.02em}
