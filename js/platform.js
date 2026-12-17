@@ -1798,7 +1798,6 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
     const TPL = [['carta', X('Paper', 'Carta'), { bg: 'light', bgc: '', color: 'ink', star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B']],
       ['asterism', 'Asterism', { bg: 'light', bgc: '', color: 'accent', accent: OR, star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B', OR]],
       ['segnale', X('Signal', 'Segnale'), { bg: 'light', bgc: '', color: 'accent', accent: OR, star: 'geo', stroke: 'l', font: 'grotesk', plan: 'show' }, ['#F2F1EE', OR, '#0B0B0B']],
-      ['arancio', X('Orange', 'Arancio'), { bg: 'light', bgc: OR, color: 'ink', star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, [OR, '#0B0B0B']],
       ['notte', X('Night', 'Notte'), { bg: 'dark', bgc: '', color: 'accent', accent: OR, star: 'mono', stroke: 'm', font: 'mono', plan: 'light' }, ['#0B0B0B', '#F2F1EE', OR]],
       ['atlante', X('Atlas', 'Atlante'), { bg: 'light', bgc: '', color: 'cat', star: 'serif', stroke: 's', font: 'serif', plan: 'show' }, ['#F2F1EE', ...Object.values(DV_CAT.light).slice(0, 3)]]];
     const tplOn = t => Object.entries(t[2]).every(([k, v]) => (st[k] || '').toString().toLowerCase() === v.toString().toLowerCase());
@@ -2483,7 +2482,7 @@ const DV_R3 = [0, 0]; // the 3D of 06 Style starts flat, as the constellation, a
       s.dataset.vb0 = v; }
     return s.dataset.vb0.split(/[\s,]+/).map(Number); };
   const apply = () => { const s = svgEl(); if (!s) return; const [bx, by, bw, bh] = base(s), w = bw / SZ.z, h = bh / SZ.z;
-    SZ.x = Math.min(Math.max(SZ.x, -w / 2), bw - w / 2); SZ.y = Math.min(Math.max(SZ.y, -h / 2), bh - h / 2);
+    SZ.x = Math.min(Math.max(SZ.x, 0), bw - w); SZ.y = Math.min(Math.max(SZ.y, 0), bh - h); // never outside the drawing
     s.setAttribute('viewBox', `${bx + SZ.x} ${by + SZ.y} ${w} ${h}`); s.style.cursor = PN && PN.moved ? 'grabbing' : 'grab'; };
   const zoom = (nz, cx, cy) => { const s = svgEl(); if (!s) return; nz = Math.min(Math.max(nz, 1), 8); const [bx, by] = base(s), m = s.getScreenCTM(); if (!m) return;
     if (cx == null) { const r = s.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
@@ -2496,7 +2495,7 @@ const DV_R3 = [0, 0]; // the 3D of 06 Style starts flat, as the constellation, a
     const b = e.target.closest('[data-sz]'); if (!b) return; e.stopPropagation(); const v = b.dataset.sz; if (v === '0') { SZ = { z: 1, x: 0, y: 0 }; apply(); } else zoom(SZ.z * (v === '+' ? 1.5 : 1 / 1.5)); }, true);
   document.addEventListener('pointerdown', e => { const s = e.target.closest('body[data-page="style"] .dv-prev svg.dvH, body[data-page="style"] .dv-prev svg.mapsvg'); if (!s || e.button !== 0) return; const m = s.getScreenCTM(); if (!m) return; PN = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: SZ.x, y: SZ.y, k: 1 / m.a, moved: false }; });
   window.addEventListener('pointermove', e => { if (!PN || e.pointerId !== PN.id) return; const dx = e.clientX - PN.sx, dy = e.clientY - PN.sy; if (!PN.moved && Math.hypot(dx, dy) < 5) return; PN.moved = true;
-    if (STY().view === '3d') { if (!PN.r) PN.r = DV_R3.slice(); DV_R3[0] = PN.r[0] + dx * .006; const pv = document.querySelector('.dv-prev'), s = svgEl(), vb = s && s.dataset.vb0; if (pv) { pv.innerHTML = dvPreview(); const n = svgEl(); if (n && vb) n.dataset.vb0 = vb; apply(); } return; }
+    if (STY().view === '3d') { if (!PN.r) PN.r = DV_R3.slice(); DV_R3[0] = PN.r[0] + dx * .006; const pv = document.querySelector('.dv-prev'), s = svgEl(), vb = s && s.dataset.vb0; if (pv) { pv.innerHTML = dvPreview(); apply(); } return; } // the turned drawing is fitted again: never cut
     SZ.x = PN.x - dx * PN.k; SZ.y = PN.y - dy * PN.k; apply(); });
   const end = e => { if (!PN || e.pointerId !== PN.id) return; if (PN.moved) { NOCL = true; setTimeout(() => { NOCL = false; }, 0); } PN = null; apply(); };
   window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);

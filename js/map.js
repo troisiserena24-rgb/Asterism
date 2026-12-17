@@ -481,7 +481,8 @@ window.ASTMAP = (() => {
     items.sort((a, b) => (a[1].startsWith('<g class="node') - b[1].startsWith('<g class="node')) || a[0] - b[0]);
     return `<svg class="mapsvg v3d${scope === 'room' ? '' : ' allx'}" viewBox="${scope === 'room' ? `${-40} ${-50} ${vw + 80} ${vh + 90}` : `0 0 ${vw} ${vh}`}" role="img" aria-label="${X('The constellation in 3D: drag sideways to turn it', 'La costellazione in 3D: trascina di lato per ruotarla')}">${items.map(i => i[1]).join('')}</svg>`;
   }
-  function redraw3d(root) { const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return; const vb = s.getAttribute('viewBox'), b0 = s.dataset.vb0; s.outerHTML = svg3d(); const n = root.querySelector('.mcanvas .mapsvg'); if (b0) { n.dataset.vb0 = b0; n.setAttribute('viewBox', vb); } }
+  // turning: the frame is fitted again on the turned drawing, so it is never cut
+  function redraw3d(root) { const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return; s.outerHTML = svg3d(); zApply(root); }
   function svg() {
     if (view === '3d') return svg3d();
     if (scope !== 'room') return svgAll();
@@ -779,7 +780,8 @@ window.ASTMAP = (() => {
     if (ZM.key !== zKey()) ZM = { key: zKey(), z: 1, x: 0, y: 0 };
     const [bx, by, bw, bh] = zBase(s), w = bw / ZM.z, h = bh / ZM.z;
     // keep at least half of the map inside the frame
-    ZM.x = Math.min(Math.max(ZM.x, -w / 2), bw - w / 2); ZM.y = Math.min(Math.max(ZM.y, -h / 2), bh - h / 2);
+    // the view never leaves the drawing: at the start everything is in the frame, zoomed in you move only within it
+    ZM.x = Math.min(Math.max(ZM.x, 0), bw - w); ZM.y = Math.min(Math.max(ZM.y, 0), bh - h);
     s.setAttribute('viewBox', `${bx + ZM.x} ${by + ZM.y} ${w} ${h}`);
     const c = root.querySelector('.mcanvas'); c.classList.toggle('zoomed', true);
     const o = root.querySelector('.mzoom [data-mz="0"]'); if (o) o.disabled = ZM.z === 1 && !ZM.x && !ZM.y;
@@ -952,7 +954,9 @@ window.ASTMAP = (() => {
   }
   function filter(k, v) { if (k === 'view') { view = v || 'constellation'; sel = sel; draw(); return; } if (k === 'scope') { scope = v && v !== 'all' ? v : 'corderie'; sel = null; adding = null; LASTW = null; draw(); return; } F[k] = v; if (sel && sel.kind === 'link') { const l = anyLink(sel.id); if (l && !(isX(l.id) ? visibleAll(l) : visible(l))) sel = null; } draw(); }
   /* the same drawing for the visitor's phone: the map exactly as the curator sees it in 05, for one work, the room or the whole exhibition */
-  function render(api, o = {}) { if (!A) A = api; const keep = [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST, RI, TITLES]; ROUTE = !!o.route; NUM = !!o.num; RLIST = o.rlist || null; RI = o.ri == null ? null : o.ri; TITLES = o.titles || null;
+  function render(api, o = {}) { if (!A) A = api;
+    // the connections are read the first time the map is drawn, also when the map is first seen from another step (06 Style)
+    if (!A.S.links || (!A.S.links.length && works().length)) { A.S.links = generate(); A.S.linksV = 2; } const keep = [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST, RI, TITLES]; ROUTE = !!o.route; NUM = !!o.num; RLIST = o.rlist || null; RI = o.ri == null ? null : o.ri; TITLES = o.titles || null;
     view = o.view || 'constellation'; scope = o.scope === 'all' ? 'corderie' : o.scope || 'room'; outM = o.out == null ? 1 : o.out; F.cat = o.cat == null ? 'tema' : o.cat; F.type = o.type == null ? '-' : o.type;
     sel = o.link ? { kind: 'link', id: o.link } : o.sel ? { kind: byArtist(o.sel) ? 'node' : 'onode', id: o.sel } : null; if (o.rot) [ROT3, ROTX] = o.rot; STY3 = o.style || null;
     let s = ''; try { s = svg(); } finally { STY3 = null; [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST, RI, TITLES] = keep; } return s; }

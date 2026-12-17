@@ -2511,7 +2511,7 @@ body[data-page="account"],body[data-page="login"]{--tick:24px}
 /* plan: names out of the plan, joined by a thin leader */
 .mapsvg .lead{fill:none;stroke:var(--ink);opacity:.35}
 /* style: templates at the top */
-.sty-tpl{padding:4px 0 18px;border-bottom:1px solid var(--rule);margin-bottom:6px}
+.sty-tpl{padding:4px 0 18px;margin-bottom:6px}
 .sty-tpl-r{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .sty-tp{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--rule);font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase}
 .sty-tp .sw{display:flex;gap:0}
@@ -2608,3 +2608,7 @@ body[data-page="map"] .mcanvas .mapsvg{width:100%;margin-left:0;overflow:visible
 body[data-page="map"] .mcanvas{overflow:hidden}
 body[data-page="style"] .dv-prev,body[data-page="style"] .dv-prev .dv-screen.am{overflow:hidden;position:relative}
 body[data-page="style"] .dv-prev .dv-screen.am .mapsvg{flex:1;min-height:0;overflow:hidden}
+/* 06 Style: the map keeps its place whatever the legend says; the legend sits over the bottom of the preview */
+body[data-page="style"] .dv-prev .dv-screen.am{display:block}
+body[data-page="style"] .dv-prev .dv-screen.am .mapsvg{position:absolute;inset:0;width:100%;height:100%}
+body[data-page="style"] .dv-prev .dv-screen.am .dv-leg{position:absolute;left:12px;right:12px;bottom:14px;z-index:2;pointer-events:none}
