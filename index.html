@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Asterism</title>
 <link rel="icon" href="assets/img/asterism-mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=202612171525">
+<link rel="stylesheet" href="css/style.css?v=202612171550">
 </head>
 <body>
 
@@ -34,20 +34,9 @@
 
   </section>
   <section class="info" aria-label="About Asterism">
-    <!-- how it works, step by step: the drawing on the left changes as each step scrolls past -->
+    <!-- how it works, step by step: each step lights up as it scrolls past -->
     <div class="how" id="how">
       <p class="k l">How it works</p>
-      <div class="how-v" aria-hidden="true"><svg viewBox="0 0 400 300" id="howsvg" class="hs-1">
-        <g class="h-docs"><rect x="40" y="60" width="90" height="120"/><path d="M52 84h66M52 98h66M52 112h50M52 126h60M52 140h40"/>
-          <rect x="155" y="60" width="90" height="120"/><path d="M167 74h66v92h-66zM167 120h66M200 74v46"/>
-          <rect x="270" y="60" width="90" height="120"/><path d="M282 84h10M298 84h50M282 100h10M298 100h44M282 116h10M298 116h50M282 132h10M298 132h38M282 148h10M298 148h46"/></g>
-        <g class="h-room"><rect x="30" y="70" width="340" height="160"/><path d="M30 150h60M150 150h100M310 150h60M140 70v40M260 190v40"/></g>
-        <g class="h-ln"><path pathLength="1" d="M80 110 L200 190"/><path pathLength="1" d="M200 190 L320 105"/><path pathLength="1" d="M80 110 L320 105"/><path pathLength="1" d="M200 190 L110 205"/></g>
-        <g class="h-ok"><circle cx="140" cy="150" r="9"/><path d="M135 150l4 4 7-8"/><circle cx="260" cy="148" r="9"/><path d="M255 148l4 4 7-8"/><circle cx="200" cy="107" r="9"/><path d="M195 107l4 4 7-8"/></g>
-        <g class="h-pal"><rect x="300" y="250" width="16" height="16"/><rect x="320" y="250" width="16" height="16"/><rect x="340" y="250" width="16" height="16"/></g>
-        <g class="h-route"><path pathLength="1" d="M80 110 L200 190 L320 105"/><circle r="5" class="h-dot"><animateMotion dur="3.2s" repeatCount="indefinite" path="M80 110 L200 190 L320 105"/></circle></g>
-        <g class="h-st"><g transform="translate(80 110)"><path d="M-14 0H14M0 -14V14M-10 -10L10 10M-10 10L10 -10"/></g><g transform="translate(200 190)"><path d="M-14 0H14M0 -14V14M-10 -10L10 10M-10 10L10 -10"/></g><g transform="translate(320 105)"><path d="M-14 0H14M0 -14V14M-10 -10L10 10M-10 10L10 -10"/></g><g transform="translate(110 205)"><path d="M-14 0H14M0 -14V14M-10 -10L10 10M-10 10L10 -10"/></g></g>
-      </svg></div>
       <ol class="how-s">
         <li class="hstep" data-hs="1"><span class="no">01</span><h3>Start from what you have</h3><p>The exhibition texts, the floor plans, the list of works. Nothing new to write.</p></li>
         <li class="hstep" data-hs="2"><span class="no">02</span><h3>Asterism builds the structure</h3><p>It reads the documents and finds the concept, the curatorial cores, the rooms and where each work stands.</p></li>
@@ -83,7 +72,7 @@
 
 
 <script src="js/i18n.js?v=202612171520"></script>
-<script src="js/main.js?v=202612171520"></script>
+<script src="js/main.js?v=202612171550"></script>
 <script>
 /* logged in: "Log in" becomes your name and leads to your profile; "Start a new project" always asks to log in first. */
 (() => { let a = null; try { a = JSON.parse(localStorage.getItem('asterism-account')); } catch (e) {}

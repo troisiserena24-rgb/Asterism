@@ -125,7 +125,8 @@ function chrome() {
 
 function head(title, text) {
   const n = doneCount(), shown = n >= doneTotal() || PAGE === 'publish' || PAGE === 'login' || PAGE === 'insights' ? ORD().length : Math.round(n / doneTotal() * ORD().length);
-  const cells = ORD().slice(0, shown).map(([x, y]) => `<i style="left:${x * 16}px;top:${y * 16}px"></i>`).join('');
+  // the whole drawing faint in the background, the cells already done in black on top: it shows what is being built
+  const cells = ORD().map(([x, y], i) => `<i class="${i < shown ? 'on' : 'g'}" style="left:${x * 16}px;top:${y * 16}px"></i>`).join('');
   const t = PAGE === 'login' ? 'Asterism' : PAGE === 'account' && ACC && ACC.on ? ACC.name : det().title || 'New exhibition';
   const inst = PAGE === 'login' ? X('Curatorial mapping platform', 'Piattaforma di mappatura curatoriale') : PAGE === 'account' && ACC && ACC.on ? (ACC.inst || '') : (det().institution.split('·')[1] || '').trim();
   const two = /^[^:]+:\s+.+$/.test(String(text)); document.querySelector('.head').classList.toggle('two', two);
@@ -2495,6 +2496,14 @@ const DV_R3 = [-.5, -.18];
     if (!LOCK.includes(to) || (a && /demo/.test(a.getAttribute('href')))) return;
     e.preventDefault(); e.stopImmediatePropagation(); notice(); }, true);
 })();
+// Continue: before moving on, say that the work is saved and when, then go to the next step
+document.addEventListener('click', e => { if (PAGE === 'visit' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const a = e.target.closest('.stepnav a.next'); if (!a) return; e.preventDefault(); save();
+  const t = new Date(S.savedAt || Date.now()).toLocaleTimeString(ITL ? 'it-IT' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+  let box = document.querySelector('.save-flash'); if (!box) { box = document.createElement('div'); box.className = 'save-flash'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
+  box.innerHTML = `<i aria-hidden="true"></i><span>${X('Saved at ', 'Salvato alle ')}${t}</span><em>${X('Your work stays in your account', 'Il lavoro resta nel tuo account')}</em>`;
+  requestAnimationFrame(() => box.classList.add('show')); a.classList.add('going');
+  setTimeout(() => { location.href = a.getAttribute('href'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 1100); });
 if (PAGE !== 'visit') chrome();
 render();
 })();

@@ -247,3 +247,11 @@ svg.ast.ast-or line{stroke:var(--accent,#FF5A28)}
 @media (prefers-reduced-motion:reduce){#howsvg *{transition:none}}
 #howsvg .h-ln path,#howsvg .h-route path{vector-effect:none;stroke-width:1.6}
 #howsvg.hs-5 .h-route path{stroke-width:2.8}
+/* how it works without the drawing: the five steps on the 12-column grid, number left, title and text from column 4 */
+.how-s{grid-column:1/13}
+.hstep{min-height:0;display:grid;grid-template-columns:repeat(12,1fr);column-gap:16px;align-items:baseline;padding:28px 0;border-top:1px solid var(--rule)}
+.hstep:last-child{border-bottom:1px solid var(--rule)}
+.hstep .no{grid-column:1/4}
+.hstep h3{grid-column:4/8;margin:0}
+.hstep p{grid-column:8/13;max-width:none}
+@media (max-width:760px){.hstep{grid-template-columns:1fr;row-gap:8px}.hstep>*{grid-column:1!important}}

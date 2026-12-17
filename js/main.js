@@ -67,7 +67,7 @@ if(reduce){draw(0);addEventListener('resize',()=>draw(0));}else requestAnimation
  const loop=t=>{a+=(t-last)*speed;last=t;draw(a);requestAnimationFrame(loop);};requestAnimationFrame(loop);})();
 
 // how it works: the step that crosses the middle of the screen sets the drawing
-(() => { const svg = document.getElementById('howsvg'), steps = document.querySelectorAll('.hstep'); if (!svg || !steps.length || !('IntersectionObserver' in window)) return;
+(() => { const svg = document.getElementById('howsvg') || document.createElement('i'), steps = document.querySelectorAll('.hstep'); if (!steps.length || !('IntersectionObserver' in window)) return;
   const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const n = e.target.dataset.hs; svg.setAttribute('class', 'hs-' + n);
     steps.forEach(s => s.classList.toggle('on', s === e.target)); }), { rootMargin: '-45% 0px -45% 0px' });
   steps.forEach(s => io.observe(s)); steps[0].classList.add('on'); })();
