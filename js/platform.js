@@ -621,12 +621,31 @@ function dvBertinTable() {
     <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
 }
 function dvPreview() {
+  if (window.ASTMAP && ASTMAP.render) return dvPreview0();
   const st = STY(), sel = st.work == null ? dvFirst() : st.work;
   // the phone version is shown in 08 Publish, just before going online
   const sp = st.space || 'room', vw = st.view || 'constellation';
   if (vw === '3d') { const s3 = st.work == null ? (sp === 'room' ? dvFirst() : '') : st.work === '__all' ? '' : st.work;
     return `<div class="dv-screen" style="${dvVars()}">${dv3d({ sel: s3, space: sp === 'room' ? 'room' : 'all', r3: DV_R3 })}${dvLegend()}</div>`; }
   return `<div class="dv-screen" style="${dvVars()}">${sp === 'room' && vw === 'plan' ? (sel === '__all' ? dvMap({ all: true }) : dvMap({ sel })) : dvMapSpace(sp, vw, { sel: st.work == null ? (sp === 'room' ? dvFirst() : '') : st.work === '__all' ? '' : st.work })}${dvLegend()}</div>`;
+}
+/* the preview of 06 Style is the map of 05 Map (same drawing, same plans, same 3D), with the curator's style on top:
+   paper and ink, writing, the colour of the lines and of the works, the weight, the shape of the asterisk, how much plan is seen */
+function dvPreview0() {
+  const st = STY(), sp = st.space || 'room', vw = st.view || 'constellation', dark = st.bg === 'dark' ? 'dark' : 'light';
+  const sel = st.work == null ? (sp === 'room' ? dvFirst() : '') : st.work === '__all' ? '' : st.work;
+  const j = (a, n) => a.length === n ? '' : a.length ? a.join(',') : '-';
+  const acc = st.accent || DV_ACC[dark][0][0], near = n => !!sel && (n === sel || dvLinks().concat(S.xlinks || []).some(l => l.status !== 'rejected' && ((l.a === sel && l.b === n) || (l.b === sel && l.a === n))));
+  const CAT = { theme: 'tema', concept: 'tema', material: 'materia', practice: 'gesto', place: 'contesto', time: 'contesto' }, cat = l => CAT[l.cat] || l.cat || 'tema';
+  const line = st.color === 'accent' ? l => sel && (l.a === sel || l.b === sel) ? acc : null
+    : st.color === 'cat' ? l => (st.ccol || {})[cat(l)] || DV_CAT[dark][cat(l)]
+    : st.color === 'type' ? l => (st.tcol || {})[l.type] || DV_TYPEC[dark][l.type === 'contrast' ? 'contrast' : 'affinity']
+    : st.color === 'work' ? l => sel && (l.a === sel || l.b === sel) ? dvWCol(sel) : null : null;
+  const node = st.color === 'accent' ? n => n === sel ? acc : null : st.color === 'work' ? n => S.wo.works.some(w => w.artist === n && !w.removed) ? dvWCol(n) : null : null;
+  const F = dvFam(), star = F.star === 'ast' ? null : (p, n, R, sw, a0) => dvStar(p[0], p[1], R, { n, sw, seed: a0 }, F);
+  const svg = window.ASTMAP && ASTMAP.render ? ASTMAP.render(viApi(), { view: vw, scope: sp === 'room' ? 'room' : 'corderie', sel: sel || null, cat: j(dvMapCats(), 4), type: j(dvMapTypes(), 2), out: st.out === 'out' ? 1 : 0, rot: [DV_R3[0], 0],
+    num: st.wNum !== false, style: { line, node, sw: DV_W[st.stroke] || 1, star } }) : '';
+  return `<div class="dv-screen am" style="${dvVars()};--plo:${{ show: .55, light: .3, none: 0 }[st.plan] ?? .3}">${svg}${dvLegend()}</div>`;
 }
 /* the style on the other spaces: the same choices (sign of the work, shape of the asterisk, colour, weight, writing, background, plan)
    on the plans of the guide. Each work sits on the marker of its room; the connections are those of the project (Room 2, towards and
@@ -2264,7 +2283,12 @@ document.addEventListener('click', e => {
   if (ds.wreset !== undefined) { STY().wcol = {}; save(); render(); return; }
   if (ds.treset !== undefined) { STY().tcol = {}; save(); render(); return; }
   if (ds.wpick) { const st = STY(); st.work = ds.wpick; save(); render(); return; }
-  if (ds.stytpl) { const t = (window.__STY_TPL || []).find(x => x[0] === ds.stytpl); if (t) { const st = STY(); Object.assign(st, t[2]); if (st.mark === 'image') st.mark = 'star'; st.ok = 0; save(); render(); toast(X('Template applied', 'Modello applicato') + ' · ' + t[1]); } return; }
+  if (ds.stytpl) { const t = (window.__STY_TPL || []).find(x => x[0] === ds.stytpl); if (t) { const st = STY(); Object.assign(st, t[2]); if (st.mark === 'image') st.mark = 'star';
+      // a template starts clean: the colours chosen one by one before (categories, relations, works) give way to its own
+      delete st.ccol; delete st.tcol; delete st.wcol; if (!t[2].accent) delete st.accent; st.ok = 0; save(); render();
+      // the name of the template, in the middle of the preview, for a moment
+      const pv = document.querySelector('.sty-prev'); if (pv) { const m = document.createElement('div'); m.className = 'sty-tplmsg'; m.setAttribute('role', 'status'); m.textContent = X('Template', 'Modello') + ' · ' + t[1]; pv.appendChild(m);
+        requestAnimationFrame(() => m.classList.add('on')); setTimeout(() => { m.classList.remove('on'); setTimeout(() => m.remove(), 400); }, 1400); } } return; }
   if (ds.sty) { const [k, v] = ds.sty.split('|'), st = STY(); if (k === 'star' && st.mark === 'image') return;
     // the floor plan options show on the plan: switch the preview to it
     if (k === 'plan') st.view = 'plan';
@@ -2441,11 +2465,11 @@ function spin() {
 }
 
 // the turn of the 3D preview in 06 Style (around the vertical and the horizontal axis)
-const DV_R3 = [-.5, -.18];
+const DV_R3 = [0, 0]; // the 3D of 06 Style starts flat, as the constellation, and turns around the vertical axis
 /* Style preview: zoom with the wheel or the buttons, drag to move (in 3D: to turn), search an artist */
 (() => {
   let SZ = { z: 1, x: 0, y: 0 }, PN = null, NOCL = false;
-  const svgEl = () => document.querySelector('body[data-page="style"] .dv-prev svg.dvH');
+  const svgEl = () => document.querySelector('body[data-page="style"] .dv-prev svg.dvH, body[data-page="style"] .dv-prev svg.mapsvg');
   const base = s => { if (!s.dataset.vb0) s.dataset.vb0 = s.getAttribute('viewBox'); return s.dataset.vb0.split(/[\s,]+/).map(Number); };
   const apply = () => { const s = svgEl(); if (!s) return; const [bx, by, bw, bh] = base(s), w = bw / SZ.z, h = bh / SZ.z;
     SZ.x = Math.min(Math.max(SZ.x, -w / 2), bw - w / 2); SZ.y = Math.min(Math.max(SZ.y, -h / 2), bh - h / 2);
@@ -2459,9 +2483,9 @@ const DV_R3 = [-.5, -.18];
   document.addEventListener('wheel', e => { if (!e.target.closest('body[data-page="style"] .dv-prev')) return; e.preventDefault(); zoom(SZ.z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY); }, { passive: false });
   document.addEventListener('click', e => { if (NOCL) { NOCL = false; e.stopPropagation(); e.preventDefault(); return; }
     const b = e.target.closest('[data-sz]'); if (!b) return; e.stopPropagation(); const v = b.dataset.sz; if (v === '0') { SZ = { z: 1, x: 0, y: 0 }; apply(); } else zoom(SZ.z * (v === '+' ? 1.5 : 1 / 1.5)); }, true);
-  document.addEventListener('pointerdown', e => { const s = e.target.closest('body[data-page="style"] .dv-prev svg.dvH'); if (!s || e.button !== 0) return; const m = s.getScreenCTM(); if (!m) return; PN = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: SZ.x, y: SZ.y, k: 1 / m.a, moved: false }; });
+  document.addEventListener('pointerdown', e => { const s = e.target.closest('body[data-page="style"] .dv-prev svg.dvH, body[data-page="style"] .dv-prev svg.mapsvg'); if (!s || e.button !== 0) return; const m = s.getScreenCTM(); if (!m) return; PN = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: SZ.x, y: SZ.y, k: 1 / m.a, moved: false }; });
   window.addEventListener('pointermove', e => { if (!PN || e.pointerId !== PN.id) return; const dx = e.clientX - PN.sx, dy = e.clientY - PN.sy; if (!PN.moved && Math.hypot(dx, dy) < 5) return; PN.moved = true;
-    if (STY().view === '3d') { if (!PN.r) PN.r = DV_R3.slice(); DV_R3[0] = PN.r[0] + dx * .006; DV_R3[1] = Math.max(-1.2, Math.min(1.2, PN.r[1] - dy * .006)); const pv = document.querySelector('.dv-prev'), s = svgEl(), vb = s && s.dataset.vb0; if (pv) { pv.innerHTML = dvPreview(); const n = svgEl(); if (n && vb) n.dataset.vb0 = vb; apply(); } return; }
+    if (STY().view === '3d') { if (!PN.r) PN.r = DV_R3.slice(); DV_R3[0] = PN.r[0] + dx * .006; const pv = document.querySelector('.dv-prev'), s = svgEl(), vb = s && s.dataset.vb0; if (pv) { pv.innerHTML = dvPreview(); const n = svgEl(); if (n && vb) n.dataset.vb0 = vb; apply(); } return; }
     SZ.x = PN.x - dx * PN.k; SZ.y = PN.y - dy * PN.k; apply(); });
   const end = e => { if (!PN || e.pointerId !== PN.id) return; if (PN.moved) { NOCL = true; setTimeout(() => { NOCL = false; }, 0); } PN = null; apply(); };
   window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);

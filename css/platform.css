@@ -2554,7 +2554,7 @@ body[data-page="account"],body[data-page="login"]{--tick:24px}
 
 /* saved note inside Continue: left side, same line and size as the label, black on the orange hover */
 .save-flash{display:none}
-.stepnav .next .sv{margin-right:auto;color:var(--ink);opacity:0;transition:opacity .2s ease;white-space:nowrap}
+.stepnav .next .sv{margin-right:auto;color:var(--ink);opacity:0;transition:opacity .2s ease;white-space:nowrap;font-size:var(--fs-label);letter-spacing:.04em}
 .stepnav .next.sv-on .sv{opacity:1}
 .stepnav .next.sv-on,.stepnav .next.going{background:var(--accent);color:var(--ink)}
 @media (max-width:760px){.stepnav .next .sv{display:none}}
@@ -2594,6 +2594,11 @@ body[data-page="map"] .mwrap.pedit .mnew,body[data-page="map"] .mwrap.pedit .mzo
 .mapsvg.hallx .hx:hover text,.mapsvg.hallx .hx.on text{fill:var(--accent)}
 .mapsvg.hallx .hx.dim{opacity:.3}
 
-/* the map sits in the middle of the free part of the frame: between the legend and the right edge, or the panel when it is open */
-body[data-page="map"] .mwrap.pon .mcanvas .mapsvg{width:calc(100% - 210px - 410px)}
-body[data-page="map"] .mwrap.pedit .mcanvas .mapsvg{width:calc(100% - 210px - 470px)}
+/* 06 Style: the map of 05 with the curator's style */
+.dv-screen.am{position:relative}
+.dv-screen.am .mapsvg{display:block;width:100%;height:100%}
+.dv-screen.am .mapsvg image{opacity:var(--plo)!important}
+.dv-screen.am .mapsvg .v-star{fill:none;stroke:var(--ink);stroke-linecap:round}
+.dv-screen.am .mapsvg text{font-family:var(--sans)}
+.sty-tplmsg{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%) scale(.98);z-index:20;padding:16px 28px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);font-size:var(--fs-heading);text-transform:uppercase;letter-spacing:-.01em;pointer-events:none;opacity:0;transition:opacity .25s ease,transform .25s ease}
+.sty-tplmsg.on{opacity:1;transform:translate(-50%,-50%)}
