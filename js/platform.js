@@ -757,7 +757,7 @@ function dvMapSpace(space, view = 'plan', o = {}) {
 /* Everything the system has generated, to take away: the maps of the room (for screens, print, the catalogue) and the QR codes
    that bring a visitor from a work to its map. The filters narrow the list; each file downloads alone, or all of them together.
    Every file is drawn with the style chosen in 07, and carries its title, legend and source, so it can be read away from Asterism. */
-const DLF = { fmt: 'png', orient: 'h', open: { map: true, qr: true, label: true } };  // orient stays 'h': the maps for the phone are the mobile part
+const DLF = { fmt: 'png', orient: 'h', open: { map: true, qr: true, label: true }, labels: true }; // labels: whether the wall labels with QR are wanted  // orient stays 'h': the maps for the phone are the mobile part
 // provisional address: the real one is decided in 09 Publish
 const DL_URL = pos => `https://${pubHost()}${pos ? '?opera=' + pos : ''}`;
 // the same page, here: what a visitor sees after scanning
@@ -817,19 +817,19 @@ function dlSvg(it) {
     return { w: W, h: H, svg: open(W, H) + m.svg + `<g transform="translate(${M},${ly}) scale(${vert ? .65 : .75})">${dlLegend(0, 0, 1)}</g>` + '</svg>' }; }
   if (it.kind === 'qr') { const W = 1000, H = 1000, url = DL_URL(it.w.pos);
     return { w: W, h: H, svg: open(W, H) + dlQrPath(url, 60, 60, 880) + '</svg>' }; }
-  if (it.kind === 'label') { const W = 1500, H = 1000, M = 80, w = it.w, url = DL_URL(w.pos), Q = 400, qx = W - M - Q, qy = M, tw = qx - M - 60;
-    // left: number, artist, work, year, medium; right: the QR; at the bottom, what the QR does and where the work is
-    const nch = n => Math.max(8, Math.floor(tw / (n * .55))), name = dlWrap(w.artist.toUpperCase(), nch(58)), work = dlClip(dlWrap(Lw(w, 'work'), nch(46)), 3), med = dlClip(dlWrap(Lw(w, 'medium'), nch(30)), 3);
-    let y = M + 50, g = `<text x="${M}" y="${y}" style="font-size:44px;letter-spacing:.04em;fill:${STY().accent || '#FF5A28'};font-family:${R.font}">${String(w.pos).padStart(2, '0')}</text>`;
-    y += 92; g += dlLines(M, y, name, 58, 66, '', { ls: '.01em' }); y += name.length * 66 + 26;
-    g += dlLines(M, y, work, 46, 54, 'i'); y += work.length * 54 + 6;
-    if (w.year) { g += dlText(M, y, w.year, 34, 'm'); y += 54; }
-    g += dlLines(M, y + 6, med, 30, 38, 'm');
-    const foot = H - M - 8;
-    g += `<line x1="${M}" y1="${foot - 96}" x2="${W - M}" y2="${foot - 96}" stroke="${R.ink}" stroke-width="2"/>`;
-    g += dlText(M, foot - 44, X('Frame the QR and see which works this one speaks with', 'Inquadra il QR e scopri con quali opere dialoga'), 30);
-    g += dlText(M, foot, `${X('Room 2', 'Sala 2')} · Arsenale, Corderie · ${(det() && det().title) || 'In Minor Keys'}`, 26, 'm');
-    g += dlQrPath(url, qx, qy, Q);
+  if (it.kind === 'label') { const W = 1500, H = 1000, M = 70, w = it.w, url = DL_URL(w.pos), Q = 300, C = (W - 2 * M) / 3, tw = 2 * C - 40;
+    // Swiss: a grid of three columns, everything flush left, hierarchy only by size and weight, one rule, the QR on the grid's bottom corner
+    const T = (x, y, t, fs, o = {}) => `<text x="${x}" y="${y}" style="font-size:${fs}px;font-family:${R.font};fill:${o.m ? R.mut : R.ink}${o.w ? ';font-weight:' + o.w : ''};letter-spacing:${o.ls || '0'}"${o.a ? ` text-anchor="${o.a}"` : ''}>${esc(t)}</text>`;
+    const nch = fs => Math.max(8, Math.floor(tw / (fs * .56)));
+    const name = dlWrap(w.artist, nch(74)), work = dlClip(dlWrap(Lw(w, 'work'), nch(44)), 3), med = [w.year].filter(Boolean).concat(dlClip(dlWrap(Lw(w, 'medium'), nch(28)), 3));
+    let g = T(M, M + 22, X('Room 2', 'Sala 2'), 24, { ls: '.02em' }) + T(M + C, M + 22, 'Arsenale, Corderie', 24, { ls: '.02em' }) + T(M + 2 * C, M + 22, (det() && det().title) || 'In Minor Keys', 24, { ls: '.02em' });
+    g += `<rect x="${M}" y="${M + 44}" width="${W - 2 * M}" height="3" fill="${R.ink}"/>`;
+    g += T(W - M, M + 220, String(w.pos).padStart(2, '0'), 170, { a: 'end', w: 500, ls: '-.03em' });
+    let y = M + 150; g += name.map((l, i) => T(M, y + i * 80, l, 74, { w: 500, ls: '-.01em' })).join(''); y += name.length * 80 + 36;
+    g += work.map((l, i) => T(M, y + i * 54, l, 44)).join(''); y += work.length * 54 + 30;
+    g += med.map((l, i) => T(M, y + i * 38, l, 28, { m: 1 })).join('');
+    g += T(M, H - M - 38, X('Frame the QR', 'Inquadra il QR'), 28) + T(M, H - M, X('and see which works this one speaks with', 'e scopri con quali opere dialoga'), 28);
+    g += dlQrPath(url, W - M - Q, H - M - Q, Q);
     return { w: W, h: H, svg: open(W, H) + g + '</svg>' }; }
   if (it.kind === 'poster') { const W = 1000, H = 1000, url = DL_URL('');
     return { w: W, h: H, svg: open(W, H) + dlQrPath(url, 60, 60, 880) + '</svg>' }; }
@@ -1766,8 +1766,9 @@ const PAGES = {
     head(X('Download', 'Download'), X('Choose the format: Asterism prepares the maps of every space, the QR codes of the works and their wall labels.', 'Scegli il formato: Asterism prepara le mappe di ogni spazio, i QR code delle opere e le loro didascalie.'));
     const live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos);
     if (!live.length) return `<p class="t-body-l" style="padding:24px 0">${X('Add the works in 3 Works first.', 'Prima aggiungi le opere in 3 Opere.')} <a class="link" href="works.html">${X('Go to works', 'Vai alle opere')}</a></p>`;
-    const items = dlItems();
+    const items = dlItems().filter(it => DLF.labels || it.group !== 'label');
     const fmt = `<div class="dl-fmt"><span class="lab">${X('Format', 'Formato')}</span><div class="segs mf">${[['jpg', 'JPEG'], ['png', 'PNG'], ['pdf', 'PDF']].map(([v, l]) => `<button type="button" class="${DLF.fmt === v ? 'on' : ''}" data-dl="fmt|${v}" aria-pressed="${DLF.fmt === v}"><span>${l}</span></button>`).join('')}</div>
+      <button type="button" class="dl-ck${DLF.labels ? ' on' : ''}" data-dllab aria-pressed="${DLF.labels}"><span class="mcat-ck" aria-hidden="true"></span>${X('Wall labels with QR', 'Didascalie con QR')}</button>
       <button class="btn primary dl-allbtn" data-dlfold="all">${X('Download everything', 'Scarica tutto')} · ${items.length} ${X('files', 'file')}</button></div>`;
     const row = it => `<li class="dl-row"><div class="dl-th" data-dlprev="${it.id}" role="button" tabindex="0" title="${X('Preview', 'Anteprima')}">${dlSvg(it).svg.replace(/ width="\d+" height="\d+"><style>/, '><style>')}</div><div class="dl-tx"><p class="t-body"><b>${esc(it.title)}</b></p></div>
       <div class="dl-act"><button class="dl-file" data-dlone="${it.id}" title="${X('Download', 'Scarica')}">${it.file}.${DLF.fmt === 'jpg' ? 'jpg' : DLF.fmt}</button></div></li>`;
@@ -1775,7 +1776,7 @@ const PAGES = {
       return `<section class="dl-fold"><div class="dl-fh"><button class="dl-ft" data-dlopen="${g}" aria-expanded="${open}"><span class="dl-ico" aria-hidden="true">${open ? '▾' : '▸'}</span><span class="dl-name">${t}</span><span class="t-body m">${its.length} ${X('files', 'file')}</span></button>
         <button class="btn" data-dlfold="${g}">${X('Download the folder', 'Scarica la cartella')}</button></div>${open ? `<ul class="dl-list">${its.map(row).join('')}</ul>` : ''}</section>`; };
     const note = '';
-    return `<div class="dl2">${fmt}${folder('map', X('Maps', 'Mappe'))}${folder('qr', X('QR codes', 'QR code'))}${folder('label', X('Wall labels with QR', 'Didascalie con QR'))}${note}</div>`;
+    return `<div class="dl2">${fmt}${folder('map', X('Maps', 'Mappe'))}${folder('qr', X('QR codes', 'QR code'))}${DLF.labels ? folder('label', X('Wall labels with QR', 'Didascalie con QR')) : ''}${note}</div>`;
   },
   style() {
     head(X('Style', 'Stile'), X('How the map looks to visitors.', 'Come la mappa appare a chi visita.'));
@@ -2370,7 +2371,8 @@ document.addEventListener('click', e => {
     dlSave(new Blob([rows.map(r => r.map(c => /[",;\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\n')], { type: 'text/csv' }), 'sala2-analisi-simulata.csv'); return; }
   if (ds.dl) { const [k, v] = ds.dl.split('|'); DLF[k] = v; render(); return; }
   if (ds.dlopen) { DLF.open[ds.dlopen] = !DLF.open[ds.dlopen]; render(); return; }
-  if (ds.dlfold) { const g = ds.dlfold; dlGo(dlItems().filter(it => g === 'all' || it.group === g), g === 'all' ? 'asterism' : X(...DL_DIR[g])); return; }
+  if (ds.dllab !== undefined) { DLF.labels = !DLF.labels; render(); return; }
+  if (ds.dlfold) { const g = ds.dlfold; dlGo(dlItems().filter(it => g === 'all' ? (DLF.labels || it.group !== 'label') : it.group === g), g === 'all' ? 'asterism' : X(...DL_DIR[g])); return; }
   if (ds.dlone) { dlGo(dlItems().filter(it => it.id === ds.dlone)); return; }
   if (ds.dlprev) { const all = dlItems(), i = all.findIndex(x => x.id === ds.dlprev), it = all[i]; if (!it) return; const o = dlSvg(it), bg = document.querySelector('.modal-bg'), prv = all[(i - 1 + all.length) % all.length], nxt = all[(i + 1) % all.length];
     bg.innerHTML = `<div class="modal dl-pvm" role="dialog" aria-modal="true" aria-label="${X('Preview', 'Anteprima')}"><div class="dl-pvh"><p class="t-body"><b>${esc(it.title)}</b> · ${it.file}.${DLF.fmt === 'jpg' ? 'jpg' : DLF.fmt}</p><div class="dl-pva"><span class="dl-pvn">${i + 1} / ${all.length}</span><button class="btn dl-arr" data-dlprev="${prv.id}" aria-label="${X('Previous', 'Precedente')}">←</button><button class="btn dl-arr" data-dlprev="${nxt.id}" aria-label="${X('Next', 'Successivo')}">→</button><button class="btn primary" data-dlone="${it.id}">${X('Download', 'Scarica')}</button><button class="txt-btn" data-dlpx>${X('Close', 'Chiudi')}</button></div></div>

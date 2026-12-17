@@ -170,7 +170,9 @@ window.ASTMAP = (() => {
   const LC = l => { const c = STY3 && STY3.line && STY3.line(l), o = DZ ? Math.min(DZ[l.a] ?? 1, DZ[l.b] ?? 1) : 1, st = (c ? `--ink:${c};` : '') + (o < .99 ? `opacity:${o.toFixed(2)};` : ''); return st ? ` style="${st}"` : ''; };
   const NC = n => { const c = STY3 && STY3.node && STY3.node(n), o = DZ ? DZ[n] ?? 1 : 1; return (c ? `--ink:${c};` : '') + (o < .99 ? `opacity:${o.toFixed(2)};` : ''); };
   const D3 = 1800; // the eye's distance in the 3D view: closer than before, so the depth reads
-  let DZ = null; // in 3D, how far each work is (as an opacity): the far ones step back
+  let DZ = null;
+  // while the 3D turns, the names and the theme words keep the place they had in the flat map (otherwise they jump from side to side)
+  const LABC = {}, THC = {}; const FROZEN = () => !!DZ && Math.abs(Math.sin(ROT3)) > 1e-4; // in 3D, how far each work is (as an opacity): the far ones step back
   let P3OVR = null; // the turned positions of the 3D view: the room is then drawn exactly as the flat constellation
   function positions() {
     if (P3OVR) return P3OVR;
@@ -285,9 +287,9 @@ window.ASTMAP = (() => {
       // a star or another theme under the words is a clash; crossing a line is only a small one (the words have a halo)
       const hits = (pts, fs) => pts.reduce((h, [x, y]) => h + (R.stars.some(s2 => Math.hypot(s2[0] - x, s2[1] - y) <= 24 * k) || R.pts.some(([u, v]) => Math.hypot(u - x, v - y) <= fs * 1.05) ? 10 : (R.segs || []).some(s2 => s2.id !== l.id && dseg(x, y, s2.p, s2.q) < fs * .6) ? 1 : 0), 0);
       // the first spot with no clash; failing that, the one with the fewest
-      let pick = null, best = null;
-      for (const o2 of tries) { const hw = o2.tx.length * o2.fs * .26; for (const tt of [.5, .42, .58, .34, .66, .27, .73, .2, .8].filter(tt => Math.min(tt, 1 - tt) * len > hw + 14 * k)) { const h = hits(sample(o2, tt), o2.fs) + (o2.tx !== th ? 1.5 : 0); if (h < 6 && o2.tx === th || !h) { pick = { ...o2, t: tt }; break; } if (!best || h < best.h) best = { ...o2, t: tt, h }; } if (pick) break; }
-      if (!pick) pick = best || { ...tries[tries.length - 2], t: .5 };
+      let pick = FROZEN() && THC[l.id] ? THC[l.id] : null, best = null;
+      if (!pick) for (const o2 of tries) { const hw = o2.tx.length * o2.fs * .26; for (const tt of [.5, .42, .58, .34, .66, .27, .73, .2, .8].filter(tt => Math.min(tt, 1 - tt) * len > hw + 14 * k)) { const h = hits(sample(o2, tt), o2.fs) + (o2.tx !== th ? 1.5 : 0); if (h < 6 && o2.tx === th || !h) { pick = { ...o2, t: tt }; break; } if (!best || h < best.h) best = { ...o2, t: tt, h }; } if (pick) break; }
+      if (!pick) pick = best || { ...tries[tries.length - 2], t: .5 }; if (!FROZEN()) THC[l.id] = pick;
       R.pts.push(...sample(pick, pick.t)); const mx = p[0] + (q[0] - p[0]) * pick.t, my = p[1] + (q[1] - p[1]) * pick.t, dyy = pick.side > 0 ? -9 * k : 9 * k + pick.fs * .72;
       o += `<text class="th-w ${cls}" style="font-size:${f1(pick.fs)}px" transform="translate(${f1(mx)},${f1(my)}) rotate(${f1(deg)})" text-anchor="middle" dy="${f1(dyy)}"><title>${esc(th)}</title>${esc(pick.tx)}</text>`; }
     return o;
@@ -427,7 +429,7 @@ window.ASTMAP = (() => {
       const cand = [[x, y - o.R - 4, 'middle'], [x, y + o.R + FS + 2, 'middle'], [x + o.R + 4, y + FS * .35, 'start'], [x - o.R - 4, y + FS * .35, 'end']];
       const rect = ([cx, cy, an]) => { const x0 = an === 'middle' ? cx - w / 2 : an === 'start' ? cx : cx - w; return [x0, cy - FS, x0 + w, cy - FS + h]; };
       const free = r => box.every(b => r[2] < b[0] || r[0] > b[2] || r[3] < b[1] || r[1] > b[3]) && stars.every(s => s.n === o.n || s.q[0] < r[0] - 5 || s.q[0] > r[2] + 5 || s.q[1] < r[1] - 5 || s.q[1] > r[3] + 5);
-      let c = cand.find(c => free(rect(c))); if (!c && o.pr >= 2) c = cand[0];
+      let c; if (FROZEN() && o.n in LABC) c = LABC[o.n] < 0 ? null : cand[LABC[o.n]]; else { c = cand.find(c => free(rect(c))); if (!c && o.pr >= 2) c = cand[0]; if (!FROZEN()) LABC[o.n] = c ? cand.indexOf(c) : -1; }
       if (!c) return; box.push(rect(c));
       labs += `<text class="al${o.dim ? ' dim' : ''}${o.pr >= 2 ? ' hl' : ''}" x="${f1(c[0])}" y="${f1(c[1])}" text-anchor="${c[2]}">${esc(o.n)}</text>`; });
     const vx0 = ELB ? ELB.x0 - 40 : 0, vw2 = ELB ? ELB.x1 - ELB.x0 + 80 : W2;
