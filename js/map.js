@@ -169,7 +169,7 @@ window.ASTMAP = (() => {
   let STY3 = null; // the curator's style, when 06 Style draws this map: { line: l => colour, node: n => colour, sw: weight, star: fn }
   const LC = l => { const c = STY3 && STY3.line && STY3.line(l), o = DZ ? Math.min(DZ[l.a] ?? 1, DZ[l.b] ?? 1) : 1, st = (c ? `--ink:${c};` : '') + (o < .99 ? `opacity:${o.toFixed(2)};` : ''); return st ? ` style="${st}"` : ''; };
   const NC = n => { const c = STY3 && STY3.node && STY3.node(n), o = DZ ? DZ[n] ?? 1 : 1; return (c ? `--ink:${c};` : '') + (o < .99 ? `opacity:${o.toFixed(2)};` : ''); };
-  const D3 = 1100; // the eye's distance in the 3D view: closer than before, so the depth reads
+  const D3 = 1800; // the eye's distance in the 3D view: closer than before, so the depth reads
   let DZ = null; // in 3D, how far each work is (as an opacity): the far ones step back
   let P3OVR = null; // the turned positions of the 3D view: the room is then drawn exactly as the flat constellation
   function positions() {
@@ -440,10 +440,10 @@ window.ASTMAP = (() => {
   /* 3D = the flat constellation, explorable in space: every work keeps the x, y of the 2D map and only gains a depth (its core).
      x and y are divided by the perspective of that depth, so the 3D view, before turning it, is exactly the flat map */
   function nodes3d() {
-    const N = {}, D = D3, [vw, vh] = W['3d'], put = (n, x, y, z) => { const k = (D - z) / D; N[n] = [x * k, y * k, z]; };
+    const N = {}, D = D3, [vw, vh] = W['3d'], put = (n, x, y, z) => { const k = (D - z) / D; N[n] = [x * k, y * Math.pow(k, .35), z]; }; // the height feels the distance less: the map turns without growing up and down
     if (scope === 'room') { const P0 = layout(), [cw, ch] = W.constellation, cs = [...new Set(works().map(coreOf).filter(Boolean))], n = cs.length;
-      works().forEach(w => { const p = P0[w.artist]; if (!p) return; const i = cs.indexOf(coreOf(w)); put(w.artist, (p[0] - cw / 2) * vw / cw, (p[1] - ch / 2) * vh / ch, n > 1 ? (i / (n - 1) - .5) * vw * .9 : 0); }); }
-    else { const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope), G = allConst(T, names), zc = i => G.n > 1 ? (i / (G.n - 1) - .5) * 1400 * .7 : 0;
+      works().forEach(w => { const p = P0[w.artist]; if (!p) return; const i = cs.indexOf(coreOf(w)); put(w.artist, (p[0] - cw / 2) * vw / cw, (p[1] - ch / 2) * vh / ch, n > 1 ? (i / (n - 1) - .5) * vw * .55 : 0); }); }
+    else { const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope), G = allConst(T, names), zc = i => G.n > 1 ? (i / (G.n - 1) - .5) * 1400 * .45 : 0;
       Object.entries(G.P).forEach(([nm, p]) => put(nm, p[0] - 700, p[1] - 450, zc(G.CI[nm])));
       G.CL.forEach((c, j) => put('\u0000core' + j, c.x - 700, c.y - 450, zc(c.i))); N.__cl = G.CL; }
     return N;
@@ -452,11 +452,11 @@ window.ASTMAP = (() => {
     const [vw, vh] = scope === 'room' ? W['3d'] : [1400, 900], cx = vw / 2, cy = vh / 2, D = D3, c = Math.cos(ROT3), s = Math.sin(ROT3), cX = Math.cos(ROTX), sX = Math.sin(ROTX), N = nodes3d();
     const CL = N.__cl || []; delete N.__cl; const CP = {}; Object.keys(N).filter(n => n.startsWith('\u0000core')).forEach(n => { CP[n] = N[n]; delete N[n]; });
     const turnedY = Math.min(1, Math.abs(Math.sin(ROT3)) * 2.2), depth = Z => { const zs = Object.values(Z), z0 = Math.min(...zs), z1 = Math.max(...zs), o = {}; Object.entries(Z).forEach(([n, z]) => { o[n] = z1 > z0 ? 1 - turnedY * .72 * (1 - (z - z0) / (z1 - z0)) : 1; }); return o; };
-    if (scope === 'room') { const P3 = {}, Z = {}; Object.entries(N).forEach(([n, [x, y, z]]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); P3[n] = [cx + x2 * k, cy + y3 * k]; Z[n] = z3; });
+    if (scope === 'room') { const P3 = {}, Z = {}; Object.entries(N).forEach(([n, [x, y, z]]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); P3[n] = [cx + x2 * k, cy + y3 * Math.pow(k, .35)]; Z[n] = z3; });
       const v0 = view; view = 'constellation'; P3OVR = P3; DZ = depth(Z); let out; try { out = svg(); } finally { view = v0; P3OVR = null; DZ = null; }
       return out.replace('class="mapsvg constellation', 'class="mapsvg constellation v3d'); }
     if (scope !== 'room') { // the same drawing as the flat map, with the turned positions (nothing else changes: names, stars, lines)
-      const pr = ([x, y, z]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); return [cx + x2 * k, cy + y3 * k, z3]; };
+      const pr = ([x, y, z]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); return [cx + x2 * k, cy + y3 * Math.pow(k, .35), z3]; };
       const P3 = {}, Z = {}; Object.entries(N).forEach(([n, v]) => { const q = pr(v); P3[n] = [q[0], q[1]]; Z[n] = q[2]; });
       const labs = CL.map((cl, j) => { const v = CP['\u0000core' + j]; if (!v) return ''; const q = pr(v); return `<text class="acore" x="${f1(q[0])}" y="${f1(q[1])}" text-anchor="${cl.an}">${esc(cl.t)}</text>`; }).join('');
       DZ = depth(Z); try { return allDraw(window.AST_TREE || { works: [], cores: [] }, P3, vw, vh, '', labs, ' v3d'); } finally { DZ = null; } }
@@ -482,7 +482,9 @@ window.ASTMAP = (() => {
     return `<svg class="mapsvg v3d${scope === 'room' ? '' : ' allx'}" viewBox="${scope === 'room' ? `${-40} ${-50} ${vw + 80} ${vh + 90}` : `0 0 ${vw} ${vh}`}" role="img" aria-label="${X('The constellation in 3D: drag sideways to turn it', 'La costellazione in 3D: trascina di lato per ruotarla')}">${items.map(i => i[1]).join('')}</svg>`;
   }
   // turning: the frame is fitted again on the turned drawing, so it is never cut
-  function redraw3d(root) { const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return; s.outerHTML = svg3d(); zApply(root); }
+  function svg3dFlat() { const r = ROT3; ROT3 = 0; try { return svg3d().length; } finally { ROT3 = r; } }
+  // turning keeps the frame (it was made for every angle): the map only turns, it does not grow or shrink
+  function redraw3d(root) { const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return; const vb = s.getAttribute('viewBox'), b0 = s.dataset.vb0; s.outerHTML = svg3d(); const n = root.querySelector('.mcanvas .mapsvg'); if (b0) { n.dataset.vb0 = b0; n.setAttribute('viewBox', vb); } }
   function svg() {
     if (view === '3d') return svg3d();
     if (scope !== 'room') return svgAll();
@@ -770,9 +772,23 @@ window.ASTMAP = (() => {
   let ZM = { key: '', z: 1, x: 0, y: 0 }, PAN = null, NOCLICK = false;
   const zKey = () => [scope, view, outM].join('|');
   // the starting view: what is drawn, in the middle of the whole frame, kept clear of the legend on the left (and as much on the right)
+  // the space the map takes while it turns: the drawing measured at every angle around the vertical axis, put together.
+  // The constellation and the 3D are framed on it, so they start the same and the 3D never leaves the frame, nor changes size, while it turns
+  const BOXC = {};
+  function turnBox(draw, key) { if (BOXC[key]) return BOXC[key]; const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-99999px;top:0;width:1200px;height:900px;visibility:hidden';
+    document.body.appendChild(host); let u = null, c0 = null; const r0 = ROT3;
+    try { for (let i = 0; i < 24; i++) { ROT3 = i / 24 * Math.PI * 2; host.innerHTML = draw(); const sv = host.querySelector('svg'); if (!sv) continue; const b = sv.getBBox(); if (!i) c0 = [b.x + b.width / 2, b.y + b.height / 2];
+        u = u ? [Math.min(u[0], b.x), Math.min(u[1], b.y), Math.max(u[2], b.x + b.width), Math.max(u[3], b.y + b.height)] : [b.x, b.y, b.x + b.width, b.y + b.height]; } }
+    finally { ROT3 = r0; host.remove(); }
+    if (!u) return null; // the box is made even around the map as it starts, so that, flat, it sits in the middle
+    const hx = Math.max(c0[0] - u[0], u[2] - c0[0]), hy = Math.max(c0[1] - u[1], u[3] - c0[1]);
+    return (BOXC[key] = { x: c0[0] - hx, y: c0[1] - hy, width: 2 * hx, height: 2 * hy }); }
   function zBase(s) { if (!s.dataset.vb0) { let v = s.getAttribute('viewBox');
-      try { const b = s.getBBox(), r = s.getBoundingClientRect(); if (b.width && r.width && r.height) { const side = r.width > 900 ? 230 : 16, uw = Math.max(.4, (r.width - 2 * side) / r.width), uh = (r.height - 56) / r.height, A = r.width / r.height;
-        const W2 = Math.max(b.width / uw, b.height / uh * A), H2 = W2 / A; v = [b.x + b.width / 2 - W2 / 2, b.y + b.height / 2 - H2 / 2, W2, H2].map(n => n.toFixed(1)).join(' '); } } catch (e) {}
+      try { const b = (view === '3d' || view === 'constellation') ? (() => { const v0 = view; view = '3d'; try { const k = scope + '|' + svg3dFlat(); return turnBox(svg3d, k); } finally { view = v0; } })() : s.getBBox(), r = s.getBoundingClientRect(); if (b.width && r.width && r.height) {
+        // the frame is the part right of the filters, to the right edge: the map is centred there
+        const lg = r.width > 900 ? 230 : 16, rg = r.width > 900 ? 24 : 16, uw = Math.max(.4, (r.width - lg - rg) / r.width), uh = (r.height - 70) / r.height, A = r.width / r.height;
+        const W2 = Math.max(b.width / uw, b.height / uh * A), H2 = W2 / A, fx = (lg + (r.width - lg - rg) / 2) / r.width;
+        v = [b.x + b.width / 2 - fx * W2, b.y + b.height / 2 - H2 / 2, W2, H2].map(n => n.toFixed(1)).join(' '); } } catch (e) {}
       s.dataset.vb0 = v; }
     return s.dataset.vb0.split(/[\s,]+/).map(Number); }
   function zApply(root) {
@@ -967,5 +983,8 @@ window.ASTMAP = (() => {
       rest.forEach((n, i) => { const q = P(n), d = c && q ? Math.hypot(q[0] - c[0], q[1] - c[1]) : 1e9 + i; if (d < bd) { bd = d; bi = i; } }); out.push(rest.splice(bi, 1)[0]); } return out; };
   // the map's own line, for the drawings that explain it (the visitor's welcome)
   const part = (p, q, l, k = 1) => line(p, q, Object.assign({ type: 'affinity' }, l), k, true, '', [null, null]);
-  return { mount, filter, render, part, star: ast, route: routeOf, order };
+  // 06 Style asks for the same box: the map at every angle, with its options
+  function box(api, o = {}) { if (!A) A = api; const k = JSON.stringify(Object.assign({}, o, { style: o.style ? [o.style.sw, !!o.style.star] : 0, rot: 0, sel: o.sel || '' }));
+    return turnBox(() => render(api, Object.assign({}, o, { view: '3d', rot: [ROT3, 0] })), 'sty|' + k); }
+  return { mount, filter, render, part, star: ast, route: routeOf, order, box };
 })();

@@ -221,7 +221,3 @@ svg.ast.ast-or line{stroke:var(--accent,#FF5A28)}
 .intro2 .i2-l{grid-column:1/7}
 .hero .intro{margin-top:72px}
 
-/* How it works: features removed; the statement takes the feature description type (25 / 1.2) in the right half */
-.info{padding-bottom:150px}
-.info .statement{grid-column:7/13;margin:0;padding-left:0;font-size:25px;line-height:1.2;letter-spacing:0}
-@media (max-width:760px){.info{padding-bottom:90px}.info .statement{grid-column:1/13;font-size:18px;margin-top:10px;padding-left:8.8px}}

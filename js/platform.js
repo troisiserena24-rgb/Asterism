@@ -643,7 +643,7 @@ function dvPreview0() {
     : st.color === 'work' ? l => sel && (l.a === sel || l.b === sel) ? dvWCol(sel) : null : null;
   const node = st.color === 'accent' ? n => n === sel ? acc : null : st.color === 'work' ? n => S.wo.works.some(w => w.artist === n && !w.removed) ? dvWCol(n) : null : null;
   const F = dvFam(), star = F.star === 'ast' ? null : (p, n, R, sw, a0) => dvStar(p[0], p[1], R, { n, sw, seed: a0 }, F);
-  const svg = window.ASTMAP && ASTMAP.render ? ASTMAP.render(viApi(), { view: vw, scope: sp === 'room' ? 'room' : 'corderie', sel: sel || null, cat: j(dvMapCats(), 4), type: j(dvMapTypes(), 2), out: st.out === 'out' ? 1 : 0, rot: [DV_R3[0], 0],
+  const svg = window.ASTMAP && ASTMAP.render ? ASTMAP.render(viApi(), window.__DVO = { view: vw, scope: sp === 'room' ? 'room' : 'corderie', sel: sel || null, cat: j(dvMapCats(), 4), type: j(dvMapTypes(), 2), out: st.out === 'out' ? 1 : 0, rot: [DV_R3[0], 0],
     num: st.wNum !== false, style: { line, node, sw: DV_W[st.stroke] || 1, star } }) : '';
   return `<div class="dv-screen am" style="${dvVars()};--plo:${{ show: .55, light: .3, none: 0 }[st.plan] ?? .3}">${svg}${dvLegend()}</div>`;
 }
@@ -757,7 +757,7 @@ function dvMapSpace(space, view = 'plan', o = {}) {
 /* Everything the system has generated, to take away: the maps of the room (for screens, print, the catalogue) and the QR codes
    that bring a visitor from a work to its map. The filters narrow the list; each file downloads alone, or all of them together.
    Every file is drawn with the style chosen in 07, and carries its title, legend and source, so it can be read away from Asterism. */
-const DLF = { fmt: 'png', orient: 'h', open: { map: true, qr: true } };  // orient stays 'h': the maps for the phone are the mobile part
+const DLF = { fmt: 'png', orient: 'h', open: { map: true, qr: true, label: true } };  // orient stays 'h': the maps for the phone are the mobile part
 // provisional address: the real one is decided in 09 Publish
 const DL_URL = pos => `https://${pubHost()}${pos ? '?opera=' + pos : ''}`;
 // the same page, here: what a visitor sees after scanning
@@ -779,6 +779,8 @@ function dlItems() {
     out.push({ id: 'm-' + sp, kind: 'map', group: 'map', title: t, sub: X(`${dvSpaceNames(sp).length} works`, `${dvSpaceNames(sp).length} opere`), opt: { space: sp }, head: t, file: sp === 'all' ? 'tutta-la-mostra' : slug(it) }); });
   out.push({ id: 'q-room', kind: 'poster', group: 'qr', title: X('Entrance of Room 2', 'Ingresso della Sala 2'), sub: X('The map of the room and its QR · A3', 'La mappa della sala e il suo QR · A3'), file: 'sala-2-ingresso' });
   live.forEach(w => out.push({ id: `q-${w.pos}`, kind: 'qr', group: 'qr', w, title: `${w.pos} · ${w.artist}`, sub: X('Opens the map from this work · 10 × 14 cm', 'Apre la mappa da questa opera · 10 × 14 cm'), file: `opera-${String(w.pos).padStart(2, '0')}-${slug(sur(w.artist))}` }));
+  // the wall labels: artist, work, year, medium, with the QR of the work in them (15 × 10 cm), ready for print and for the catalogue
+  live.forEach(w => out.push({ id: `l-${w.pos}`, kind: 'label', group: 'label', w, title: `${w.pos} · ${w.artist}`, file: `didascalia-${String(w.pos).padStart(2, '0')}-${slug(sur(w.artist))}` }));
   return out;
 }
 
@@ -815,6 +817,20 @@ function dlSvg(it) {
     return { w: W, h: H, svg: open(W, H) + m.svg + `<g transform="translate(${M},${ly}) scale(${vert ? .65 : .75})">${dlLegend(0, 0, 1)}</g>` + '</svg>' }; }
   if (it.kind === 'qr') { const W = 1000, H = 1000, url = DL_URL(it.w.pos);
     return { w: W, h: H, svg: open(W, H) + dlQrPath(url, 60, 60, 880) + '</svg>' }; }
+  if (it.kind === 'label') { const W = 1500, H = 1000, M = 80, w = it.w, url = DL_URL(w.pos), Q = 400, qx = W - M - Q, qy = M, tw = qx - M - 60;
+    // left: number, artist, work, year, medium; right: the QR; at the bottom, what the QR does and where the work is
+    const nch = n => Math.max(8, Math.floor(tw / (n * .55))), name = dlWrap(w.artist.toUpperCase(), nch(58)), work = dlClip(dlWrap(Lw(w, 'work'), nch(46)), 3), med = dlClip(dlWrap(Lw(w, 'medium'), nch(30)), 3);
+    let y = M + 50, g = `<text x="${M}" y="${y}" style="font-size:44px;letter-spacing:.04em;fill:${STY().accent || '#FF5A28'};font-family:${R.font}">${String(w.pos).padStart(2, '0')}</text>`;
+    y += 92; g += dlLines(M, y, name, 58, 66, '', { ls: '.01em' }); y += name.length * 66 + 26;
+    g += dlLines(M, y, work, 46, 54, 'i'); y += work.length * 54 + 6;
+    if (w.year) { g += dlText(M, y, w.year, 34, 'm'); y += 54; }
+    g += dlLines(M, y + 6, med, 30, 38, 'm');
+    const foot = H - M - 8;
+    g += `<line x1="${M}" y1="${foot - 96}" x2="${W - M}" y2="${foot - 96}" stroke="${R.ink}" stroke-width="2"/>`;
+    g += dlText(M, foot - 44, X('Frame the QR and see which works this one speaks with', 'Inquadra il QR e scopri con quali opere dialoga'), 30);
+    g += dlText(M, foot, `${X('Room 2', 'Sala 2')} · Arsenale, Corderie · ${(det() && det().title) || 'In Minor Keys'}`, 26, 'm');
+    g += dlQrPath(url, qx, qy, Q);
+    return { w: W, h: H, svg: open(W, H) + g + '</svg>' }; }
   if (it.kind === 'poster') { const W = 1000, H = 1000, url = DL_URL('');
     return { w: W, h: H, svg: open(W, H) + dlQrPath(url, 60, 60, 880) + '</svg>' }; }
 }
@@ -830,7 +846,7 @@ const dlPng = (o, type = 'image/png') => new Promise((res, rej) => { const img =
   img.onerror = rej; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(o.svg); });
 const blobUrl = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
 // page sizes in millimetres: maps on A3, labels at their size, the entrance poster on A3
-const dlPage = (it, o) => it.kind === 'qr' || it.kind === 'poster' ? [80, 80] : [420, 297].sort((a, b) => o.w >= o.h ? b - a : a - b);
+const dlPage = (it, o) => it.kind === 'label' ? [150, 100] : it.kind === 'qr' || it.kind === 'poster' ? [80, 80] : [420, 297].sort((a, b) => o.w >= o.h ? b - a : a - b);
 async function dlPdf(items) { const { jsPDF } = window.jspdf; let pdf = null;
   for (const it of items) { const o = await dlStandalone(it), png = await blobUrl(await dlPng(o)), [pw, ph] = dlPage(it, o), ori = pw > ph ? 'landscape' : 'portrait';
     if (!pdf) pdf = new jsPDF({ orientation: ori, unit: 'mm', format: [pw, ph], compress: true }); else pdf.addPage([pw, ph], ori);
@@ -840,7 +856,7 @@ const dlSave = (blob, name) => { const a = document.createElement('a'); a.href =
 async function dlFile(it) { if (DLF.fmt === 'jpg') return [await dlPng(await dlStandalone(it), 'image/jpeg'), it.file + '.jpg'];
   if (DLF.fmt === 'png') return [await dlPng(await dlStandalone(it)), it.file + '.png'];
   return [await dlPdf([it]), it.file + '.pdf']; }
-const DL_DIR = { map: ['maps', 'mappe'], qr: ['qr-codes', 'qr-code'] };
+const DL_DIR = { map: ['maps', 'mappe'], qr: ['qr-codes', 'qr-code'], label: ['wall-labels', 'didascalie'] };
 // one folder or both: a ZIP with a folder for each group; a single file is downloaded as it is
 async function dlGo(items, name) { if (!items.length) return;
   toast(X(`Preparing ${items.length} ${items.length === 1 ? 'file' : 'files'}…`, `Preparo ${items.length} file…`));
@@ -1747,7 +1763,7 @@ const PAGES = {
       <div class="in-exp"><button class="btn" data-insx>${X('Download the data (CSV)', 'Scarica i dati (CSV)')}</button></div>`;
   },
   download() {
-    head(X('Download', 'Download'), X('Choose the format: Asterism prepares the maps of every space and the QR codes of the works.', 'Scegli il formato: Asterism prepara le mappe di ogni spazio e i QR code delle opere.'));
+    head(X('Download', 'Download'), X('Choose the format: Asterism prepares the maps of every space, the QR codes of the works and their wall labels.', 'Scegli il formato: Asterism prepara le mappe di ogni spazio, i QR code delle opere e le loro didascalie.'));
     const live = S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos);
     if (!live.length) return `<p class="t-body-l" style="padding:24px 0">${X('Add the works in 3 Works first.', 'Prima aggiungi le opere in 3 Opere.')} <a class="link" href="works.html">${X('Go to works', 'Vai alle opere')}</a></p>`;
     const items = dlItems();
@@ -1759,7 +1775,7 @@ const PAGES = {
       return `<section class="dl-fold"><div class="dl-fh"><button class="dl-ft" data-dlopen="${g}" aria-expanded="${open}"><span class="dl-ico" aria-hidden="true">${open ? '▾' : '▸'}</span><span class="dl-name">${t}</span><span class="t-body m">${its.length} ${X('files', 'file')}</span></button>
         <button class="btn" data-dlfold="${g}">${X('Download the folder', 'Scarica la cartella')}</button></div>${open ? `<ul class="dl-list">${its.map(row).join('')}</ul>` : ''}</section>`; };
     const note = '';
-    return `<div class="dl2">${fmt}${folder('map', X('Maps', 'Mappe'))}${folder('qr', X('QR codes', 'QR code'))}${note}</div>`;
+    return `<div class="dl2">${fmt}${folder('map', X('Maps', 'Mappe'))}${folder('qr', X('QR codes', 'QR code'))}${folder('label', X('Wall labels with QR', 'Didascalie con QR'))}${note}</div>`;
   },
   style() {
     head(X('Style', 'Stile'), X('How the map looks to visitors.', 'Come la mappa appare a chi visita.'));
@@ -2477,7 +2493,7 @@ const DV_R3 = [0, 0]; // the 3D of 06 Style starts flat, as the constellation, a
   const svgEl = () => document.querySelector('body[data-page="style"] .dv-prev svg.dvH, body[data-page="style"] .dv-prev svg.mapsvg');
   // the starting frame: what is drawn, in the middle of the preview (clear of the legend at the bottom)
   const base = s => { if (!s.dataset.vb0) { let v = s.getAttribute('viewBox');
-      try { if (s.matches('.mapsvg')) { const b = s.getBBox(), r = s.getBoundingClientRect(); if (b.width && r.width && r.height) { const uw = .9, uh = Math.max(.5, (r.height - 110) / r.height), A = r.width / r.height, W2 = Math.max(b.width / uw, b.height / uh * A), H2 = W2 / A;
+      try { if (s.matches('.mapsvg')) { const o = window.__DVO, b = o && o.view !== 'plan' && ASTMAP.box ? ASTMAP.box(viApi(), o) : s.getBBox(), r = s.getBoundingClientRect(); if (b.width && r.width && r.height) { const uw = .9, uh = Math.max(.5, (r.height - 110) / r.height), A = r.width / r.height, W2 = Math.max(b.width / uw, b.height / uh * A), H2 = W2 / A;
         v = [b.x + b.width / 2 - W2 / 2, b.y + b.height / 2 - H2 / 2 + 20 * H2 / r.height, W2, H2].map(n => n.toFixed(1)).join(' '); } } } catch (e) {}
       s.dataset.vb0 = v; }
     return s.dataset.vb0.split(/[\s,]+/).map(Number); };
@@ -2495,12 +2511,16 @@ const DV_R3 = [0, 0]; // the 3D of 06 Style starts flat, as the constellation, a
     const b = e.target.closest('[data-sz]'); if (!b) return; e.stopPropagation(); const v = b.dataset.sz; if (v === '0') { SZ = { z: 1, x: 0, y: 0 }; apply(); } else zoom(SZ.z * (v === '+' ? 1.5 : 1 / 1.5)); }, true);
   document.addEventListener('pointerdown', e => { const s = e.target.closest('body[data-page="style"] .dv-prev svg.dvH, body[data-page="style"] .dv-prev svg.mapsvg'); if (!s || e.button !== 0) return; const m = s.getScreenCTM(); if (!m) return; PN = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: SZ.x, y: SZ.y, k: 1 / m.a, moved: false }; });
   window.addEventListener('pointermove', e => { if (!PN || e.pointerId !== PN.id) return; const dx = e.clientX - PN.sx, dy = e.clientY - PN.sy; if (!PN.moved && Math.hypot(dx, dy) < 5) return; PN.moved = true;
-    if (STY().view === '3d') { if (!PN.r) PN.r = DV_R3.slice(); DV_R3[0] = PN.r[0] + dx * .006; const pv = document.querySelector('.dv-prev'), s = svgEl(), vb = s && s.dataset.vb0; if (pv) { pv.innerHTML = dvPreview(); apply(); } return; } // the turned drawing is fitted again: never cut
+    if (STY().view === '3d') { if (!PN.r) PN.r = DV_R3.slice(); DV_R3[0] = PN.r[0] + dx * .006; const pv = document.querySelector('.dv-prev'), s = svgEl(), vb = s && s.dataset.vb0; if (pv) { pv.innerHTML = dvPreview(); const n = svgEl(); if (n && vb) n.dataset.vb0 = vb; apply(); } return; } // the frame is made for every angle: turning keeps it
     SZ.x = PN.x - dx * PN.k; SZ.y = PN.y - dy * PN.k; apply(); });
   const end = e => { if (!PN || e.pointerId !== PN.id) return; if (PN.moved) { NOCL = true; setTimeout(() => { NOCL = false; }, 0); } PN = null; apply(); };
   window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
   // a click on an asterisk (or its name) in the preview picks that work, as the Work menu does (a drag to move the map is not a click)
-  document.addEventListener('click', e => { const g = e.target.closest('body[data-page="style"] .dv-prev [data-vn]'); if (!g) return; const st = STY(), n = g.dataset.vn; if (!n || st.work === n) return; st.work = n; save(); setTimeout(render, 0); });
+  // the map of 05 marks its works with data-node / data-onode (asterisks, names, and the numbers and the index of the Corderie plan)
+  document.addEventListener('click', e => { if (NOCL) return; const g = e.target.closest('body[data-page="style"] .dv-prev [data-vn], body[data-page="style"] .dv-prev [data-node], body[data-page="style"] .dv-prev [data-onode]'); if (!g) return;
+    e.preventDefault(); const st = STY(), n = g.dataset.vn || g.dataset.node || g.dataset.onode; if (!n || st.work === n) return; st.work = n; save();
+    // the map stays where it is: only the chosen work changes (and the panel opens on it)
+    setTimeout(() => { const o = svgEl(), vb = o && o.getAttribute('viewBox'), vb0 = o && o.dataset.vb0, y = window.scrollY; render(); const m = svgEl(); if (m && vb0) { m.dataset.vb0 = vb0; m.setAttribute('viewBox', vb); } window.scrollTo(0, y); }, 0); });
   // search: an exact or single match picks the work in the preview
   const pick = (v, final) => { const q = v.trim().toLowerCase(); if (!q) return; const st = STY(), ns = dvSpaceNames(st.space || 'room');
     const hit = ns.find(n => n.toLowerCase() === q) || (() => { const m = ns.filter(n => n.toLowerCase().includes(q)); return m.length === 1 || final ? m[0] : null; })();
