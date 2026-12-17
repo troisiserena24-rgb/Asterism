@@ -227,7 +227,7 @@ window.ASTMAP = (() => {
   function line(p, q, l, k, forward = true, cls = '', ends = [46, 46]) {
     // on the room plan the lines follow the room instead of cutting across it: from each work straight to the long axis of the hall,
     // along it, then to the other work. Each connection keeps its own lane on the axis, so they run side by side and do not pile up
-    if (ELB && !l.__s && [p, q].every(z => z[0] >= ELB.x0 && z[0] <= ELB.x1 && z[1] >= ELB.y0 && z[1] <= ELB.y1)) {
+    if (ELB && !l.__s && !l.sample && [p, q].every(z => z[0] >= ELB.x0 && z[0] <= ELB.x1 && z[1] >= ELB.y0 && z[1] <= ELB.y1)) {
       const h = [...String(l.id || l.a + l.b)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), lane = ELB.y + ((h % 9) - 4) * 7 * k;
       const a1 = [p[0], lane], b1 = [q[0], lane], solo = Object.assign({}, l, { __s: 1, type: 'line', content: '', content_it: '', sample: 0 }), mid = Object.assign({}, l, { __s: 1 });
       if (Math.abs(p[0] - q[0]) < 4 * k) return line(p, q, mid, k, forward, cls, ends);
@@ -323,13 +323,16 @@ window.ASTMAP = (() => {
         const q = [cx + Math.cos(a) * 600, cy + Math.sin(a) * 405], left = Math.cos(a) < -.2, right = Math.cos(a) > .2;
         coreLabs += `<text class="acore" x="${f1(q[0])}" y="${f1(q[1])}" text-anchor="${left ? 'end' : right ? 'start' : 'middle'}">${esc(c.name || c.id)}</text>`; }); }
     const k = .62, L = [...links().filter(visible), ...allX().filter(visibleAll)].filter(l => P[l.a] && P[l.b]);
+    // the Corderie are one long hall: on its plan the lines run along its axis (as in the room plan) and the names sit outside, above and below
+    ELB = null; if (view === 'plan' && scope === 'corderie') { const pts = Object.values(P); if (pts.length) { const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), y0 = Math.min(...ys) - 12, y1 = Math.max(...ys) + 12;
+      ELB = { x0: Math.min(...xs) - 20, x1: Math.max(...xs) + 20, y0, y1, y: (y0 + y1) / 2 }; } }
     THS = { stars: Object.values(P).flatMap(([x, y]) => [[x, y], [x, y - 26 * K0()], [x - 34 * K0(), y - 26 * K0()], [x + 34 * K0(), y - 26 * K0()], [x, y + 30 * K0()], [x - 34 * K0(), y + 30 * K0()], [x + 34 * K0(), y + 30 * K0()]]), pts: [] };
     const focus = sel && (sel.kind === 'node' ? sel.id : sel.kind === 'onode' ? sel.id : null), fl = sel && sel.kind === 'link' ? sel.id : null;
     let lines = '', dots = '', labs = '', LB = [];
     // on the whole exhibition the theme names appear only on the lines of the work (or the connection) you pick: otherwise they would cover everything
     THS.only = l => !!(focus || fl) && (l.id === fl || l.a === focus || l.b === focus);
     [...L].sort((x, y) => ((fl === y.id || (focus && (y.a === focus || y.b === focus))) ? 1 : 0) - ((fl === x.id || (focus && (x.a === focus || x.b === focus))) ? 1 : 0)).forEach(l => { const on = fl === l.id || (focus && (l.a === focus || l.b === focus)), dim = (focus || fl) && !on;
-      lines += `<g class="lk${dim ? ' dim' : ''}${on ? ' on' : ''}">${line(P[l.a], P[l.b], l, k, true, '', [14, 14])}<path class="hit" data-link="${l.id}" d="M${f1(P[l.a][0])},${f1(P[l.a][1])} L${f1(P[l.b][0])},${f1(P[l.b][1])}" stroke-width="12"><title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title></path></g>`; });
+      lines += `<g class="lk${dim ? ' dim' : ''}${on ? ' on' : ''}">${line(P[l.a], P[l.b], l, k, true, '', [14, 14])}<path class="hit" data-link="${l.id}" d="${ELB ? (() => { const h = [...String(l.id || l.a + l.b)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), ln = ELB.y + ((h % 9) - 4) * 7 * k; return `M${f1(P[l.a][0])},${f1(P[l.a][1])} L${f1(P[l.a][0])},${f1(ln)} L${f1(P[l.b][0])},${f1(ln)} L${f1(P[l.b][0])},${f1(P[l.b][1])}`; })() : `M${f1(P[l.a][0])},${f1(P[l.a][1])} L${f1(P[l.b][0])},${f1(P[l.b][1])}`}" fill="none" stroke-width="12"><title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title></path></g>`; });
     // every work is the same small asterisk (six arms); its connections are the lines that leave its centre. Room 2 in black, the others in grey
     T.works.forEach(w => { const p = P[w.a]; if (!p) return; const inR = !!byArtist(w.a), mine = L.filter(l => l.a === w.a || l.b === w.a), d = mine.length;
       const on = focus === w.a || mine.some(l => l.a === focus || l.b === focus || l.id === fl), dim = (focus || fl) && !on;
@@ -339,6 +342,18 @@ window.ASTMAP = (() => {
     // names: all the same size; each tries above, below, right, left of its asterisk and is left out where it would cover another
     // (the chosen work and its connections first, then Room 2, then the rest). A name left out shows on hover, or when you pick the work
     const FS = 10, box = [], stars = Object.entries(P).map(([n, q]) => ({ n, q }));
+    let vy0 = 0, vy1 = H2; if (ELB) { vy0 = ELB.y0 - 20; vy1 = ELB.y1 + 20; }
+    if (ELB) { // every name in rows above (upper half of the hall) and below (lower half), joined to its asterisk by a thin leader
+      const wd = n => n.length * FS * .66 + 14, rows = { t: [], b: [] }; LB.forEach(o => rows[o.p[1] < ELB.y ? 't' : 'b'].push(o));
+      Object.entries(rows).forEach(([r, arr]) => { const right = []; arr.sort((u, v) => u.p[0] - v.p[0]).forEach(o => { const w = wd(o.n);
+        let x = Math.min(Math.max(o.p[0], ELB.x0 - 30 + w / 2), ELB.x1 + 30 - w / 2), t = right.findIndex(R => R <= x - w / 2);
+        if (t < 0) { if (right.length < 5) { t = right.length; right.push(-1e9); } else { t = right.indexOf(Math.min(...right)); x = right[t] + w / 2; } }
+        right[t] = x + w / 2;
+        const ty = r === 't' ? ELB.y0 - 30 - t * 15 : ELB.y1 + 38 + t * 15, edge = r === 't' ? ELB.y0 - 6 : ELB.y1 + 6, ly = r === 't' ? ty + 4 : ty - FS - 1;
+        vy0 = Math.min(vy0, ty - FS - 8); vy1 = Math.max(vy1, ty + 8);
+        labs += `<path class="lead${o.dim ? ' dim' : ''}" d="M${f1(o.p[0])},${f1(o.p[1] + (r === 't' ? -o.R - 2 : o.R + 2))} L${f1(o.p[0])},${f1(edge)} L${f1(x)},${f1(ly)}" fill="none"/>`
+          + `<text class="al${o.dim ? ' dim' : ''}${o.pr >= 2 ? ' hl' : ''}" x="${f1(x)}" y="${f1(ty)}" text-anchor="middle">${esc(o.n)}</text>`; }); });
+      LB.length = 0; }
     LB.sort((a, b) => b.pr - a.pr).forEach(o => { const w = o.n.length * FS * .64 + 4, h = FS + 2, [x, y] = o.p;
       const cand = [[x, y - o.R - 4, 'middle'], [x, y + o.R + FS + 2, 'middle'], [x + o.R + 4, y + FS * .35, 'start'], [x - o.R - 4, y + FS * .35, 'end']];
       const rect = ([cx, cy, an]) => { const x0 = an === 'middle' ? cx - w / 2 : an === 'start' ? cx : cx - w; return [x0, cy - FS, x0 + w, cy - FS + h]; };
@@ -346,7 +361,9 @@ window.ASTMAP = (() => {
       let c = cand.find(c => free(rect(c))); if (!c && o.pr >= 2) c = cand[0];
       if (!c) return; box.push(rect(c));
       labs += `<text class="al${o.dim ? ' dim' : ''}${o.pr >= 2 ? ' hl' : ''}" x="${f1(c[0])}" y="${f1(c[1])}" text-anchor="${c[2]}">${esc(o.n)}</text>`; });
-    return `<svg class="mapsvg allx" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="${X('Map of the exhibition', 'Mappa della mostra')}">${bg}${lines}${dots}${labs}${coreLabs}</svg>`;
+    const vx0 = ELB ? ELB.x0 - 40 : 0, vw2 = ELB ? ELB.x1 - ELB.x0 + 80 : W2;
+    if (ELB) bg = `<defs><clipPath id="hallclip"><rect x="${f1(vx0)}" y="${f1(ELB.y0 - 20)}" width="${f1(vw2)}" height="${f1(ELB.y1 - ELB.y0 + 44)}"/></clipPath></defs><g clip-path="url(#hallclip)">${bg}</g>`;
+    return `<svg class="mapsvg allx" viewBox="${f1(vx0)} ${f1(vy0)} ${f1(vw2)} ${f1(vy1 - vy0)}" role="img" aria-label="${X('Map of the exhibition', 'Mappa della mostra')}">${bg}${lines}${dots}${labs}${coreLabs}</svg>`;
   }
   /* ---------- 3D: the constellation in depth, turning around the vertical (Y) axis ----------
      depth is not decoration: in a room it is the curatorial core of each work (one plane per core),
@@ -692,7 +709,8 @@ window.ASTMAP = (() => {
     const empty = !works().length ? `<div class="mempty"><p class="lab">${X('No works yet', 'Ancora nessuna opera')}</p><h2>${X('The map needs the works', 'La mappa ha bisogno delle opere')}</h2>
       <p class="t-body-l">${X('Asterism draws the connections from the works you load in step 03 and from your texts. Load them, or try the map with the case study.', 'Asterism traccia le connessioni a partire dalle opere caricate nella fase 03 e dai tuoi testi. Caricale, oppure prova la mappa con il caso studio.')}</p>
       <div class="row"><button class="btn" data-demo>${X('Use the case study · Room 2', 'Usa il caso studio · Sala 2')}</button><a class="btn ghost" href="works.html">${X('Go to step 03 · Works', 'Vai alla fase 03 · Opere')}</a></div></div>` : '';
-    root.innerHTML = toolbar() + `<div class="mwrap${PANEL || sel || adding ? ' pon' : ''}"><div class="mcanvas ${adding ? 'adding' : ''}">${empty || svg() + `<div class="mcol">${viewBox()}</div>${view === '3d' ? `<div class="m3d" role="group" aria-label="${X('Turn', 'Ruota')}"><button type="button" data-rot="y|-1" aria-label="${X('Turn left', 'Ruota a sinistra')}">←</button><button type="button" data-rot="x|1" aria-label="${X('Tilt up', 'Inclina in su')}">↑</button><button type="button" data-rot="x|-1" aria-label="${X('Tilt down', 'Inclina in giù')}">↓</button><button type="button" data-rot="y|1" aria-label="${X('Turn right', 'Ruota a destra')}">→</button><span>${X('Drag to turn it', 'Trascina per ruotarla')}</span></div>` : ''}<div class="mzoom" role="group" aria-label="${X('Zoom', 'Zoom')}"><button type="button" data-mz="+" aria-label="${X('Zoom in', 'Ingrandisci')}">+</button><button type="button" data-mz="-" aria-label="${X('Zoom out', 'Riduci')}">−</button><button type="button" data-mz="0" aria-label="${X('Fit the map', 'Adatta la mappa')}">${X('Fit', 'Adatta')}</button></div>`}</div><aside class="mpanel" aria-live="polite"><button class="mpanel-x" data-panel-x aria-label="${X('Close the panel', 'Chiudi il pannello')}">×</button>${panel()}</aside></div>`;
+    const PE = !!(adding || (sel && sel.kind === 'link'));
+    root.innerHTML = toolbar() + `<div class="mwrap${PANEL || sel || adding ? ' pon' : ''}${PE ? ' pedit' : ''}"><div class="mcanvas ${adding ? 'adding' : ''}">${empty || svg() + `<div class="mcol">${viewBox()}</div>${view === '3d' ? `<div class="m3d" role="group" aria-label="${X('Turn', 'Ruota')}"><button type="button" data-rot="y|-1" aria-label="${X('Turn left', 'Ruota a sinistra')}">←</button><button type="button" data-rot="x|1" aria-label="${X('Tilt up', 'Inclina in su')}">↑</button><button type="button" data-rot="x|-1" aria-label="${X('Tilt down', 'Inclina in giù')}">↓</button><button type="button" data-rot="y|1" aria-label="${X('Turn right', 'Ruota a destra')}">→</button><span>${X('Drag to turn it', 'Trascina per ruotarla')}</span></div>` : ''}<div class="mzoom" role="group" aria-label="${X('Zoom', 'Zoom')}"><button type="button" data-mz="+" aria-label="${X('Zoom in', 'Ingrandisci')}">+</button><button type="button" data-mz="-" aria-label="${X('Zoom out', 'Riduci')}">−</button><button type="button" data-mz="0" aria-label="${X('Fit the map', 'Adatta la mappa')}">${X('Fit', 'Adatta')}</button></div>`}</div>${PE ? `<button type="button" class="mdim" data-panel-x aria-label="${X('Close the editing', 'Chiudi la modifica')}"></button>` : ''}<aside class="mpanel" aria-live="polite"${PE ? ` role="dialog" aria-label="${adding ? X('New connection', 'Nuova connessione') : X('Edit the connection', 'Modifica la connessione')}"` : ''}>${PE ? `<div class="pe-bar"><span>${adding ? X('New connection', 'Nuova connessione') : X('Edit the connection', 'Modifica la connessione')}</span><button type="button" data-panel-x aria-label="${X('Close', 'Chiudi')}">×</button></div><p class="pe-note">${X('Connections are edited only here, on the map.', 'Le connessioni si modificano solo qui, nella mappa.')}</p>` : `<button class="mpanel-x" data-panel-x aria-label="${X('Close the panel', 'Chiudi il pannello')}">×</button>`}${panel()}</aside></div>`;
     root.querySelector('.mpanel').scrollTop = scrollP;
     if (Q && !adding && !sel) filterList(root.querySelector('.mpanel'), Q);
     zApply(root);

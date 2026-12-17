@@ -2551,3 +2551,24 @@ body[data-page="account"],body[data-page="login"]{--tick:24px}
 .save-flash em{font-size:12px;color:var(--muted);opacity:1}
 .save-flash i{width:6px;height:6px}
 .save-flash{border-color:rgba(11,11,11,.15)}
+
+/* saved note inside Continue: left side, same line and size as the label, black on the orange hover */
+.save-flash{display:none}
+.stepnav .next .sv{margin-right:auto;color:var(--ink);opacity:0;transition:opacity .2s ease;white-space:nowrap}
+.stepnav .next.sv-on .sv{opacity:1}
+.stepnav .next.sv-on,.stepnav .next.going{background:var(--accent);color:var(--ink)}
+@media (max-width:760px){.stepnav .next .sv{display:none}}
+
+/* map: editing a connection is its own level, a card over the dimmed map (correlatore, point 9) */
+body[data-page="map"] .mdim{all:unset;position:absolute;inset:0;z-index:4;background:rgba(241,240,237,.62);cursor:default}
+body[data-page="map"] .mwrap.pedit .mpanel{top:12px;right:12px;bottom:12px;width:440px;padding:0 24px 0;border:1px solid var(--ink);box-shadow:0 18px 48px rgba(11,11,11,.14);z-index:6}
+.mwrap.pedit .pe-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;height:48px;margin:0 -24px 0;padding:0 12px 0 24px;background:var(--ink);color:var(--paper);font-size:15px;text-transform:uppercase;letter-spacing:.02em}
+.mwrap.pedit .pe-bar button{all:unset;cursor:pointer;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1}
+.mwrap.pedit .pe-bar button:hover,.mwrap.pedit .pe-bar button:focus-visible{background:var(--accent);color:var(--ink)}
+.mwrap.pedit .pe-note{margin:12px 0 4px;font-size:13px;color:var(--muted)}
+.mwrap.pedit .pn-act{position:sticky;bottom:0;z-index:2;background:var(--paper);border-top:1px solid var(--rule);margin:8px -24px 0;padding:12px 24px}
+body[data-page="map"] .mwrap.pedit .mnew,body[data-page="map"] .mwrap.pedit .mzoom{visibility:hidden}
+@media (max-width:1100px){body[data-page="map"] .mwrap.pedit .mpanel{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:82vh;z-index:70}body[data-page="map"] .mdim{position:fixed;z-index:69}}
+.mwrap.pedit .pn-head{display:none}
+@media (max-width:760px){.top .right .sn-saved{display:none}}
+.mapsvg.allx .lead{stroke-width:.6px;vector-effect:non-scaling-stroke}.mapsvg.allx .lead.dim{opacity:.06}

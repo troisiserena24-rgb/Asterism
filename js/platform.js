@@ -2496,13 +2496,12 @@ const DV_R3 = [-.5, -.18];
     if (!LOCK.includes(to) || (a && /demo/.test(a.getAttribute('href')))) return;
     e.preventDefault(); e.stopImmediatePropagation(); notice(); }, true);
 })();
-// the "saved" note above Continue: on hover, and on click before moving to the next step
-function saveFlash(on) { let box = document.querySelector('.save-flash');
-  if (!on) { if (box && !document.querySelector('.stepnav .next.going')) box.classList.remove('show'); return; }
+// the "saved" note inside Continue, on its left, in black on the orange hover: on hover/focus, and on click before moving on
+function saveFlash(on) { const nx = document.querySelector('.stepnav .next'); if (!nx) return;
+  if (!on) { if (!nx.classList.contains('going')) nx.classList.remove('sv-on'); return; }
   const t = new Date(S.savedAt || Date.now()).toLocaleTimeString(ITL ? 'it-IT' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
-  if (!box) { box = document.createElement('div'); box.className = 'save-flash'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
-  box.innerHTML = `<i aria-hidden="true"></i><span>${X('Saved at ', 'Salvato alle ')}${t}</span><em>${X('Your work stays in your account', 'Il lavoro resta nel tuo account')}</em>`;
-  requestAnimationFrame(() => box.classList.add('show')); }
+  let sv = nx.querySelector('.sv'); if (!sv) { sv = document.createElement('span'); sv.className = 'sv'; sv.setAttribute('role', 'status'); nx.prepend(sv); }
+  sv.textContent = X('Saved at ', 'Salvato alle ') + t; nx.classList.add('sv-on'); }
 document.addEventListener('click', e => { if (PAGE !== 'visit' && e.target.closest('.stepnav button.next')) { save(); saveFlash(true); } }, true);
 document.addEventListener('mouseover', e => { if (PAGE !== 'visit' && e.target.closest('.stepnav .next') && !e.relatedTarget?.closest?.('.stepnav .next')) saveFlash(true); });
 document.addEventListener('mouseout', e => { if (PAGE !== 'visit' && e.target.closest('.stepnav .next') && !e.relatedTarget?.closest?.('.stepnav .next')) saveFlash(false); });
