@@ -364,13 +364,14 @@ window.ASTMAP = (() => {
   }
   // the whole exhibition as a constellation: each core is a small ring of works, the rings sit on a large ellipse (the 3D view starts from the same drawing)
   function allConst(T, names, W2 = 1400, H2 = 900) {
-    const P = {}, CI = {}; let coreLabs = ''; const cx = W2 / 2, cy = H2 / 2, cores = T.cores.filter(c => T.works.some(w => w.core === c.id && names.includes(w.a)));
+    const P = {}, CI = {}, CL = []; let coreLabs = ''; const cx = W2 / 2, cy = H2 / 2, cores = T.cores.filter(c => T.works.some(w => w.core === c.id && names.includes(w.a)));
     cores.forEach((c, i) => { const a = -Math.PI / 2 + i / cores.length * Math.PI * 2, gx = cx + Math.cos(a) * 470, gy = cy + Math.sin(a) * 300;
       const ws = T.works.filter(w => w.core === c.id && names.includes(w.a)), r = ws.length < 2 ? 0 : 22 + ws.length * 7;
       ws.forEach((w, j) => { const b = a + Math.PI + (j / ws.length) * Math.PI * 2; P[w.a] = [gx + Math.cos(b) * r, gy + Math.sin(b) * r]; CI[w.a] = i; });
       const q = [cx + Math.cos(a) * 600, cy + Math.sin(a) * 405], left = Math.cos(a) < -.2, right = Math.cos(a) > .2;
-      coreLabs += `<text class="acore" x="${f1(q[0])}" y="${f1(q[1])}" text-anchor="${left ? 'end' : right ? 'start' : 'middle'}">${esc(c.name || c.id)}</text>`; });
-    return { P, coreLabs, CI, n: cores.length };
+      coreLabs += `<text class="acore" x="${f1(q[0])}" y="${f1(q[1])}" text-anchor="${left ? 'end' : right ? 'start' : 'middle'}">${esc(c.name || c.id)}</text>`;
+      CL.push({ x: q[0], y: q[1], i, t: c.name || c.id, an: left ? 'end' : right ? 'start' : 'middle' }); });
+    return { P, coreLabs, CI, CL, n: cores.length };
   }
   function svgAll() {
     const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope);
@@ -430,12 +431,14 @@ window.ASTMAP = (() => {
     const N = {}, D = 1700, [vw, vh] = W['3d'], put = (n, x, y, z) => { const k = (D - z) / D; N[n] = [x * k, y * k, z]; };
     if (scope === 'room') { const P0 = layout(), [cw, ch] = W.constellation, cs = [...new Set(works().map(coreOf).filter(Boolean))], n = cs.length;
       works().forEach(w => { const p = P0[w.artist]; if (!p) return; const i = cs.indexOf(coreOf(w)); put(w.artist, (p[0] - cw / 2) * vw / cw, (p[1] - ch / 2) * vh / ch, n > 1 ? (i / (n - 1) - .5) * vw * .4 : 0); }); }
-    else { const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope), G = allConst(T, names), f = vw / 1400;
-      Object.entries(G.P).forEach(([nm, p]) => put(nm, (p[0] - 700) * f, (p[1] - 450) * f, G.n > 1 ? (G.CI[nm] / (G.n - 1) - .5) * vw * .4 : 0)); }
+    else { const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope), G = allConst(T, names), zc = i => G.n > 1 ? (i / (G.n - 1) - .5) * 1400 * .3 : 0;
+      Object.entries(G.P).forEach(([nm, p]) => put(nm, p[0] - 700, p[1] - 450, zc(G.CI[nm])));
+      G.CL.forEach((c, j) => put('\u0000core' + j, c.x - 700, c.y - 450, zc(c.i))); N.__cl = G.CL; }
     return N;
   }
   function svg3d() {
-    const [vw, vh] = W['3d'], cx = vw / 2, cy = vh / 2, D = 1700, c = Math.cos(ROT3), s = Math.sin(ROT3), cX = Math.cos(ROTX), sX = Math.sin(ROTX), N = nodes3d();
+    const [vw, vh] = scope === 'room' ? W['3d'] : [1400, 900], cx = vw / 2, cy = vh / 2, D = 1700, c = Math.cos(ROT3), s = Math.sin(ROT3), cX = Math.cos(ROTX), sX = Math.sin(ROTX), N = nodes3d();
+    const CL = N.__cl || []; delete N.__cl; const CP = {}; Object.keys(N).filter(n => n.startsWith('\u0000core')).forEach(n => { CP[n] = N[n]; delete N[n]; });
     const L = (scope === 'room' ? links().filter(visible) : [...links().filter(visible), ...allX().filter(visibleAll)]).filter(l => N[l.a] && N[l.b]);
     const Q = {}; Object.entries(N).forEach(([n, [x, y, z]]) => { const x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3); Q[n] = { x: cx + x2 * k, y: cy + y3 * k, z: z3, k }; });
     const zs = Object.values(Q).map(q => q.z), zSorted = [...zs].sort((a, b) => b - a), zFront = zSorted[Math.max(0, Math.ceil(zSorted.length * .35) - 1)], z0 = Math.min(...zs), z1 = Math.max(...zs), turned = Math.min(1, (Math.abs(Math.sin(ROT3)) + Math.abs(Math.sin(ROTX))) * 2.2), fade = z => z1 > z0 ? 1 - turned * .7 * (1 - (z - z0) / (z1 - z0)) : 1;
@@ -450,10 +453,12 @@ window.ASTMAP = (() => {
       // the same nucleus as the other views: one ray for each connection (towards the other rooms too)
       const xo = scope === 'room' ? ext().filter(visibleExt).filter(l => l.a === n || l.b === n).length : 0, arms = ast([q.x, q.y], mine.length + xo, 15 * k, 1.8 * k, n);
       const w = byArtist(n), lab = true; // every name is always shown, as in the other views
-      items.push([q.z + .01, `<g class="node${on ? ' on' : ''}${dim ? ' dim' : ''}" style="--k:${f1(k)}" opacity="${op.toFixed(2)}" data-${w ? 'node' : 'onode'}="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}"><g class="xa">${arms}</g><circle class="hub" cx="${f1(q.x)}" cy="${f1(q.y)}" r="${f1(18 * k)}"/><text class="nl${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y - 22 * k)}" text-anchor="middle" style="font-size:${f1((big ? 13 : 10) * Math.min(1.25, q.k))}px">${esc(n)}</text>${w && w.pos && big && NUM ? `<text class="nn${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y - 22 * k - 16 * Math.min(1.25, q.k))}" text-anchor="middle" style="font-size:${f1(13 * Math.min(1.25, q.k))}px">${w.pos}</text>` : ''}<title>${esc(n)}</title></g>`]); });
+      items.push([q.z + .01, `<g class="node${on ? ' on' : ''}${dim ? ' dim' : ''}" style="--k:${f1(k)}" opacity="${op.toFixed(2)}" data-${w ? 'node' : 'onode'}="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}"><g class="xa">${arms}</g><circle class="hub" cx="${f1(q.x)}" cy="${f1(q.y)}" r="${f1(18 * k)}"/><text class="nl${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y - 22 * k)}" text-anchor="middle" style="font-size:${big ? 16 : 10}px">${esc(n)}</text>${w && w.pos && big && NUM ? `<text class="nn${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y - 22 * k - 16 * Math.min(1.25, q.k))}" text-anchor="middle" style="font-size:${f1(13 * Math.min(1.25, q.k))}px">${w.pos}</text>` : ''}<title>${esc(n)}</title></g>`]); });
     // lines first, then the works on top (so a work is always clickable), each group from far to near
+    CL.forEach((cl, j) => { const v = CP['\u0000core' + j]; if (!v) return; const [x, y, z] = v, x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3);
+      items.push([-1e6, `<text class="acore" x="${f1(cx + x2 * k)}" y="${f1(cy + y3 * k)}" text-anchor="${cl.an}" opacity="${fade(z3).toFixed(2)}">${esc(cl.t)}</text>`]); });
     items.sort((a, b) => (a[1].startsWith('<g class="node') - b[1].startsWith('<g class="node')) || a[0] - b[0]);
-    return `<svg class="mapsvg v3d" viewBox="${-40} ${-50} ${vw + 80} ${vh + 90}" role="img" aria-label="${X('The constellation in 3D: drag sideways to turn it', 'La costellazione in 3D: trascina di lato per ruotarla')}">${items.map(i => i[1]).join('')}</svg>`;
+    return `<svg class="mapsvg v3d${scope === 'room' ? '' : ' allx'}" viewBox="${scope === 'room' ? `${-40} ${-50} ${vw + 80} ${vh + 90}` : `0 0 ${vw} ${vh}`}" role="img" aria-label="${X('The constellation in 3D: drag sideways to turn it', 'La costellazione in 3D: trascina di lato per ruotarla')}">${items.map(i => i[1]).join('')}</svg>`;
   }
   function redraw3d(root) { const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return; const vb = s.getAttribute('viewBox'), b0 = s.dataset.vb0; s.outerHTML = svg3d(); const n = root.querySelector('.mcanvas .mapsvg'); if (b0) { n.dataset.vb0 = b0; n.setAttribute('viewBox', vb); } }
   function svg() {
