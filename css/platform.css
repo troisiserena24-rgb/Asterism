@@ -2518,3 +2518,9 @@ body[data-page="account"],body[data-page="login"]{--tick:24px}
 .sty-tp .sw i{width:16px;height:16px;border:1px solid rgba(11,11,11,.25);margin-right:-1px}
 .sty-tp:hover{border-color:var(--ink)}
 .sty-tp.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+/* autosave: a quiet note in the header, next to the account, not in the bottom bar */
+.top .right .sn-saved{display:inline-flex;align-items:center;gap:6px;margin-right:24px;font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase;color:var(--muted);cursor:default}
+.top .right .sn-saved i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.stepnav{grid-template-columns:1fr 1px 1fr}
+.stepnav>span:nth-child(2){background:var(--ink)}
+.stepnav{grid-template-columns:1fr 0 minmax(320px,34%)}

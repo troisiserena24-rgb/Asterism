@@ -31,7 +31,8 @@ if (PAGE === 'visit' && !(S.wo && S.wo.works && S.wo.works.length)) { S.wo = { f
 const save = () => { if (PAGE === 'visit') return; S.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} snSaved(); };
 // "saved" note in the bottom bar: the work is kept as you go, you can leave and come back
 const snSaved = () => { const el = document.querySelector('.sn-saved'); if (!el) return; const t = S.savedAt ? new Date(S.savedAt) : null;
-  el.textContent = t ? X('Saved automatically · ', 'Salvato automaticamente · ') + t.toLocaleTimeString(ITL ? 'it-IT' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : X('Your work is saved as you go', 'Il lavoro si salva man mano'); };
+  el.innerHTML = '<i aria-hidden="true"></i>' + (t ? X('Saved ', 'Salvato alle ') + t.toLocaleTimeString(ITL ? 'it-IT' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : X('Saved as you go', 'Si salva da solo'));
+  el.title = X('Every change is saved as you go: you can leave and pick up later from your account.', 'Ogni modifica si salva da sola: puoi uscire e riprendere più tardi dal tuo account.'); };
 /* language: interface strings are swapped by js/i18n.js; the content picks its Italian field (_it) here */
 const ITL = (window.ASTI18N || {}).lang === 'it';
 const X = (en, it) => ITL ? it : en;
@@ -116,7 +117,7 @@ function chrome() {
     <div class="bar">
       <a class="home" href="index.html">Asterism</a>
       <a class="mark" href="index.html" aria-label="Asterism home"><svg id="spin" viewBox="0 0 60 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"><path class="ring"/><path class="arms"/></svg></a>
-      <span class="right"><a class="acc ${PAGE === 'account' || PAGE === 'login' ? 'cur' : ''}" href="${ACC && ACC.on ? 'account.html' : 'login.html'}">${ACC && ACC.on ? esc((ACC.name || 'Account').split(' ')[0]) : X('Log in', 'Accedi')}</a>${window.ASTI18N ? ASTI18N.sw() : ''}</span>
+      <span class="right">${PAGE !== 'account' && PAGE !== 'login' && PAGE !== 'visit' ? '<span class="sn-saved" aria-live="polite"></span>' : ''}<a class="acc ${PAGE === 'account' || PAGE === 'login' ? 'cur' : ''}" href="${ACC && ACC.on ? 'account.html' : 'login.html'}">${ACC && ACC.on ? esc((ACC.name || 'Account').split(' ')[0]) : X('Log in', 'Accedi')}</a>${window.ASTI18N ? ASTI18N.sw() : ''}</span>
     </div>
     ${PAGE === 'account' || PAGE === 'login' ? `<div class="ticker" aria-hidden="true"><div class="track">${(() => { const q = [X('Every exhibition is held together by links no one sees', 'Ogni mostra si regge su legami che nessuno vede'), X('How do I make the links between the works visible?', 'Come rendo visibili i legami tra le opere?'), X('Will visitors understand why I put them side by side?', 'Chi visita capirà perché le ho messe vicine?'), X('How do I tell the thread I followed?', 'Come racconto il filo che ho seguito?'), X('Which routes will visitors choose?', 'Quali percorsi sceglieranno i visitatori?')]; const seq = `<span class="seq">${q.map(a => `<span>${a}</span><span class="ast-sep">*</span>`).join('')}</span>`; return seq + seq; })()}</div></div>` : `<nav class="steps" aria-label="Steps">${steps}</nav>`}`;
   spin();
@@ -193,7 +194,7 @@ const astIcon = (k = myShape(), cell = 4, o = {}) => { const C = ORD(k), n = o.u
 
 function stepnav(back, next) {
   const nav = document.querySelector('.stepnav');
-  nav.innerHTML = `<a href="${back.href}">${ARROW_L}<span>${back.label}</span></a><span class="sn-saved" aria-live="polite"></span>` +
+  nav.innerHTML = `<a href="${back.href}">${ARROW_L}<span>${back.label}</span></a><span></span>` +
     (!next ? '<span></span>' : next.end ? `<a class="next end" href="${next.href}"><span>${next.label}</span></a>` : next.href ? `<a class="next" href="${next.href}"><span>${next.label}</span>${ARROW_R}</a>` : `<button class="next" id="next-btn"><span>${next.label}</span>${ARROW_R}</button>`);
   snSaved();
 }
