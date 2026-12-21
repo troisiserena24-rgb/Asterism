@@ -2679,3 +2679,28 @@ input[type=checkbox]{border-radius:4px}
 /* room layouts drawn from the line plan (the numbers are ours, so they follow the exhibition's numbering and can move) */
 .roomplan.movable .spot,.roomplan.numbered .spot{width:3.4%;min-width:22px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font-size:clamp(10px,.9vw,14px)}
 .roomplan.movable img,.roomplan.numbered img{opacity:.6}
+
+/* 03 Works · Placement: one room at a time, its layout large and its works beside it */
+.pl-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 22px}
+.pl-tabs button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:10px;height:36px;padding:0 16px;border:1px solid var(--rule);border-radius:999px;font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase}
+.pl-tabs button span{color:var(--muted);font-variant-numeric:tabular-nums}
+.pl-tabs button.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.pl-tabs button.on span{color:inherit;opacity:.6}
+.pl-grid{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr);gap:32px;align-items:start}
+.pl-plan .roomplan.big{margin:0;border:1px solid var(--line);border-radius:var(--r-m,14px);overflow:hidden;background:var(--paper)}
+.pl-plan .roomplan.big .spot{width:3.2%;min-width:26px;font-size:clamp(11px,1vw,14px)}
+.roomplan .spot.mv.moved{border-color:var(--accent);color:var(--accent)}
+.pl-cap,.pl-miss{color:var(--muted);margin:10px 0 0}
+.pl-h{font-size:var(--fs-label);letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.pl-list{list-style:none;margin:0 0 22px;padding:0;border-top:1px solid var(--line)}
+.pl-w{display:grid;grid-template-columns:30px 1fr auto;column-gap:10px;row-gap:2px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pl-w .num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid var(--rule);border-radius:50%;font-size:12px}
+.pl-a{display:flex;flex-direction:column;min-width:0}
+.pl-a small{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-w .pv-t{grid-column:2;font-size:12px}
+.pl-w .pl-back{grid-column:3;grid-row:2;font-size:12px}
+.pl-w.drag{cursor:grab;touch-action:none;user-select:none}
+.pl-w.drag .num{border-style:dashed}
+.pl-ghost{position:fixed;z-index:200;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--accent);color:var(--paper);display:grid;place-items:center;font-size:12px;pointer-events:none}
+.pl-side.solo{max-width:560px}
+@media (max-width:900px){.pl-grid{grid-template-columns:1fr}}

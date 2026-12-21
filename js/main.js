@@ -71,15 +71,3 @@ if(reduce){draw(0);addEventListener('resize',()=>draw(0));}else requestAnimation
   const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const n = e.target.dataset.hs; svg.setAttribute('class', 'hs-' + n);
     steps.forEach(s => s.classList.toggle('on', s === e.target)); }), { rootMargin: '-45% 0px -45% 0px' });
   steps.forEach(s => io.observe(s)); steps[0].classList.add('on'); })();
-
-/* How it works: the step follows the scroll; the grid fills in square by square with it, all in black */
-(() => { const how = document.querySelector('.how'); if (!how) return; const steps = [...how.querySelectorAll('.how-s')], bars = how.querySelectorAll('.how-bar i'), cells = [...how.querySelectorAll('.how-g i')], N = steps.length, C = cells.length;
-  const paint = s => steps.forEach((el, i) => { el.classList.toggle('on', i === s); el.classList.toggle('lit', i < s); });
-  const upd = () => { const total = how.offsetHeight - innerHeight, p = Math.min(1, Math.max(0, -how.getBoundingClientRect().top / (total || 1))), s = Math.min(N - 1, Math.floor(p * N));
-    if (how.dataset.step !== String(s)) { how.dataset.step = s; paint(s); }
-    // the squares drawn so far: every step brings its quarter, drawn as you scroll through it, complete at its end
-    const k = Math.round(Math.min(1, p * 1.04) * C); cells.forEach((c, i) => c.classList.toggle('on', i < k));
-    bars.forEach(b => { b.style.height = (100 / N) + '%'; b.style.top = (p * (100 - 100 / N)).toFixed(2) + '%'; }); };
-  steps.forEach((el, i) => { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); const go = () => { const total = how.offsetHeight - innerHeight; scrollTo({ top: how.offsetTop + (i + .9) / N * total, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
-    el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
-  how.dataset.step = -1; addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd(); })();

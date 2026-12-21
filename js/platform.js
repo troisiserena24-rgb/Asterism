@@ -231,14 +231,14 @@ function dropzone(formats) {
       <button class="btn" data-choose>or choose from your computer</button>
       <span class="t-body">${formats}</span></div>
     <p class="reading-msg t-body">Asterism is reading your files…</p></div>
-    <p class="drop-name t-body">${{ exhibition: 'Give every file a clear name, such as curatorial_text.pdf or press_release.docx. Asterism understands from the name what each file holds.', spaces: 'Give every file a clear name, such as plan_corderie.pdf or layout_room_2.png. Asterism understands from the name what each file holds.', works: 'Give every file a clear name, such as list_of_works.xlsx or captions_room_2.docx. Asterism understands from the name what each file holds.' }[PAGE] || ''}</p>`;
+    <p class="drop-name t-body">${{ exhibition: 'Name every file clearly, e.g. curatorial_text.pdf', spaces: 'Name every file clearly, e.g. plan_corderie.pdf', works: 'Name every file clearly, e.g. list_of_works.xlsx' }[PAGE] || ''}</p>`;
 }
 function files(list, expected, introEmpty, introFull, note) {
   const pend = !!(S.pend && S.pend[PAGE]); if (pend && !list.length) delete S.pend[PAGE];
   // uploaded but not read yet: the curator starts the extraction, then checks what Asterism filled in
   if (list.length && pend) return `<p class="intro t-body">${X('Files uploaded. Asterism will read them and fill in the sections below, then you can check and correct everything.', 'File caricati. Asterism li leggerà e compilerà le sezioni qui sotto, poi potrai controllare e correggere tutto.')}</p><div class="files">${list.map((f, i) =>
     `<div class="frow"><span class="kind">${esc(f.kind)}</span><span class="t-body">${esc(f.name)}</span><span class="stat opt">${X('Uploaded', 'Caricato')}</span><button class="ib" data-del-file="${i}" aria-label="Delete ${esc(f.name)}">${BIN}</button></div>`).join('')}</div>
-    <div class="extract"><button type="button" class="btn primary" data-extract>${X('Extract the data', 'Estrai i dati')}</button><span class="t-body">${X('It takes a few seconds', 'Ci vuole qualche secondo')}</span></div>`;
+    <div class="extract"><button type="button" class="btn primary" data-extract>${X('Extract the data', 'Estrai i dati')}</button></div>`;
   if (list.length) return `<p class="intro t-body">${introFull}</p><div class="files">${list.map((f, i) =>
     `<div class="frow"><span class="kind">${esc(f.kind)}</span><span class="t-body">${esc(f.name)}</span><button class="link stat" data-preview="${{ exhibition: 'ex', spaces: 'sp', works: 'wo' }[PAGE]}:${i}" title="Open a preview of ${esc(f.name)}">Read</button><button class="ib" data-del-file="${i}" aria-label="Delete ${esc(f.name)}">${BIN}</button></div>`).join('')}</div>`;
   return `<p class="intro t-body">${introEmpty}</p><div class="files">${expected.map(([k, d, s]) =>
@@ -331,11 +331,7 @@ function plansGallery() {
   const shown = all.filter(p => ok(p));
   const [rv, rn] = FP.room ? FP.room.split('|') : [];
   const box = p => { const d = D.plans[p.key];
-    if (p.kind === 'room') { const ws = ((S.wo && S.wo.works) || []).filter(w => !w.removed && w.pos && d.spots && d.spots[w.pos] && (w.rooms || []).some(r => r[0] === d.room[0] && r[1] === d.room[1]));
-      const moved = Object.keys(((S.spotOv || {})[p.key]) || {}).length;
-      const dots = ws.map(w => { const [sx, sy] = d.spots[w.pos]; return `<button type="button" class="spot mv" style="left:${(sx / d.w * 100).toFixed(2)}%;top:${(sy / d.h * 100).toFixed(2)}%" data-spmove="${p.key}|${w.pos}" title="${esc(w.artist)}" aria-label="${w.pos} · ${esc(w.artist)}">${w.pos}</button>`; }).join('');
-      const cap = ws.length ? `${esc(p.cap)} · ${X('drag a number to move the work', 'trascina un numero per spostare l’opera')}${moved ? ` · <button class="link" data-spreset="${p.key}">${X('Back to the plan’s positions', 'Torna alle posizioni della pianta')}</button>` : ''}` : `${esc(p.cap)} · ${X('room layout', 'pianta della sala')}`;
-      return mapbox(d.w / d.h, `<div class="roomplan movable"><img src="${d.line || d.src}" alt="Layout of ${esc(p.cap)}, not to scale">${dots}</div>`, cap); }
+    if (p.kind === 'room') return mapbox(d.w / d.h, `<div class="roomplan"><img src="${d.line || d.src}" alt="Layout of ${esc(p.cap)}, not to scale"></div>`, `${esc(p.cap)} · ${X('room layout', 'pianta della sala')}`);
     // a chosen room is marked in black on the venue plan, the others stay grey
     const used = FP.room ? new Set([+rn]) : null;
     return mapbox(d.w / d.h, plan(p.key, FP.room ? 'placement' : 'rooms', used), `${esc(p.cap)} · ${X('plan', 'pianta')}`); };
@@ -346,6 +342,35 @@ function plansGallery() {
       <div class="frow1">${fl(1, 'Venue', venueDD)}${fl(2, 'Room', roomDD)}${fl(3, 'Kind of plan', typeDD)}<div class="fl fcount-col"><span class="lab">&nbsp;</span><span class="fcount t-body">${X(`${shown.length} of ${all.length} plans`, `${shown.length} di ${all.length} piante`)}${active ? ' <button class="link" data-preset>Reset</button>' : ''}</span></div></div></div>
     ${noLayout}${shown.length ? `<div class="maps">${shown.map(box).join('')}</div>` : `<p class="t-body fempty">${X('No plan matches these filters.', 'Nessuna pianta corrisponde a questi filtri.')} <button class="link" data-preset>${X('Reset', 'Azzera')}</button></p>`}`;
 }
+
+/* Works · Placement: one room at a time. The room's layout, large, and its works beside it. Where the documents put a work is
+   Asterism's proposal; a work you drag is "moved by you" and can go back. Works of the room without a place wait in "to place". */
+let PLR = '';
+function placement(live) {
+  const keyOf = (v, r) => v + '|' + r, rooms = {};
+  live.forEach(w => (w.rooms || []).forEach(([v, r]) => { const k = keyOf(v, r); (rooms[k] = rooms[k] || { v, r, ws: [] }).ws.push(w); }));
+  const order = S.sp.venues.map(v => v.name), list = Object.values(rooms).sort((a, b) => order.indexOf(a.v) - order.indexOf(b.v) || a.r - b.r);
+  const none = live.filter(w => !(w.rooms || []).length);
+  const layoutOf = x => Object.entries(D.plans).find(([k, q]) => q.spots && q.room && q.room[0] === x.v && q.room[1] === x.r);
+  if (!list.find(x => keyOf(x.v, x.r) === PLR)) PLR = (list.find(layoutOf) || list[0] || {}).v ? keyOf((list.find(layoutOf) || list[0]).v, (list.find(layoutOf) || list[0]).r) : '';
+  const tabs = `<div class="pl-tabs" role="tablist">${list.map(x => { const k = keyOf(x.v, x.r); return `<button type="button" role="tab" class="${k === PLR ? 'on' : ''}" aria-selected="${k === PLR}" data-plr="${esc(k)}">${esc(short(x.v))} · ${X('Room', 'Sala')} ${x.r}<span>${x.ws.length}</span></button>`; }).join('')}${none.length ? `<button type="button" role="tab" class="${PLR === '-' ? 'on' : ''}" data-plr="-">${X('No room yet', 'Senza sala')}<span>${none.length}</span></button>` : ''}</div>`;
+  const row = (w, extra) => `<li class="pl-w"><span class="num">${w.pos || '–'}</span><span class="pl-a">${esc(w.artist)}<small>${esc(Lw(w, 'work') || '')}</small></span>${extra || ''}</li>`;
+  if (PLR === '-') return tabs + `<div class="pl-side solo"><p class="pl-h">${X('These works have no room yet. Give each one its room in 2 Works.', 'Queste opere non hanno ancora una sala. Assegnala in 2 Opere.')}</p><ol class="pl-list">${none.map(w => row(w)).join('')}</ol></div>`;
+  const x = list.find(y => keyOf(y.v, y.r) === PLR); if (!x) return tabs;
+  const L0 = layoutOf(x), ws = x.ws.slice().sort((a, b) => (a.pos || 999) - (b.pos || 999));
+  if (!L0) { const pk = planOf(x.v);
+    return tabs + `<div class="pl-grid"><div class="pl-plan">${pk ? mapbox(D.plans[pk].w / D.plans[pk].h, plan(pk, 'placement', new Set([x.r])), `${esc(short(x.v))} · ${X('Room', 'Sala')} ${x.r}`) : ''}<p class="t-body pl-miss">${X('To place the works, upload the layout of this room in 02 Spaces.', 'Per collocare le opere carica la pianta di questa sala in 02 Spazi.')} <a class="link" href="spaces.html">${X('Go to Spaces', 'Vai a Spazi')}</a></p></div><div class="pl-side"><ol class="pl-list">${ws.map(w => row(w)).join('')}</ol></div></div>`; }
+  const [pk, d] = L0, ov = ((S.spotOv || {})[pk]) || {};
+  const placed = ws.filter(w => w.pos && d.spots[w.pos]), wait = ws.filter(w => !(w.pos && d.spots[w.pos]));
+  const dots = placed.map(w => { const [sx, sy] = d.spots[w.pos]; return `<button type="button" class="spot mv${ov[w.pos] ? ' moved' : ''}" style="left:${(sx / d.w * 100).toFixed(2)}%;top:${(sy / d.h * 100).toFixed(2)}%" data-spmove="${pk}|${w.pos}" title="${esc(w.artist)}" aria-label="${w.pos} · ${esc(w.artist)}">${w.pos}</button>`; }).join('');
+  const tag = w => ov[w.pos] ? `<span class="pv-t">${provMarkP('edited')}${X('Moved by you', 'Spostata da te')}</span><button type="button" class="link pl-back" data-spback="${pk}|${w.pos}">${X('Back', 'Ripristina')}</button>` : `<span class="pv-t">${provMarkP('ai')}${X('From the documents', 'Dai documenti')}</span>`;
+  const nMoved = Object.keys(ov).length;
+  return tabs + `<div class="pl-grid"><div class="pl-plan"><div class="roomplan movable big" data-plan="${pk}"><img src="${d.line || d.src}" alt="${X('Layout of', 'Pianta di')} ${esc(short(x.v))} · ${X('Room', 'Sala')} ${x.r}">${dots}</div>
+      <p class="pl-cap t-body">${X('Drag a number to move the work', 'Trascina un numero per spostare l’opera')}${nMoved ? ` · <button type="button" class="link" data-spreset="${pk}">${X('All back to the documents', 'Tutte come nei documenti')}</button>` : ''}</p></div>
+    <div class="pl-side">${wait.length ? `<p class="pl-h">${X('To place', 'Da collocare')} · ${wait.length}</p><ol class="pl-list wait">${wait.map(w => `<li class="pl-w drag" data-spnew="${pk}|${S.wo.works.indexOf(w)}" title="${X('Drag onto the layout', 'Trascina sulla pianta')}"><span class="num">${w.pos || '+'}</span><span class="pl-a">${esc(w.artist)}<small>${esc(Lw(w, 'work') || '')}</small></span></li>`).join('')}</ol>` : ''}
+      <p class="pl-h">${X('In the room', 'In sala')} · ${placed.length}</p><ol class="pl-list">${placed.map(w => row(w, tag(w))).join('')}</ol></div></div>`;
+}
+const provMarkP = p => `<i class="pv pv-${p}" aria-hidden="true"></i>`;
 
 /* ---------- 06 · validate ---------- */
 /* Everything visitors will read, as they will read it: the work cards with “why it is here”, the connections as sentences,
@@ -2053,10 +2078,8 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
       '')}</div></div>`) +
       section(2, 'Artworks', d2, filters.replace('%%VSW%%', vsw) + (live.length && !shown.length ? `<p class="t-body fempty">${X('No work matches these filters.', 'Nessuna opera corrisponde a questi filtri.')} <button class="link" data-freset>${X('Reset', 'Azzera')}</button></p>` : '') + rows + (NEWWORK ? `<div class="wrow new"><input class="a" placeholder="Artist" data-nw="artist"><input placeholder="Describe the work" data-nw="work"><span class="edit-actions"><button class="txt-btn" data-nw-cancel>Cancel</button><button class="txt-btn primary" data-nw-save>Save</button></span></div>` : '') +
         `<div class="addrow"><button data-add-work><span class="plus">${PLUS}</span>Add a work</button></div>`) +
-      section(3, 'Placement', d3, live.length ? filters.replace('%%VSW%%', '') + plansHtml + rooms.map(x => `<div class="room"><span class="rn">${esc(short(x.v))} · Room ${x.r}</span><div>${x.ws.slice().sort(ord).map(w =>
-        `<div class="entry"><span class="an">${w.pos ? `<span class="num">${w.pos}</span>` : ''}${esc(w.artist)}</span><span class="t-body">${esc(Lw(w, 'short') || Lw(w, 'work'))}</span></div>`).join('')}</div></div>`).join('') +
-        (live.some(w => !w.rooms.length) ? `<div class="room"><span class="rn">Not placed yet</span><div>${live.filter(w => !w.rooms.length).map(w => `<div class="entry"><span class="an">${esc(w.artist)}</span><span class="t-body">${esc(Lw(w, 'short') || Lw(w, 'work'))}</span></div>`).join('')}</div></div>` : '')
-        : `<p class="t-body">The works appear here, room by room, once you upload the list or add them in 2 Works.</p>`);
+      section(3, 'Placement', d3, live.length ? placement(live)
+        : `<p class="t-body">${X('The works appear here, room by room, once you upload the list or add them in 2 Works.', 'Le opere compaiono qui, sala per sala, quando carichi la lista o le aggiungi in 2 Opere.')}</p>`);
   },
   check() {
     head('Check', 'Read through texts, spaces and works: from here Asterism draws the map.');
@@ -2265,7 +2288,24 @@ addEventListener('resize', () => fitPhone());
     const d = D.plans[m.k], xy = [Math.round(m.fx * d.w), Math.round(m.fy * d.h)];
     S.spotOv = S.spotOv || {}; (S.spotOv[m.k] = S.spotOv[m.k] || {})[m.pos] = xy; d.spots[m.pos] = xy; save(); render(); };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
-  document.addEventListener('click', e => { const r = e.target.closest('[data-spreset]'); if (!r) return; e.preventDefault(); if (S.spotOv) delete S.spotOv[r.dataset.spreset]; applySpots(); save(); render(); });
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-plr]'); if (t) { PLR = t.dataset.plr; render(); return; }
+    const k1 = e.target.closest('[data-spback]'); if (k1) { const [k, pos] = k1.dataset.spback.split('|'); if (S.spotOv && S.spotOv[k]) delete S.spotOv[k][pos]; applySpots(); save(); render(); return; }
+    const r = e.target.closest('[data-spreset]'); if (!r) return; e.preventDefault(); if (S.spotOv) delete S.spotOv[r.dataset.spreset]; applySpots(); save(); render(); });
+  // a work "to place": drag it from the list onto the layout
+  let G = null;
+  document.addEventListener('pointerdown', e => { const li = e.target.closest('[data-spnew]'); if (!li || e.button !== 0) return; e.preventDefault();
+    const [k, i] = li.dataset.spnew.split('|'), ghost = document.createElement('span'); ghost.className = 'spot pl-ghost'; ghost.textContent = li.querySelector('.num').textContent; document.body.appendChild(ghost);
+    G = { k, i: +i, ghost, id: e.pointerId }; ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; });
+  document.addEventListener('pointermove', e => { if (!G || e.pointerId !== G.id) return; G.ghost.style.left = e.clientX + 'px'; G.ghost.style.top = e.clientY + 'px'; });
+  document.addEventListener('pointerup', e => { if (!G || e.pointerId !== G.id) return; const g = G; G = null; g.ghost.remove();
+    const pl = document.querySelector(`.roomplan.movable[data-plan="${g.k}"]`); if (!pl) return; const r = pl.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    const d = D.plans[g.k], w = S.wo.works[g.i]; if (!w) return;
+    // a work without a number takes the next one of its room
+    if (!w.pos) { const inRoom = S.wo.works.filter(x => x !== w && x.pos && (x.rooms || []).some(rr => rr[0] === d.room[0] && rr[1] === d.room[1])); w.pos = (inRoom.length ? Math.max(...inRoom.map(x => +x.pos)) : 0) + 1; }
+    const xy = [Math.round((e.clientX - r.left) / r.width * d.w), Math.round((e.clientY - r.top) / r.height * d.h)];
+    S.spotOv = S.spotOv || {}; (S.spotOv[g.k] = S.spotOv[g.k] || {})[w.pos] = xy; d.spots[w.pos] = xy; save(); render(); });
 })();
 function render() {
   applyCats();
