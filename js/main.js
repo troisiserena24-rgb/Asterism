@@ -71,3 +71,11 @@ if(reduce){draw(0);addEventListener('resize',()=>draw(0));}else requestAnimation
   const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const n = e.target.dataset.hs; svg.setAttribute('class', 'hs-' + n);
     steps.forEach(s => s.classList.toggle('on', s === e.target)); }), { rootMargin: '-45% 0px -45% 0px' });
   steps.forEach(s => io.observe(s)); steps[0].classList.add('on'); })();
+
+/* How it works: the step follows the scroll; a step's title takes you to it */
+(() => { const how = document.querySelector('.how'); if (!how) return; const steps = [...how.querySelectorAll('.how-s')], bar = how.querySelector('.how-bar i'), N = steps.length;
+  how.dataset.step = -1; const upd = () => { const total = how.offsetHeight - innerHeight, p = Math.min(1, Math.max(0, -how.getBoundingClientRect().top / (total || 1))), s = Math.min(N - 1, Math.floor(p * N));
+    if (how.dataset.step !== String(s)) { how.dataset.step = s; steps.forEach((el, i) => el.classList.toggle('on', i === s)); } if (bar) bar.style.width = (p * 100).toFixed(1) + '%'; };
+  steps.forEach((el, i) => { el.setAttribute('tabindex', '0'); const go = () => { const total = how.offsetHeight - innerHeight; scrollTo({ top: how.offsetTop + (i + .5) / N * total, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+    el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
+  addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd(); })();

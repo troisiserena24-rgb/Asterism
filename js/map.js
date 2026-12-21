@@ -581,6 +581,14 @@ window.ASTMAP = (() => {
       ${scope !== 'room' ? `<div class="pn-sec"><p class="t-body h">${X('Larger asterisks: Room 2. The connections of the other rooms are simulated.', 'Asterischi più grandi: Sala 2. Le connessioni delle altre sale sono simulate.')}</p></div>` : ''}`;
   }
   const other = (l, a) => l.a === a ? l.b : l.a;
+  /* where a connection comes from, and what the curator did with it: proposed by Asterism and not looked at yet,
+     confirmed as it was, changed by the curator, or drawn by the curator */
+  const PROV = ['ai', 'ok', 'edited', 'added'];
+  const provOf = l => l.from === 'added' || l.status === 'added' ? 'added' : l.edited ? 'edited' : l.status === 'confirmed' ? 'ok' : 'ai';
+  const provName = p => ({ ai: X('Proposed by Asterism', 'Proposta da Asterism'), ok: X('Confirmed by you', 'Confermata da te'), edited: X('Changed by you', 'Modificata da te'), added: X('Added by you', 'Aggiunta da te') })[p];
+  const provMark = p => `<i class="pv pv-${p}" aria-hidden="true"></i>`;
+  const provTag = l => { const p = provOf(l); return `<span class="pv-t">${provMark(p)}${provName(p)}</span>`; };
+  const provSum = Ls => { const c = {}; Ls.forEach(l => { const p = provOf(l); c[p] = (c[p] || 0) + 1; }); return c; };
   /* review, one work at a time: the curator never faces the whole network first.
      Each work shows only its own connections; the full map is what you get at the end */
   const rvOn = () => false;
@@ -643,8 +651,9 @@ window.ASTMAP = (() => {
     const one = groups.length === 1, inL = new Set(ns), todo = [...links(), ...allX()].filter(l => l.status !== 'rejected' && (inL.has(l.a) || inL.has(l.b))).length;
     const KM = A.kwMap ? A.kwMap() : {};
     const item = n => { const w = byArtist(n), d = todoOf(n), kw = w && A.kw ? A.kw(w, KM) : [];
-      return `<li data-q="${esc(norm(n + ' ' + (w ? A.Lw(w, 'work') : '') + ' ' + kw.join(' ') + ' ' + fullRoom(n)))}"><button class="wk" data-wk="${esc(n)}"><span class="wk-a">${esc(n)}</span>${w ? `<span class="wk-t">${esc(A.Lw(w, 'work'))}</span>` : ''}${kw.length ? `<span class="wk-kw">${kw.slice(0, 3).map(k => `<i>${esc(k)}</i>`).join('')}${kw.length > 3 ? `<i class="more">+${kw.length - 3}</i>` : ''}</span>` : ''}<span class="wk-s">${d}</span></button></li>`; };
-    return `<div class="pn-sec wk-head"><button class="madd wk-new" data-add>${A.PLUS}<span>${X('New connection', 'Nuova connessione')}</span></button><p class="lab">${X('Works', 'Opere')} · ${ns.length}</p><input class="wk-q" type="search" value="${esc(Q)}" placeholder="${X('Search an artist or a work', 'Cerca un artista o un’opera')}" aria-label="${X('Search the works', 'Cerca tra le opere')}"><p class="t-body h">${todo} ${todo === 1 ? X('connection', 'connessione') : X('connections', 'connessioni')}</p></div>
+      return `<li data-q="${esc(norm(n + ' ' + (w ? A.Lw(w, 'work') : '') + ' ' + kw.join(' ') + ' ' + fullRoom(n)))}"><button class="wk" data-wk="${esc(n)}"><span class="wk-a">${esc(n)}</span>${w ? `<span class="wk-t">${esc(A.Lw(w, 'work'))}</span>` : ''}${kw.length ? `<span class="wk-kw">${kw.slice(0, 3).map(k => `<i>${esc(k)}</i>`).join('')}${kw.length > 3 ? `<i class="more">+${kw.length - 3}</i>` : ''}</span>` : ''}<span class="wk-s">${(() => { const c = provSum(rvLinks(n).filter(l => l.status !== 'rejected')); return PROV.filter(p => c[p]).map(p => `<span class="pv-n" title="${provName(p)}">${provMark(p)}${c[p]}</span>`).join('') || d; })()}</span></button></li>`; };
+    return `<div class="pn-sec wk-head"><button class="madd wk-new" data-add>${A.PLUS}<span>${X('New connection', 'Nuova connessione')}</span></button><p class="lab">${X('Works', 'Opere')} · ${ns.length}</p><input class="wk-q" type="search" value="${esc(Q)}" placeholder="${X('Search an artist or a work', 'Cerca un artista o un’opera')}" aria-label="${X('Search the works', 'Cerca tra le opere')}"><p class="t-body h">${todo} ${todo === 1 ? X('connection', 'connessione') : X('connections', 'connessioni')}</p>
+      ${(() => { const c = provSum([...links(), ...allX()].filter(l => l.status !== 'rejected' && (inL.has(l.a) || inL.has(l.b)))); return `<ul class="pv-sum">${PROV.map(p => `<li>${provMark(p)}<span>${provName(p)}</span><b>${c[p] || 0}</b></li>`).join('')}</ul>`; })()}</div>
       ${groups.map(g => { const open = one || OPEN.has(g.r), d = g.ns.reduce((s, n) => s + todoOf(n), 0), short = roomEn(g.r.split(' · ').slice(-2).join(' · '));
         return `<div class="wk-g${open ? ' open' : ''}">${one ? '' : `<button class="wk-gh" data-wkg="${esc(g.r)}" aria-expanded="${open}"><span>${esc(short)}</span><span class="wk-gc">${g.ns.length} ${g.ns.length === 1 ? X('work', 'opera') : X('works', 'opere')} · ${d} ${d === 1 ? X('connection', 'connessione') : X('connections', 'connessioni')}</span></button>`}
           <ul class="wk-list"${open ? '' : ' hidden'}>${g.ns.map(item).join('')}</ul></div>`; }).join('')}<p class="t-body h wk-none" hidden>${X('No work with this name.', 'Nessuna opera con questo nome.')}</p>
@@ -660,7 +669,8 @@ window.ASTMAP = (() => {
     const item = l => { const o = other(l, name), away = !sameRoom(o, name);
       return `<li class="rv-it"><div class="rv-h">${lineSample(l.type, l.rel, 40, l.type === 'proximity' ? '' : c4(l))}<b>${esc(o)}${away && roomOf(o) ? `<span class="rv-room">${esc(roomEn(roomOf(o)))}</span>` : ''}</b></div>
         <p class="t-body rv-c">${esc(lc(l, 'content'))}</p><p class="t-body h rv-k">${l.type === 'proximity' ? '' : t('cat', c4(l)) + ', '}${typeWord(l, name)}${(() => { const W = n => ((A.S.wo.works.find(w => w.artist === n) || {}).cores || []), cr = l.core || W(l.a).find(c => W(l.b).includes(c)); return cr && A.coreName(cr) !== lc(l, 'content') ? `<span class="rv-core">${X('Core', 'Nucleo')} · ${esc(A.coreName(cr))}</span>` : ''; })()}</p>
-        <div class="rv-act"><button class="btn ghost" data-pick="${l.id}">${X('Edit', 'Modifica')}</button><button class="link rv-del" data-rv="${l.id}|rejected">${X('Delete', 'Elimina')}</button></div></li>`; };
+        <p class="rv-pv">${provTag(l)}</p>
+        <div class="rv-act">${provOf(l) === 'ai' ? `<button class="btn ghost" data-rv="${l.id}|confirmed">${X('Confirm', 'Conferma')}</button>` : ''}<button class="btn ghost" data-pick="${l.id}">${X('Edit', 'Modifica')}</button><button class="link rv-del" data-rv="${l.id}|rejected">${X('Delete', 'Elimina')}</button></div></li>`; };
     const next = last ? `<button class="btn" data-wk-back>${X('All the works', 'Tutte le opere')}</button>` : `<button class="btn" data-wk="${esc(W[i + 1].artist)}">${X('Next work', 'Opera successiva')} →</button>`;
     const tw = treeWork(name);
     return `<button class="link pn-back" data-wk-back>← ${X('All the works', 'Tutte le opere')}</button>
@@ -687,7 +697,7 @@ window.ASTMAP = (() => {
     const inRoom = byArtist(l.a) ? l.a : l.b;
     return `<div class="pn-sec"><p class="lab pn-head"><span>${X('Connection', 'Connessione')}</span><span class="st ext">${t('status', 'ext')}</span></p>
         <h3 class="pn-pair">${l.a === inRoom ? `<button class="link" data-pick-node="${esc(l.a)}">${esc(l.a)}</button>` : `<span>${esc(l.a)}</span>`}<span class="pn-b"><span class="pn-dir">—</span>${l.b === inRoom ? `<button class="link" data-pick-node="${esc(l.b)}">${esc(l.b)}</button>` : `<span>${esc(l.b)}</span>`}</span></h3>
-        <div class="pn-big">${pairSample(l)}</div></div>
+        <div class="pn-big">${pairSample(l)}</div><p class="rv-pv">${provTag(l)}</p></div>
       <div class="pn-sec"><p class="lab">${X('What they share', 'Che cosa condividono')}</p><p class="t-body-l">${esc(l.content || '')}</p>
         <p class="t-body h">${t('cat', c4(l))} · ${t('type', l.type)}</p></div>
       <div class="pn-sec"><p class="t-body h">${X('The other work is outside Room 2, so this connection comes from the alberatura and is not edited here.', 'L’altra opera è fuori dalla Sala 2: questa connessione viene dall’alberatura e non si modifica qui.')}</p></div>`;
@@ -891,6 +901,18 @@ window.ASTMAP = (() => {
     });
     const end = e => { if (!PAN || e.pointerId !== PAN.id) return; if (PAN.moved) { NOCLICK = true; setTimeout(() => { NOCLICK = false; }, 0); if (PAN.rot && performance.now() - PAN.lt < 80) spin3d(root); } PAN = null; const c = root.querySelector('.mcanvas'); if (c) c.classList.remove('panning'); };
     window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    // hover on a work (mouse only): the others fade, its connections and the works they reach stay
+    const hvOff = () => { const s = root.querySelector('.mcanvas .mapsvg.hov'); if (!s) return; s.classList.remove('hov'); s.querySelectorAll('.hv').forEach(x => x.classList.remove('hv')); };
+    root.addEventListener('pointerover', e => {
+      if (e.pointerType !== 'mouse' || PAN) return;
+      const g = e.target.closest('.mcanvas .mapsvg [data-node],.mcanvas .mapsvg [data-onode]'); if (!g) return;
+      const svgEl = g.closest('svg'), n = g.dataset.node || g.dataset.onode; if (svgEl.dataset.hvn === n && svgEl.classList.contains('hov')) return; hvOff(); svgEl.dataset.hvn = n;
+      const near = new Set([n]);
+      svgEl.querySelectorAll('.lk').forEach(k => { const h = k.querySelector('[data-link]'), l = h && anyLink(h.dataset.link); if (l && (l.a === n || l.b === n)) { k.classList.add('hv'); near.add(l.a); near.add(l.b); } });
+      svgEl.querySelectorAll('[data-node],[data-onode]').forEach(x => { if (near.has(x.dataset.node || x.dataset.onode)) x.classList.add('hv'); });
+      svgEl.classList.add('hov');
+    });
+    root.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse') return; const g = e.target.closest('.mcanvas .mapsvg [data-node],.mcanvas .mapsvg [data-onode]'); if (!g) return; const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-node],[data-onode]'); if (to === g) return; const s = g.closest('svg'); hvOff(); if (s) delete s.dataset.hvn; });
     // review: move between works, confirm or remove, switch to the whole map and back
     root.addEventListener('click', e => {
       const b = e.target.closest('[data-wk],[data-wk-back],[data-wkg],[data-add-from],[data-rv],[data-rv-all],[data-lsave],[data-pick2],[data-panel],[data-panel-x],[data-ptab],[data-rmv],[data-rreset]'); if (!b) return; e.stopPropagation();
@@ -953,7 +975,7 @@ window.ASTMAP = (() => {
       const hit = e.target.closest('[data-link],[data-pick]');
       if (hit) { if (adding) return; sel = { kind: 'link', id: hit.dataset.link || hit.dataset.pick }; draw(); return; }
       const l = sel && sel.kind === 'link' && anyLink(sel.id); if (!l) return;
-      if (d.set) { if (d.set === 'rel') l.rel = +d.v; else if (d.set === 'cat') l.cat = CAT_SAVE[d.v]; else l[d.set] = d.v; save(); draw(); return; }
+      if (d.set) { if (d.set === 'rel') l.rel = +d.v; else if (d.set === 'cat') l.cat = CAT_SAVE[d.v]; else l[d.set] = d.v; if (l.from !== 'added') l.edited = 1; save(); draw(); return; }
       if (d.swap !== undefined) { [l.a, l.b] = [l.b, l.a]; save(); draw(); return; }
       if (d.status) {
         if (d.status === 'rejected' && l.from === 'added') { const i = links().indexOf(l); links().splice(i, 1); sel = null; save(); draw();
@@ -964,7 +986,7 @@ window.ASTMAP = (() => {
     });
     root.addEventListener('input', e => { if (e.target.matches('.wk-q')) { if (!e.target.matches('.ad-q')) Q = e.target.value; filterList(e.target.closest('.mpanel'), e.target.value); return; }
       const f = e.target.dataset.edit; if (!f) return; const l = sel && anyLink(sel.id); if (!l) return;
-      if (f === 'content') { l[A.ITL ? 'content_it' : 'content'] = e.target.value; if (!A.ITL && !l.content_it) l.content_it = ''; } else l.note = e.target.value; save();
+      if (f === 'content') { l[A.ITL ? 'content_it' : 'content'] = e.target.value; if (!A.ITL && !l.content_it) l.content_it = ''; } else l.note = e.target.value; if (l.from !== 'added') l.edited = 1; save();
       const tt = document.querySelector(`.hit[data-link="${l.id}"] title`); if (tt) tt.textContent = `${l.a} — ${l.b} · ${lc(l, 'content')}`; });
     // reorder the route by dragging a row onto another
     let RDRAG = null;

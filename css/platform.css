@@ -2620,3 +2620,49 @@ body[data-page="style"] .dv-prev svg.mapsvg :is([data-node],[data-onode]){cursor
 .dl-ck:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .dl-fh .dl-ck{margin-left:auto}
 .top .right .sn-saved{display:none!important} /* the saved time is shown on Continue and in the account, not in the header */
+/* 05 Map · where each connection comes from: proposed by Asterism (open circle), confirmed (ink), changed by you (orange), added by you (orange plus) */
+.pv{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;box-sizing:border-box}
+.pv-ai{border:1px solid var(--ink)}
+.pv-ok{background:var(--ink)}
+.pv-edited{background:var(--accent)}
+.pv-added{border-radius:0;width:9px;height:9px;background:linear-gradient(var(--accent),var(--accent)) center/100% 1.6px no-repeat,linear-gradient(var(--accent),var(--accent)) center/1.6px 100% no-repeat}
+.pv-sum{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr;gap:6px}
+.pv-sum li{display:flex;align-items:center;gap:8px;font-size:var(--fs-label);color:var(--muted)}
+.pv-sum li b{margin-left:auto;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+.wk .wk-s{display:flex;gap:8px;align-items:center}
+.pv-n{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.rv-pv{margin:6px 0 0}
+.pv-t{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-label);color:var(--muted)}
+
+/* hover on a work in the map: the rest fades, its connections stay */
+.mcanvas .mapsvg .node,.mcanvas .mapsvg .lk{transition:opacity .18s ease}
+.mcanvas .mapsvg.hov .node:not(.hv),.mcanvas .mapsvg.hov .lk:not(.hv){opacity:.12!important}
+.mcanvas .mapsvg.hov .node.hv,.mcanvas .mapsvg.hov .lk.hv{opacity:1!important}
+
+/* Softer desktop, closer to the visitor app: the grid lines stay straight, the objects you touch get round corners */
+:root{--r-s:8px;--r-m:14px;--r-l:20px}
+.mzoom,.m3d{border-radius:999px;overflow:hidden;background:var(--paper);border:1px solid var(--rule)}
+.mzoom button,.m3d button{border:0!important;border-radius:0}
+.mzoom button+button,.m3d button+button{border-left:1px solid var(--rule)!important}
+.mzoom button:first-child,.m3d button:first-child{padding-left:14px}
+.mzoom button:last-child,.m3d button:last-child{padding-right:14px}
+.mside,.dl-chk{border-radius:50%}
+.toast{border-radius:999px;padding:0 8px 0 20px}
+.dd-list{border-radius:var(--r-m);overflow:hidden;box-shadow:0 10px 30px rgba(11,11,11,.08)}
+.modal{border-radius:var(--r-l)}
+.edit-box input,.edit-box textarea,.modal .mf input,.modal .mf textarea,.modal .heading-edit input{border-radius:var(--r-s)}
+.wk-q{border-radius:999px;padding:0 16px}
+.dl-th,.dl-th svg,.dl-th img{border-radius:var(--r-m);overflow:hidden}
+.pv-pages img,.pv-doc{border-radius:var(--r-m)}
+.vsh-lab{border-radius:var(--r-l)}
+.plan .m{border-radius:50%}
+input[type=checkbox]{border-radius:4px}
+.segs{border-radius:999px;overflow:hidden}
+.mpanel .segs{border-radius:var(--r-m)}
+.dl-fold{border-radius:var(--r-l);overflow:hidden}
+.sty-opt{border-radius:999px}
+.sty-opt.big,.sty-opt.fam,.sty-opt.tile,.sty-tp{border-radius:var(--r-m)}
+.sty-opt .sw{border-radius:50%}
+.sty-tp .sw i{border-radius:50%;margin-right:-4px}
+.sty-prev .dv-prev,.sty-prev>div:not(.sty-pvbar){border-radius:var(--r-l)}
+.drop{border-radius:var(--r-l)}

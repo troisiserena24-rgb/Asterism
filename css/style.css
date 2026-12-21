@@ -206,8 +206,8 @@ svg.ast.ast-or line{stroke:var(--accent,#FF5A28)}
 .intro2 .i2-d{grid-column:7/13;position:static;margin:0;font-size:clamp(22px,2vw,30px);line-height:1.15;letter-spacing:-.01em;text-wrap:pretty}
 /* footer: claim, menu, language, a line of credits */
 .foot{position:relative;z-index:3;background:var(--ink);color:var(--paper);display:grid;grid-template-columns:repeat(12,1fr);column-gap:16px;row-gap:40px;padding:48px var(--gutter) 32px}
-.foot .f-claim{grid-column:1/7;margin:0;font-size:clamp(24px,2.4vw,36px);line-height:1.05;letter-spacing:-.02em}
-.foot .f-menu{grid-column:7/11;display:flex;flex-direction:column;gap:8px}
+.foot .f-claim{grid-column:1/6;margin:0;font-size:clamp(24px,2.4vw,36px);line-height:1.05;letter-spacing:-.02em}
+.foot .f-menu{grid-column:6/9;display:flex;flex-direction:column;gap:8px}
 .foot .f-menu a{color:var(--paper);text-decoration:none;font-size:18px;text-transform:uppercase;letter-spacing:.02em}
 .foot .f-menu a:hover{color:var(--accent)}
 .foot .f-lang{grid-column:11/13;justify-self:end;align-self:start}
@@ -221,3 +221,70 @@ svg.ast.ast-or line{stroke:var(--accent,#FF5A28)}
 .intro2 .i2-l{grid-column:1/7}
 .hero .intro{margin-top:72px}
 
+
+/* footer: newsletter and Instagram */
+.foot .f-news{grid-column:9/13;display:flex;flex-direction:column;gap:18px}
+.foot .f-lab{display:block;font-size:18px;text-transform:uppercase;letter-spacing:.02em}
+.foot .f-sub{margin:4px 0 12px;font-size:14px;color:rgba(242,241,238,.55)}
+.foot .f-row{display:flex;border-bottom:1px solid rgba(242,241,238,.5)}
+.foot .f-row input{flex:1;min-width:0;background:none;border:0;color:var(--paper);font:inherit;font-size:18px;padding:8px 0;outline:none}
+.foot .f-row input::placeholder{color:rgba(242,241,238,.45)}
+.foot .f-row input.bad{color:var(--accent)}
+.foot .f-row button{all:unset;cursor:pointer;font-size:14px;text-transform:uppercase;letter-spacing:.04em;padding:8px 0 8px 16px}
+.foot .f-row button:hover,.foot .f-row button:focus-visible{color:var(--accent)}
+.foot .f-row:focus-within{border-bottom-color:var(--paper)}
+.foot .f-ok{margin:0;font-size:18px}
+.foot .f-ig{color:var(--paper);text-decoration:none;font-size:18px;text-transform:uppercase;letter-spacing:.02em;align-self:flex-start}
+.foot .f-ig:hover{color:var(--accent)}
+
+/* How it works, told in four steps while you scroll: the text on the left, on the right a small plan that builds itself */
+.how{position:relative;z-index:3;height:420vh;padding:0 var(--gutter);background:var(--paper)} /* covers the big asterisk so the drawing reads clean */
+.how-in{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:repeat(12,1fr);column-gap:16px;align-items:center}
+.how-k{position:absolute;top:120px;left:0;margin:0}
+.how-list{grid-column:1/6;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:18px}
+.how-s{display:grid;grid-template-columns:64px 1fr;column-gap:8px;cursor:pointer;color:rgba(11,11,11,.22);transition:color .4s ease}
+.how-s .no{font-size:18px;padding-top:12px;color:inherit;transition:color .4s ease}
+.how-s h3{margin:0;font-weight:400;font-size:clamp(28px,3vw,44px);line-height:1.05;letter-spacing:-.02em}
+.how-s p{grid-column:2;margin:0;max-height:0;opacity:0;overflow:hidden;font-size:20px;line-height:1.3;color:var(--ink);transition:max-height .5s ease,opacity .4s ease,margin .4s ease}
+.how-s.on{color:var(--ink)}
+.how-s.on .no{color:var(--accent)}
+.how-s.on p{max-height:140px;opacity:1;margin-top:14px}
+.how-s:hover:not(.on){color:rgba(11,11,11,.45)}
+.how-v{grid-column:7/13;width:100%;max-height:78vh;justify-self:center}
+.how-bar{position:absolute;left:0;bottom:56px;width:calc((100% - 11 * 16px) / 12 * 5 + 4 * 16px);height:1px;background:rgba(11,11,11,.18)}
+.how-bar i{display:block;height:100%;width:0;background:var(--ink)}
+/* the drawing */
+.how-v .lk,.how-v .route,.how-v .pl{stroke-linecap:butt}
+.how-v .doc rect,.how-v .doc line,.how-v .doc path{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}
+.how-v .doc{transition:opacity .5s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.how-v .d1{transform:translate(-30px,10px) rotate(-6deg);transform-origin:225px 290px}
+.how-v .d3{transform:translate(30px,-6px) rotate(5deg);transform-origin:377px 324px}
+.how-v .pl{fill:none;stroke:var(--ink);stroke-width:1.5;opacity:.45;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.4s ease}
+.how-v .st line{stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
+.how-v .st{transform:scale(0);transition:transform .5s cubic-bezier(.3,1.6,.5,1);transition-delay:calc(var(--i) * 70ms)}
+.how-v .lk{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .8s ease,opacity .4s ease,stroke .3s ease;transition-delay:calc(var(--i) * 80ms)}
+.how-v .route{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.4s ease}
+.how-v .me{fill:var(--accent);transform:scale(0);transform-origin:178px 392px;transition:transform .4s ease}
+.how[data-step="0"] .docs .doc{opacity:1}
+.how:not([data-step="0"]) .docs .doc{opacity:0;transform:translate(0,30px) scale(.92)}
+.how:not([data-step="0"]) .pl{stroke-dashoffset:0}
+.how:not([data-step="0"]) .st{transform:scale(1)}
+.how[data-step="2"] .lk,.how[data-step="3"] .lk{stroke-dashoffset:0}
+.how[data-step="2"] .lk.hl{stroke:var(--accent);stroke-width:3}
+.how[data-step="3"] .lk{opacity:.3;transition-delay:0s}
+.how[data-step="3"] .route{stroke-dashoffset:0}
+.how[data-step="3"] .me{transform:scale(1);animation:howme 1.6s ease-in-out .9s infinite}
+@keyframes howme{50%{transform:scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.how-v *,.how-s,.how-s p{transition:none!important;animation:none!important}}
+@media (max-width:760px){
+  .how{height:400vh;padding:0 16px}
+  .how-in{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;align-items:start;padding:calc(var(--head) + var(--tick) + 24px) 0 48px;box-sizing:border-box}
+  .how-s{grid-template-columns:36px 1fr}
+  .how-s .no{font-size:15px;padding-top:6px}
+  .how-k{position:static;grid-row:1;margin-bottom:8px}
+  .how-v{grid-column:1;grid-row:2;max-height:44vh;align-self:center}
+  .how-list{grid-column:1;grid-row:3;gap:0;width:100%}
+  .how-s:not(.on){display:none}
+  .how-s p{font-size:18px}
+  .how-bar{bottom:24px;width:100%}
+}
