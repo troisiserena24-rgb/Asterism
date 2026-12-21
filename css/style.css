@@ -237,47 +237,46 @@ svg.ast.ast-or line{stroke:var(--accent,#FF5A28)}
 .foot .f-ig{color:var(--paper);text-decoration:none;font-size:18px;text-transform:uppercase;letter-spacing:.02em;align-self:flex-start}
 .foot .f-ig:hover{color:var(--accent)}
 
-/* How it works: four stars that light up one after the other while you scroll, joined like the map's constellation */
+/* How it works: four columns like the map's labels, each with a leader line down to its star; the stars light up one after the other and join into a constellation */
 .how{position:relative;z-index:3;height:400vh;padding:0 var(--gutter);background:var(--paper)} /* covers the big asterisk */
-.how-in{position:sticky;top:0;height:100vh;box-sizing:border-box;padding:calc(var(--head) + var(--tick) + 40px) 0 96px;display:flex;flex-direction:column}
-.how-k{margin:0}
-.how-c{position:relative;flex:1;margin:56px 6% 90px}
-.how-ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.how-ln line{stroke:var(--ink);stroke-width:1.2;opacity:.12;transition:opacity .5s ease}
-.how-ln line.lit{opacity:1}
-.how-ln line.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);opacity:1;transition:stroke-dashoffset .9s ease}
-.how-ln line.draw.lit{stroke-dashoffset:0}
-.how-list{list-style:none;margin:0;padding:0}
-.how-s{position:absolute;left:var(--x);top:var(--y);width:0;height:0;cursor:pointer}
-.how-st{position:absolute;left:-22px;top:-22px;width:44px;height:44px;overflow:visible;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
-.how-st line{stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
-.how-s{opacity:.16;transition:opacity .5s ease}
-.how-s.lit{opacity:1}
-.how-s.on .how-st{transform:scale(1.35)}
+.how-in{position:sticky;top:0;height:100vh;box-sizing:border-box;padding:calc(var(--head) + var(--tick) + 40px) 0 72px;display:flex;flex-direction:column}
+.how-k{margin:0 0 28px}
+.how-c{position:relative;flex:1}
+.how-ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.how-ln line{stroke:var(--ink);stroke-width:1.4;transition:opacity .5s ease,stroke .4s ease}
+.how-ln .ghost{opacity:.1}
+.how-ln .lead{stroke-width:1;opacity:.14}
+.how-ln .lead.lit{opacity:.55}
+.how-ln .draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 1s cubic-bezier(.6,0,.2,1)}
+.how-ln .draw.lit{stroke-dashoffset:0}
+.how-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);column-gap:16px;height:100%}
+.how-s{position:relative;border-top:1px solid var(--rule);padding-top:14px;cursor:pointer;color:rgba(11,11,11,.26);transition:color .5s ease}
+.how-s.lit{color:rgba(11,11,11,.5)}
+.how-s.on{color:var(--ink)}
+.how-t .no{display:block;font-size:var(--fs-label,15px);letter-spacing:.03em;margin-bottom:22px;transition:color .4s ease}
+.how-s.on .no{color:var(--accent)}
+.how-t h3{margin:0;font-weight:400;font-size:clamp(26px,2.5vw,40px);line-height:1.04;letter-spacing:-.02em;max-width:11ch}
+.how-t p{margin:16px 0 0;font-size:18px;line-height:1.3;max-width:24ch}
+.how-st{position:absolute;left:var(--sx);top:var(--sy);width:72px;height:72px;margin:-36px 0 0 -36px;overflow:visible;opacity:.18;transition:opacity .5s ease,transform .6s cubic-bezier(.3,1.5,.5,1)}
+.how-st line{stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;transition:stroke .4s ease}
+.how-s.lit .how-st{opacity:1}
+.how-s.on .how-st{transform:scale(1.18)}
 .how-s.on .how-st line{stroke:var(--accent)}
-.how-t{position:absolute;bottom:30px;left:-12px;width:min(320px,26vw);transition:transform .5s ease}
-.how-s.r .how-t{left:auto;right:-12px;text-align:right}
-.how-s.b .how-t{bottom:auto;top:30px}
-.how-t{text-shadow:0 0 6px var(--paper),0 0 6px var(--paper),0 0 3px var(--paper)}
-.how-t .no{display:block;font-size:13px;letter-spacing:.04em;margin-bottom:4px}
-.how-s.on .how-t .no{color:var(--accent)}
-.how-t h3{margin:0;font-weight:400;font-size:13px;letter-spacing:.06em;text-transform:uppercase;line-height:1.25}
-.how-s.on .how-t h3{font-size:clamp(22px,2.1vw,32px);letter-spacing:-.01em;text-transform:none;line-height:1.08}
-.how-t p{margin:10px 0 0;font-size:18px;line-height:1.3;max-height:0;opacity:0;overflow:hidden;transition:opacity .4s ease,max-height .5s ease}
-.how-s.on .how-t p{max-height:120px;opacity:1}
-.how-s:hover:not(.lit){opacity:.4}
-.how-bar{position:absolute;left:0;right:0;bottom:56px;height:1px;background:rgba(11,11,11,.14)}
+.how-s:hover:not(.on){color:rgba(11,11,11,.6)}
+.how-bar{position:absolute;left:0;right:0;bottom:40px;height:1px;background:rgba(11,11,11,.12)}
 .how-bar i{display:block;height:100%;width:0;background:var(--ink)}
 @media (prefers-reduced-motion:reduce){.how *{transition:none!important}}
 @media (max-width:760px){
   .how{padding:0 16px}
-  .how-in{padding:calc(var(--head) + var(--tick) + 20px) 0 56px}
-  .how-c{margin:56px 4% 24px}
-  .how-s{left:var(--mx);top:var(--my)}
-  .how-s .how-t,.how-s.r .how-t,.how-s.b .how-t{top:auto;bottom:auto;right:auto;left:calc((36 - var(--mxn)) * .8vw);transform:translateY(-50%);text-align:left}
-  .how-s .how-t{top:0}
-  .how-t{width:58vw}
-  .how-s.on .how-t h3{font-size:22px}
-  .how-t p{font-size:16px}
-  .how-bar{bottom:28px}
+  .how-in{padding:calc(var(--head) + var(--tick) + 20px) 0 48px}
+  .how-c{margin:12px 0 16px}
+  .how-list{display:block;position:relative}
+  .how-s{position:absolute;left:var(--mx);top:var(--my);width:0;height:0;border:0;padding:0}
+  .how-st{left:0;top:0;width:48px;height:48px;margin:-24px 0 0 -24px}
+  .how-t{position:absolute;left:calc((40 - var(--mxn)) * (100vw - 32px) / 100);top:0;transform:translateY(-50%);width:calc(60vw - 32px)}
+  .how-t .no{margin-bottom:6px}
+  .how-t h3{font-size:24px;max-width:none}
+  .how-t p{font-size:16px;margin-top:8px;max-width:none}
+  .how-s:not(.on) .how-t p{display:none}
+  .how-bar{bottom:24px}
 }
