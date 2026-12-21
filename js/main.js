@@ -72,10 +72,19 @@ if(reduce){draw(0);addEventListener('resize',()=>draw(0));}else requestAnimation
     steps.forEach(s => s.classList.toggle('on', s === e.target)); }), { rootMargin: '-45% 0px -45% 0px' });
   steps.forEach(s => io.observe(s)); steps[0].classList.add('on'); })();
 
-/* How it works: the step follows the scroll; a step's title takes you to it */
-(() => { const how = document.querySelector('.how'); if (!how) return; const steps = [...how.querySelectorAll('.how-s')], bar = how.querySelector('.how-bar i'), N = steps.length;
-  how.dataset.step = -1; const upd = () => { const total = how.offsetHeight - innerHeight, p = Math.min(1, Math.max(0, -how.getBoundingClientRect().top / (total || 1))), s = Math.min(N - 1, Math.floor(p * N));
-    if (how.dataset.step !== String(s)) { how.dataset.step = s; steps.forEach((el, i) => el.classList.toggle('on', i === s)); } if (bar) bar.style.width = (p * 100).toFixed(1) + '%'; };
-  steps.forEach((el, i) => { el.setAttribute('tabindex', '0'); const go = () => { const total = how.offsetHeight - innerHeight; scrollTo({ top: how.offsetTop + (i + .5) / N * total, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+/* How it works: the step follows the scroll; the stars before it stay lit and the line to the new one draws itself */
+(() => { const how = document.querySelector('.how'); if (!how) return; const steps = [...how.querySelectorAll('.how-s')], bar = how.querySelector('.how-bar i'), ln = how.querySelector('.how-ln'), N = steps.length, NS = 'http://www.w3.org/2000/svg';
+  const lay = () => { const c = ln.getBoundingClientRect(); ln.setAttribute('viewBox', `0 0 ${c.width} ${c.height}`); ln.innerHTML = '';
+    const P = steps.map(s => { const r = s.getBoundingClientRect(); return [r.left - c.left, r.top - c.top]; });
+    // the faint whole shape first, then the path of the steps on top
+    const add = (a, b, cls) => { const l = document.createElementNS(NS, 'line'); l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]); l.setAttribute('class', cls); l.style.setProperty('--len', Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(1)); ln.appendChild(l); return l; };
+    for (let i = 0; i < N - 1; i++) add(P[i], P[i + 1], 'ghost');
+    if (N > 3) add(P[0], P[2], 'ghost');
+    for (let i = 0; i < N - 1; i++) add(P[i], P[i + 1], 'draw').dataset.l = i;
+    paint(+how.dataset.step); };
+  const paint = s => { steps.forEach((el, i) => { el.classList.toggle('on', i === s); el.classList.toggle('lit', i <= s); }); ln.querySelectorAll('.draw').forEach(l => l.classList.toggle('lit', +l.dataset.l < s)); };
+  const upd = () => { const total = how.offsetHeight - innerHeight, p = Math.min(1, Math.max(0, -how.getBoundingClientRect().top / (total || 1))), s = Math.min(N - 1, Math.floor(p * N));
+    if (how.dataset.step !== String(s)) { how.dataset.step = s; paint(s); } if (bar) bar.style.width = (p * 100).toFixed(1) + '%'; };
+  steps.forEach((el, i) => { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); const go = () => { const total = how.offsetHeight - innerHeight; scrollTo({ top: how.offsetTop + (i + .5) / N * total, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
     el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
-  addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd(); })();
+  how.dataset.step = 0; addEventListener('scroll', upd, { passive: true }); addEventListener('resize', lay); lay(); upd(); })();
