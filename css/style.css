@@ -237,32 +237,26 @@ svg.ast.ast-or line{stroke:var(--accent,#FF5A28)}
 .foot .f-ig{color:var(--paper);text-decoration:none;font-size:18px;text-transform:uppercase;letter-spacing:.02em;align-self:flex-start}
 .foot .f-ig:hover{color:var(--accent)}
 
-/* How it works: four columns like the map's labels, each with a leader line down to its star; the stars light up one after the other and join into a constellation */
+/* How it works: the orange grid of the platform's pages; while you scroll its squares fill in, a quarter for every step, until the asterisk is whole */
 .how{position:relative;z-index:3;height:320vh;padding:0 var(--gutter);background:var(--paper)} /* covers the big asterisk */
-.how-in{position:sticky;top:0;height:100vh;box-sizing:border-box;padding:calc(var(--head) + var(--tick) + 40px) 0 72px;display:flex;flex-direction:column}
-.how-k{margin:0 0 28px}
-.how-c{position:relative;height:min(46vh,400px);margin:auto 0}
-.how-ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.how-ln line{stroke:var(--ink);stroke-width:1;transition:opacity .5s ease,stroke .4s ease}
-.how-ln .ghost{opacity:.1}
-.how-ln .lead{stroke-width:1;opacity:.1}
-.how-ln .lead.lit{opacity:.3}
-.how-ln .draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 1s cubic-bezier(.6,0,.2,1)}
-.how-ln .draw.lit{stroke-dashoffset:0}
-.how-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);column-gap:16px;height:100%}
-.how-s{position:relative;border-top:1px solid var(--line);padding-top:12px;cursor:pointer;color:rgba(11,11,11,.26);transition:color .5s ease}
-.how-s.lit{color:rgba(11,11,11,.5)}
+.how-in{position:sticky;top:0;height:100vh;box-sizing:border-box;padding:calc(var(--head) + var(--tick) + 40px) 0 56px;display:grid;grid-template-columns:repeat(12,1fr);column-gap:16px;grid-template-rows:auto 1fr;align-items:center}
+.how-k{grid-column:1/-1;margin:0;align-self:start}
+.how-list{grid-column:1/6;list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.how-s{display:grid;grid-template-columns:48px 1fr;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer;color:rgba(11,11,11,.3);transition:color .4s ease}
+.how-s.lit{color:rgba(11,11,11,.55)}
 .how-s.on{color:var(--ink)}
-.how-t .no{display:block;font-size:13px;letter-spacing:.03em;margin-bottom:12px;transition:color .4s ease}
+.how-s .no{font-size:13px;letter-spacing:.03em;padding-top:5px;transition:color .4s ease}
 .how-s.on .no{color:var(--accent)}
-.how-t h3{margin:0;font-weight:400;font-size:20px;line-height:1.2;letter-spacing:-.01em;max-width:18ch}
-.how-t p{margin:8px 0 0;font-size:15px;line-height:1.35;max-width:28ch}
-.how-st{position:absolute;left:var(--sx);top:var(--sy);width:30px;height:30px;margin:-15px 0 0 -15px;overflow:visible;opacity:.18;transition:opacity .5s ease,transform .6s cubic-bezier(.3,1.5,.5,1)}
-.how-st line{stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;transition:stroke .4s ease}
-.how-s.lit .how-st{opacity:1}
-
-.how-s.on .how-st line{stroke:var(--accent)}
+.how-t h3{margin:0;font-weight:400;font-size:22px;line-height:1.2;letter-spacing:-.01em}
+.how-t p{margin:0;font-size:16px;line-height:1.35;max-width:36ch;max-height:0;opacity:0;overflow:hidden;transition:max-height .5s ease,opacity .4s ease,margin .4s ease}
+.how-s.on .how-t p{max-height:90px;opacity:1;margin-top:8px}
 .how-s:hover:not(.on){color:rgba(11,11,11,.6)}
+/* the grid: 15 × 9 squares, as in the header of every page, here all in black */
+.how-g{grid-column:7/13;justify-self:end;position:relative;width:min(100%,calc((100vh - var(--head) - var(--tick) - 200px) * 15 / 9));aspect-ratio:15/9;
+  --c:calc(100% / 15);background-image:linear-gradient(to bottom,var(--ink) 1px,transparent 1px),linear-gradient(to right,var(--ink) 1px,transparent 1px);
+  background-size:calc(100% / 15) calc(100% / 9);border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);box-sizing:border-box}
+.how-g i{position:absolute;left:calc(var(--x) * 100% / 15);top:calc(var(--y) * 100% / 9);width:calc(100% / 15);height:calc(100% / 9);background:var(--ink);opacity:.08;transition:opacity .25s ease,background .25s ease}
+.how-g i.on{opacity:1}
 /* two scroll bars, mirrored on the page's edges: a black block that slides down one step at a time */
 .how-bar{position:absolute;top:calc(var(--head) + var(--tick));bottom:0;width:10px;background:rgba(11,11,11,.06)}
 .how-bar.l{left:calc(-1 * var(--gutter))}
@@ -271,16 +265,12 @@ svg.ast.ast-or line{stroke:var(--accent,#FF5A28)}
 @media (prefers-reduced-motion:reduce){.how *{transition:none!important}}
 @media (max-width:760px){
   .how{padding:0 16px}
-  .how-in{padding:calc(var(--head) + var(--tick) + 20px) 0 48px}
-  .how-c{margin:12px 0 16px;flex:1;height:auto}
-  .how-list{display:block;position:relative}
-  .how-s{position:absolute;left:var(--mx);top:var(--my);width:0;height:0;border:0;padding:0}
-  .how-st{left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px}
-  .how-t{position:absolute;left:calc((40 - var(--mxn)) * (100vw - 32px) / 100);top:0;transform:translateY(-50%);width:calc(60vw - 32px)}
-  .how-t .no{margin-bottom:6px}
-  .how-t h3{font-size:19px;max-width:none}
-  .how-t p{font-size:15px;margin-top:6px;max-width:none}
-  .how-s:not(.on) .how-t p{display:none}
+  .how-in{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;align-items:start;row-gap:28px;padding:calc(var(--head) + var(--tick) + 20px) 0 40px}
+  .how-g{grid-column:1;grid-row:2;justify-self:stretch;width:100%}
+  .how-list{grid-column:1;grid-row:3}
+  .how-s{grid-template-columns:36px 1fr;padding:10px 0}
+  .how-t h3{font-size:18px}
+  .how-t p{font-size:15px}
   .how-bar{width:6px}
   .how-bar.l{left:-16px}
   .how-bar.r{right:-16px}

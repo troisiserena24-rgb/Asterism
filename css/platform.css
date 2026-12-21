@@ -2666,3 +2666,16 @@ input[type=checkbox]{border-radius:4px}
 .sty-tp .sw i{border-radius:50%;margin-right:-4px}
 .sty-prev .dv-prev,.sty-prev>div:not(.sty-pvbar){border-radius:var(--r-l)}
 .drop{border-radius:var(--r-l)}
+
+/* 02 Spaces: the numbers on a room layout can be dragged */
+.roomplan.movable .spot.mv{cursor:grab;touch-action:none;user-select:none}
+.roomplan.movable .spot.mv.drag{cursor:grabbing;background:var(--accent);border-color:var(--accent);color:var(--paper);z-index:3;transform:translate(-50%,-50%) scale(1.15)}
+
+/* uploading: a clear name for every file, then the curator starts the extraction */
+.drop-name{margin:12px 0 0;color:var(--muted);max-width:42ch}
+.extract{display:flex;align-items:center;gap:16px;margin:18px 0 6px}
+.extract .t-body{color:var(--muted)}
+
+/* room layouts drawn from the line plan (the numbers are ours, so they follow the exhibition's numbering and can move) */
+.roomplan.movable .spot,.roomplan.numbered .spot{width:3.4%;min-width:22px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font-size:clamp(10px,.9vw,14px)}
+.roomplan.movable img,.roomplan.numbered img{opacity:.6}

@@ -20,11 +20,18 @@ try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = bl
 if (S && S.sp) { const keep = x => !/Giardini|Artiglierie/.test((x && (x.name || x.kind)) || ''); if (Array.isArray(S.sp.venues)) S.sp.venues = S.sp.venues.filter(keep); if (Array.isArray(S.sp.files)) S.sp.files = S.sp.files.filter(keep); }
 // proximity is no longer a relation: the visitor already perceives which works stand side by side
 try { if (S.links) S.links = S.links.filter(l => l.type !== 'proximity'); if (S.xlinks) S.xlinks = S.xlinks.filter(l => l.type !== 'proximity'); } catch (e) {}
+// the numbers of Room 2 go on from Room 1 (two works): projects saved when they started at 1 move up to match
+try { if (S.wo && Array.isArray(S.wo.works) && !S.posV) { const ref = {}; (D.works.list || []).forEach(w => { ref[w.artist] = w.pos; });
+  S.wo.works.forEach(w => { if (w.pos && ref[w.artist] && +w.pos === ref[w.artist] - 2) w.pos = ref[w.artist]; }); S.posV = 1; localStorage.setItem(KEY, JSON.stringify(S)); } } catch (e) {}
+// where the curator moved the works on a room layout (02 Spaces): kept per project, on top of the positions read from the plan
+const SPOTS0 = {}; Object.entries(D.plans || {}).forEach(([k, p]) => { if (p.spots) SPOTS0[k] = JSON.parse(JSON.stringify(p.spots)); });
+const applySpots = () => { Object.entries(SPOTS0).forEach(([k, sp]) => { D.plans[k].spots = Object.assign(JSON.parse(JSON.stringify(sp)), ((S && S.spotOv) || {})[k] || {}); }); };
 if (new URLSearchParams(location.search).has('new')) { S = blank(); history.replaceState(null, '', location.pathname); }
 // the visitor's page never writes: on a visitor's phone there is no project, so it reads the published one (here, the case study)
 if (PAGE === 'visit' && !(S.wo && S.wo.works && S.wo.works.length)) { S.wo = { files: [], works: clone(D.works.list) };
   // what the curator published (here: the case study as it was published), so a phone sees the same map as the desktop
   const PUB = window.AST_PUB; if (PUB) ['links', 'xlinks', 'lay', 'style', 'mapCat', 'mapType', 'route'].forEach(k => { if (PUB[k] !== undefined) S[k] = clone(PUB[k]); }); if (S.links) S.links = S.links.filter(l => l.type !== 'proximity'); if (S.xlinks) S.xlinks = S.xlinks.filter(l => l.type !== 'proximity'); }
+applySpots();
 /* simulated "why is it here" and "artist's thought" for the case study (js/sim-texts.js): fill only empty fields, once, and mark them as simulated */
 (() => { const SIM = window.AST_SIM || {}; const fill = w => { const t = SIM[w.artist]; if (!t) return; w.sim = w.sim || {};
   ['why', 'thought'].forEach(k => { if (!(w[k] || '').trim() && t[k]) { w[k] = t[k]; w.sim[k] = 1; } }); };
@@ -223,9 +230,15 @@ function dropzone(formats) {
       <span class="up">${UP}</span><span class="big">Drag your files here</span>
       <button class="btn" data-choose>or choose from your computer</button>
       <span class="t-body">${formats}</span></div>
-    <p class="reading-msg t-body">Asterism is reading your files…</p></div>`;
+    <p class="reading-msg t-body">Asterism is reading your files…</p></div>
+    <p class="drop-name t-body">${{ exhibition: 'Give every file a clear name, such as curatorial_text.pdf or press_release.docx. Asterism understands from the name what each file holds.', spaces: 'Give every file a clear name, such as plan_corderie.pdf or layout_room_2.png. Asterism understands from the name what each file holds.', works: 'Give every file a clear name, such as list_of_works.xlsx or captions_room_2.docx. Asterism understands from the name what each file holds.' }[PAGE] || ''}</p>`;
 }
 function files(list, expected, introEmpty, introFull, note) {
+  const pend = !!(S.pend && S.pend[PAGE]); if (pend && !list.length) delete S.pend[PAGE];
+  // uploaded but not read yet: the curator starts the extraction, then checks what Asterism filled in
+  if (list.length && pend) return `<p class="intro t-body">${X('Files uploaded. Asterism will read them and fill in the sections below, then you can check and correct everything.', 'File caricati. Asterism li leggerà e compilerà le sezioni qui sotto, poi potrai controllare e correggere tutto.')}</p><div class="files">${list.map((f, i) =>
+    `<div class="frow"><span class="kind">${esc(f.kind)}</span><span class="t-body">${esc(f.name)}</span><span class="stat opt">${X('Uploaded', 'Caricato')}</span><button class="ib" data-del-file="${i}" aria-label="Delete ${esc(f.name)}">${BIN}</button></div>`).join('')}</div>
+    <div class="extract"><button type="button" class="btn primary" data-extract>${X('Extract the data', 'Estrai i dati')}</button><span class="t-body">${X('It takes a few seconds', 'Ci vuole qualche secondo')}</span></div>`;
   if (list.length) return `<p class="intro t-body">${introFull}</p><div class="files">${list.map((f, i) =>
     `<div class="frow"><span class="kind">${esc(f.kind)}</span><span class="t-body">${esc(f.name)}</span><button class="link stat" data-preview="${{ exhibition: 'ex', spaces: 'sp', works: 'wo' }[PAGE]}:${i}" title="Open a preview of ${esc(f.name)}">Read</button><button class="ib" data-del-file="${i}" aria-label="Delete ${esc(f.name)}">${BIN}</button></div>`).join('')}</div>`;
   return `<p class="intro t-body">${introEmpty}</p><div class="files">${expected.map(([k, d, s]) =>
@@ -318,7 +331,11 @@ function plansGallery() {
   const shown = all.filter(p => ok(p));
   const [rv, rn] = FP.room ? FP.room.split('|') : [];
   const box = p => { const d = D.plans[p.key];
-    if (p.kind === 'room') return mapbox(d.w / d.h, `<div class="roomplan"><img src="${d.src}" alt="Layout of ${esc(p.cap)}, not to scale"></div>`, `${esc(p.cap)} · ${X('room layout', 'pianta della sala')}`);
+    if (p.kind === 'room') { const ws = ((S.wo && S.wo.works) || []).filter(w => !w.removed && w.pos && d.spots && d.spots[w.pos] && (w.rooms || []).some(r => r[0] === d.room[0] && r[1] === d.room[1]));
+      const moved = Object.keys(((S.spotOv || {})[p.key]) || {}).length;
+      const dots = ws.map(w => { const [sx, sy] = d.spots[w.pos]; return `<button type="button" class="spot mv" style="left:${(sx / d.w * 100).toFixed(2)}%;top:${(sy / d.h * 100).toFixed(2)}%" data-spmove="${p.key}|${w.pos}" title="${esc(w.artist)}" aria-label="${w.pos} · ${esc(w.artist)}">${w.pos}</button>`; }).join('');
+      const cap = ws.length ? `${esc(p.cap)} · ${X('drag a number to move the work', 'trascina un numero per spostare l’opera')}${moved ? ` · <button class="link" data-spreset="${p.key}">${X('Back to the plan’s positions', 'Torna alle posizioni della pianta')}</button>` : ''}` : `${esc(p.cap)} · ${X('room layout', 'pianta della sala')}`;
+      return mapbox(d.w / d.h, `<div class="roomplan movable"><img src="${d.line || d.src}" alt="Layout of ${esc(p.cap)}, not to scale">${dots}</div>`, cap); }
     // a chosen room is marked in black on the venue plan, the others stay grey
     const used = FP.room ? new Set([+rn]) : null;
     return mapbox(d.w / d.h, plan(p.key, FP.room ? 'placement' : 'rooms', used), `${esc(p.cap)} · ${X('plan', 'pianta')}`); };
@@ -542,7 +559,7 @@ function dvMap(o = {}) {
     for (const b of [.16, -.16, .26, -.26, .36, -.36, .08, -.08]) { const C = V.curve(A, B, b, 40, 40); let d = 1e9;
       for (let i = 0; i <= 30; i++) { const p = C.at(i / 30); others.forEach(q => { d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1])); }); }
       if (d > 110) return b; if (d > bd) { bd = d; best = b; } } return best; };
-  let g = `<g transform="${rot ? `translate(${PH},0) rotate(90)` : ''}"><image href="${plan.src}" width="${PW}" height="${PH}" opacity="${DV_PLAN[st.plan] * (dark ? .7 : 1)}" ${dark ? 'style="filter:invert(1)"' : ''}/></g>`;
+  let g = `<g transform="${rot ? `translate(${PH},0) rotate(90)` : ''}"><image href="${plan.line || plan.src}" width="${PW}" height="${PH}" opacity="${DV_PLAN[st.plan] * (dark ? .7 : 1)}" ${dark ? 'style="filter:invert(1)"' : ''}/></g>`;
   TH.forEach(l => { const c = col(l), op = tOp(l);
     g += (op < 1 ? `<g opacity="${op}">` : '<g>') + V.thread(P(l.a), P(l.b), dvTL(l), { k: 2 * z, w: 1.4 * dvKL() * wt(l), bend: 0, contrast: F.con, ra: 50 * z, rb: 50 * z, attr: c ? ` style="--ink:${c}"` : '' }) + '</g>'; });
   g += dvThemes(TH, Object.fromEntries(live.map(w => [w.artist, P(w.artist)])), 24 * z, 60 * z, sel);
@@ -2021,7 +2038,7 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
       const spots = inRoom.map(w => { const [sx, sy] = p.spots[w.pos], at = `left:${(sx / p.w * 100).toFixed(2)}%;top:${(sy / p.h * 100).toFixed(2)}%`;
         if (!match(w)) return '';
         return `<button class="spot" style="left:${(sx / p.w * 100).toFixed(2)}%;top:${(sy / p.h * 100).toFixed(2)}%" data-details="${S.wo.works.indexOf(w)}" title="${esc(w.artist)}" aria-label="${w.pos} · ${esc(w.artist)}">${w.pos}</button>`; }).join('');
-      return mapbox(p.w / p.h, `<div class="roomplan ${anyF ? 'only' : ''}"><img src="${p.src}" alt="Layout of ${esc(short(x.v))} · Room ${x.r}, not to scale">${spots}</div>`, `${esc(short(x.v))} · Room ${x.r} · layout, click a number`); };
+      return mapbox(p.w / p.h, `<div class="roomplan numbered ${anyF ? 'only' : ''}"><img src="${p.line || p.src}" alt="Layout of ${esc(short(x.v))} · Room ${x.r}, not to scale">${spots}</div>`, `${esc(short(x.v))} · Room ${x.r} · layout, click a number`); };
     // with filters on, only what matches stays: the most specific map (a room with its layout replaces the venue plan), only the rooms that hold matching works
     const anyF = !!(F.venue || F.room || F.core || F.q || F.status);
     const roomMaps = rooms.map(roomPlan).filter(Boolean);
@@ -2237,6 +2254,19 @@ function fitPhone() { const ph = document.querySelector('.pb-phone'), pb = docum
   document.body.style.setProperty('--pbtop', Math.round(pb.getBoundingClientRect().top) + 'px');
   const top = ph.getBoundingClientRect().top, z = Math.max(.4, Math.min(1, (innerHeight - 56 - 24 - top) / ph.offsetHeight)); ph.style.zoom = z.toFixed(3); }
 addEventListener('resize', () => fitPhone());
+// 02 Spaces: drag a work's number on the room layout to move it; the new place is used by the map, the style and the visitor's page
+(() => { let M = null;
+  document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-spmove]'); if (!b || e.button !== 0) return; e.preventDefault();
+    const [k, pos] = b.dataset.spmove.split('|'); M = { b, k, pos, box: b.parentElement.getBoundingClientRect(), id: e.pointerId, moved: false }; try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add('drag'); });
+  document.addEventListener('pointermove', e => { if (!M || e.pointerId !== M.id) return; M.moved = true;
+    const fx = Math.min(1, Math.max(0, (e.clientX - M.box.left) / M.box.width)), fy = Math.min(1, Math.max(0, (e.clientY - M.box.top) / M.box.height));
+    M.fx = fx; M.fy = fy; M.b.style.left = (fx * 100).toFixed(2) + '%'; M.b.style.top = (fy * 100).toFixed(2) + '%'; });
+  const end = e => { if (!M || e.pointerId !== M.id) return; const m = M; M = null; m.b.classList.remove('drag'); if (!m.moved || m.fx == null) return;
+    const d = D.plans[m.k], xy = [Math.round(m.fx * d.w), Math.round(m.fy * d.h)];
+    S.spotOv = S.spotOv || {}; (S.spotOv[m.k] = S.spotOv[m.k] || {})[m.pos] = xy; d.spots[m.pos] = xy; save(); render(); };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  document.addEventListener('click', e => { const r = e.target.closest('[data-spreset]'); if (!r) return; e.preventDefault(); if (S.spotOv) delete S.spotOv[r.dataset.spreset]; applySpots(); save(); render(); });
+})();
 function render() {
   applyCats();
   if (PAGE === 'visit') { const m = document.querySelector('main.content'); if (VI_SHELL()) { m.innerHTML = viShell(); return; } m.innerHTML = VISIT(); VB3 = ''; viFit(); viHere(); pzApply(); viLoad(); return; }
@@ -2276,13 +2306,24 @@ function toast(t, undo) { const el = document.querySelector('.toast'); el.innerH
   el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), undo ? 6000 : 3200); }
 
 function upload() {
-  const dz = document.querySelector('[data-drop]'); dz.classList.add('reading');
+  const dz = document.querySelector('[data-drop]'); dz.classList.add('reading'); const m = dz.querySelector('.reading-msg'); if (m) m.textContent = X('Uploading your files…', 'Caricamento dei file…');
+  setTimeout(() => {
+    if (PAGE === 'exhibition') S.ex.files = clone(D.exhibition.files);
+    if (PAGE === 'spaces') S.sp.files = clone(D.spaces.files);
+    if (PAGE === 'works') S.wo.files = clone(D.works.files);
+    S.pend = S.pend || {}; S.pend[PAGE] = 1; save(); render();
+  }, 700);
+}
+// the extraction: Asterism reads what was uploaded and fills in the fields of the page
+function extract() {
+  const dz = document.querySelector('[data-drop]'), b = document.querySelector('[data-extract]'); if (dz) { dz.classList.add('reading'); const m = dz.querySelector('.reading-msg'); if (m) m.textContent = X('Asterism is extracting the data…', 'Asterism sta estraendo i dati…'); }
+  if (b) { b.disabled = true; b.textContent = X('Extracting…', 'Estrazione in corso…'); }
   setTimeout(() => {
     if (PAGE === 'exhibition') { const e = D.exhibition; Object.assign(S.ex, { files: clone(e.files), details: clone(e.details), details_it: clone(e.details_it), concept: e.concept, concept_it: e.concept_it, theme: e.theme, theme_it: e.theme_it, cores: clone(e.cores) }); }
     if (PAGE === 'spaces') { S.sp = { files: clone(D.spaces.files), venues: clone(D.spaces.venues) }; }
     if (PAGE === 'works') { S.wo = { files: clone(D.works.files), works: clone(D.works.list) }; }
-    save(); render();
-  }, 1100);
+    if (S.pend) delete S.pend[PAGE]; save(); render(); toast(X('Data imported, check the sections below', 'Dati importati, controlla le sezioni qui sotto'));
+  }, 1600);
 }
 
 /* filter dropdowns: open / choose / close; choosing a room also sets its venue, changing venue drops a room of another venue */
@@ -2412,6 +2453,7 @@ document.addEventListener('click', e => {
   if ('freset' in ds) { Object.assign(F, { venue: '', room: '', core: '', q: '', status: '' }); render(); return; }
   if (ds.toggle) { const n = +ds.toggle; S.open[PAGE] = S.open[PAGE] === n ? 0 : n; save(); render(); return; }
   if ('choose' in ds) { upload(); return; }
+  if ('extract' in ds) { extract(); return; }
   if (ds.delFile !== undefined) { const k = { exhibition: 'ex', spaces: 'sp', works: 'wo' }[PAGE], i = +ds.delFile, f = S[k].files.splice(i, 1)[0]; toBin({ t: 'file', k, i, f }); save(); render();
     toast(X(`${f.name} moved to the bin`, `${f.name} spostato nel cestino`), () => { binRestore(TR().findIndex(b => b.f === f)); }); return; }
   if (ds.edit) { startEdit(t.closest('.field')); return; }

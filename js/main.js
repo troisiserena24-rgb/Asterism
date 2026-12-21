@@ -72,21 +72,14 @@ if(reduce){draw(0);addEventListener('resize',()=>draw(0));}else requestAnimation
     steps.forEach(s => s.classList.toggle('on', s === e.target)); }), { rootMargin: '-45% 0px -45% 0px' });
   steps.forEach(s => io.observe(s)); steps[0].classList.add('on'); })();
 
-/* How it works: the step follows the scroll; the stars before it stay lit and the line to the new one draws itself */
-(() => { const how = document.querySelector('.how'); if (!how) return; const steps = [...how.querySelectorAll('.how-s')], bars = how.querySelectorAll('.how-bar i'), ln = how.querySelector('.how-ln'), N = steps.length, NS = 'http://www.w3.org/2000/svg';
-  const lay = () => { const c = ln.getBoundingClientRect(); ln.setAttribute('viewBox', `0 0 ${c.width} ${c.height}`); ln.innerHTML = '';
-        const add = (a, b, cls, l0) => { const l = document.createElementNS(NS, 'line'); l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]); l.setAttribute('class', cls); l.style.setProperty('--len', Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(1)); if (l0 !== undefined) l.dataset.l = l0; ln.appendChild(l); return l; };
-    const S = steps.map(s => { const r = s.querySelector('.how-st').getBoundingClientRect(); return [r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top]; });
-    // leader lines from each column's text down to its star, as the names in the plan
-    if (!matchMedia('(max-width:760px)').matches) steps.forEach((s, i) => { const t = s.querySelector('.how-t').getBoundingClientRect(); add([S[i][0], t.bottom - c.top + 14], [S[i][0], S[i][1] - 16], 'lead', i); });
-    // the faint whole shape, then the path of the steps on top
-    for (let i = 0; i < N - 1; i++) add(S[i], S[i + 1], 'ghost');
-    if (N > 3) { add(S[0], S[2], 'ghost'); add(S[1], S[3], 'ghost'); }
-    for (let i = 0; i < N - 1; i++) add(S[i], S[i + 1], 'draw', i);
-    paint(+how.dataset.step); };
-  const paint = s => { steps.forEach((el, i) => { el.classList.toggle('on', i === s); el.classList.toggle('lit', i <= s); }); ln.querySelectorAll('.draw').forEach(l => l.classList.toggle('lit', +l.dataset.l < s)); ln.querySelectorAll('.lead').forEach(l => l.classList.toggle('lit', +l.dataset.l <= s)); };
+/* How it works: the step follows the scroll; the grid fills in square by square with it, all in black */
+(() => { const how = document.querySelector('.how'); if (!how) return; const steps = [...how.querySelectorAll('.how-s')], bars = how.querySelectorAll('.how-bar i'), cells = [...how.querySelectorAll('.how-g i')], N = steps.length, C = cells.length;
+  const paint = s => steps.forEach((el, i) => { el.classList.toggle('on', i === s); el.classList.toggle('lit', i < s); });
   const upd = () => { const total = how.offsetHeight - innerHeight, p = Math.min(1, Math.max(0, -how.getBoundingClientRect().top / (total || 1))), s = Math.min(N - 1, Math.floor(p * N));
-    if (how.dataset.step !== String(s)) { how.dataset.step = s; paint(s); } bars.forEach(b => { b.style.height = (100 / N) + '%'; b.style.top = (p * (100 - 100 / N)).toFixed(2) + '%'; }); };
-  steps.forEach((el, i) => { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); const go = () => { const total = how.offsetHeight - innerHeight; scrollTo({ top: how.offsetTop + (i + .5) / N * total, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+    if (how.dataset.step !== String(s)) { how.dataset.step = s; paint(s); }
+    // the squares drawn so far: every step brings its quarter, drawn as you scroll through it, complete at its end
+    const k = Math.round(Math.min(1, p * 1.04) * C); cells.forEach((c, i) => c.classList.toggle('on', i < k));
+    bars.forEach(b => { b.style.height = (100 / N) + '%'; b.style.top = (p * (100 - 100 / N)).toFixed(2) + '%'; }); };
+  steps.forEach((el, i) => { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); const go = () => { const total = how.offsetHeight - innerHeight; scrollTo({ top: how.offsetTop + (i + .9) / N * total, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
     el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
-  how.dataset.step = 0; addEventListener('scroll', upd, { passive: true }); addEventListener('resize', lay); lay(); upd(); })();
+  how.dataset.step = -1; addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd(); })();
