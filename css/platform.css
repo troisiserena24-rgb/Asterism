@@ -1079,7 +1079,7 @@ html.dark .pmap{background-image:linear-gradient(to bottom,rgba(242,241,238,.7) 
 .head .meta{top:32px;height:108px;right:calc(var(--gutter) + 180px + 16px)}
 /* upload block: the drop area is as tall as the list beside it (same top, same bottom); the venue names fit on one line */
 .cols>div:first-child{display:flex;flex-direction:column}
-.cols>div:first-child>.drop{flex:1;justify-content:center;box-sizing:border-box}
+.cols>div:first-child>.drop{flex:none;height:220px;justify-content:center;box-sizing:border-box}
 .cols .intro{line-height:1.25;margin-top:-2px}
 .frow{grid-template-columns:290px 1fr auto 28px}
 .frow .kind{white-space:nowrap}
@@ -2575,16 +2575,18 @@ body[data-page="map"] .mwrap.pedit .mnew,body[data-page="map"] .mwrap.pedit .mzo
 /* room plan: the walls step back, so the connections (in ink) read on top of them */
 .mapsvg.plan:not(.route) .pl-line{opacity:.3}
 /* Arsenale · Corderie: numbers on the plan, arcs over the hall, the index of names under it */
-.mapsvg.hallx .hall image{opacity:.35}
-.mapsvg.hallx .hk .ln{stroke:var(--ink);opacity:.5}
+.mapsvg.hallx .hall image{opacity:.55}
+.mapsvg.hallx .hk .ln{stroke:var(--ink);opacity:.8}
 .mapsvg.hallx .hk .ln.ring{fill:var(--paper)}
 .mapsvg.hallx .hk .ln.main.c-contesto{stroke-dasharray:3 2}
 .mapsvg.hallx .hk.on .ln{stroke:var(--ink);opacity:1;stroke-width:1.2}
 .mapsvg.hallx .hk.dim .ln{opacity:.07}
 .mapsvg.hallx .hn{cursor:pointer;outline:none}
-.mapsvg.hallx .hn circle{fill:var(--paper);stroke:var(--ink);stroke-width:.8}
-.mapsvg.hallx .hn text{font-family:var(--sans);font-size:8px;fill:var(--ink);pointer-events:none;letter-spacing:.02em}
-.mapsvg.hallx .hn.on circle,.mapsvg.hallx .hn:hover circle,.mapsvg.hallx .hn:focus-visible circle{fill:var(--accent);stroke:var(--accent)}.mapsvg.hallx .hn.on text,.mapsvg.hallx .hn:hover text{fill:var(--ink)}
+.mapsvg.hallx .hn .hub{fill:transparent;stroke:none}
+.mapsvg.hallx .hn .xa path{stroke:var(--ink);stroke-linecap:round;fill:none}
+.mapsvg.hallx .hn .xa circle{fill:var(--ink)}
+.mapsvg.hallx .hn text{font-family:var(--sans);font-size:7.5px;fill:var(--ink);pointer-events:none;letter-spacing:.02em;paint-order:stroke;stroke:var(--paper);stroke-width:2px}
+.mapsvg.hallx .hn.on .xa path,.mapsvg.hallx .hn:hover .xa path,.mapsvg.hallx .hn:focus-visible .xa path{stroke:var(--accent)}.mapsvg.hallx .hn.on .xa circle,.mapsvg.hallx .hn:hover .xa circle{fill:var(--accent)}.mapsvg.hallx .hn.on text,.mapsvg.hallx .hn:hover text{fill:var(--ink)}
 .mapsvg.hallx .hn.dim{opacity:.25}
 .mapsvg.hallx .hx-h{font-family:var(--sans);font-size:12px;text-transform:uppercase;letter-spacing:.06em;fill:var(--muted)}
 .mapsvg.hallx .hx-r{stroke:var(--ink);stroke-width:.5;fill:none}
@@ -2636,8 +2638,8 @@ body[data-page="style"] .dv-prev svg.mapsvg :is([data-node],[data-onode]){cursor
 
 /* hover on a work in the map: the rest fades, its connections stay */
 .mcanvas .mapsvg .node,.mcanvas .mapsvg .lk{transition:opacity .18s ease}
-.mcanvas .mapsvg.hov .node:not(.hv),.mcanvas .mapsvg.hov .lk:not(.hv){opacity:.12!important}
-.mcanvas .mapsvg.hov .node.hv,.mcanvas .mapsvg.hov .lk.hv{opacity:1!important}
+.mcanvas .mapsvg.hov .node:not(.hv),.mcanvas .mapsvg.hov .lk:not(.hv),.mcanvas .mapsvg.hov .hn:not(.hv),.mcanvas .mapsvg.hov .hk:not(.hv){opacity:.12!important}
+.mcanvas .mapsvg.hov .node.hv,.mcanvas .mapsvg.hov .lk.hv,.mcanvas .mapsvg.hov .hn.hv,.mcanvas .mapsvg.hov .hk.hv{opacity:1!important}
 
 /* Softer desktop, closer to the visitor app: the grid lines stay straight, the objects you touch get round corners */
 :root{--r-s:8px;--r-m:14px;--r-l:20px}
@@ -2704,3 +2706,21 @@ input[type=checkbox]{border-radius:4px}
 .pl-ghost{position:fixed;z-index:200;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--accent);color:var(--paper);display:grid;place-items:center;font-size:12px;pointer-events:none}
 .pl-side.solo{max-width:560px}
 @media (max-width:900px){.pl-grid{grid-template-columns:1fr}}
+
+/* the extraction starts under the box where the files were dropped: same place on Exhibition, Spaces and Works */
+.extract-btn{width:100%;height:44px;margin-top:12px;justify-content:center;display:flex;align-items:center}
+.extract-btn:disabled{opacity:.6}
+
+.pl-f{margin:4px 0 22px}
+.pl-plan{position:sticky;top:calc(var(--head) + var(--tick) + 232px)}
+.pl-venue .plan{margin:0}
+.pl-side .pl-list:last-child{margin-bottom:0}
+
+/* steps not reachable yet: the steps before them are not complete */
+.steps .s.lock{opacity:.35;cursor:not-allowed}
+
+/* the number before a work's name, on the room's plan as in the index of the whole hall */
+.mapsvg .nl .nlno{fill:var(--muted);font-weight:400}
+
+/* the work's number beside its star on the room's plan, as on the plan of the whole hall */
+.mapsvg .node .pnum{font-family:var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:3px;pointer-events:none;letter-spacing:.02em}

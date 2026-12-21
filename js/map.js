@@ -234,6 +234,11 @@ window.ASTMAP = (() => {
   /* one connection, drawn by its type, with a sign at its ends like a labelled diagram:
      affinity: a plain line · contrast: a bar across each end · sequence: an arrowhead where it arrives (from a to b).
      ends = how far from p and from q the sign sits (in k units, so it stops before the star); null = no sign at that end */
+  // on the room's plan a connection bends, like the arcs over the whole hall: a soft curve to one side, the same side every time for the same connection
+  const curvePts = (p, q, l) => { const len = Math.hypot(q[0] - p[0], q[1] - p[1]), h = [...String(l.id || l.a + l.b)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), sg = h % 2 ? 1 : -1;
+    const nx = -(q[1] - p[1]) / (len || 1), ny = (q[0] - p[0]) / (len || 1), bow = len * .2 * sg, c = [(p[0] + q[0]) / 2 + nx * bow, (p[1] + q[1]) / 2 + ny * bow], n = Math.max(16, Math.round(len / 6));
+    return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u * u * p[0] + 2 * u * t * c[0] + t * t * q[0], u * u * p[1] + 2 * u * t * c[1] + t * t * q[1]]; }); };
+  const curveD = pts => pts.map((pt, i) => (i ? 'L' : 'M') + f1(pt[0]) + ',' + f1(pt[1])).join(' ');
   function line(p, q, l, k, forward = true, cls = '', ends = [46, 46]) {
     // on the room plan the lines follow the room instead of cutting across it: from each work straight to the long axis of the hall,
     // along it, then to the other work. Each connection keeps its own lane on the axis, so they run side by side and do not pile up
@@ -244,6 +249,19 @@ window.ASTMAP = (() => {
       if (Math.abs(p[0] - q[0]) < 4 * k) return line(p, q, mid, k, forward, cls, ends);
       return line(p, a1, solo, k, forward, cls, [ends[0], 0]) + line(a1, b1, mid, k, forward, cls, [0, 0]) + line(b1, q, solo, k, forward, cls, [0, ends[1]]); }
     const w = 1.6 * k * (STY3 && STY3.sw || 1), ang = Math.atan2(q[1] - p[1], q[0] - p[0]), dx = Math.cos(ang), dy = Math.sin(ang), len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (ELB && ELB.curve && !l.__s) { const pts = curvePts(p, q, l), n = pts.length - 1, cat = l.type === 'proximity' ? '' : (l.cat ? c4(l) : l.c4 || ''), cc = cat ? ' c-' + cat : '';
+      if (THS && THS.dry) { THS.segs.push({ id: l.id, p: [...p], q: [...q] }); return ''; }
+      const nrm = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / dl, (b[0] - a[0]) / dl]; };
+      let cum = 0; const C = pts.map((pt, i) => (cum += i ? Math.hypot(pt[0] - pts[i - 1][0], pt[1] - pts[i - 1][1]) : 0)), L2 = cum;
+      const off = f => pts.map((pt, i) => { const [nx, ny] = nrm(i), o = f(i); return (i ? 'L' : 'M') + f1(pt[0] + nx * o) + ',' + f1(pt[1] + ny * o); }).join(' ');
+      const d = cat === 'materia' ? off(() => 2.2 * k) + ' ' + off(() => -2.2 * k) : cat === 'gesto' ? off(i => Math.sin(C[i] / (9 * k) * Math.PI * 2) * 2.8 * k * Math.min(1, C[i] / (5 * k), (L2 - C[i]) / (5 * k))) : curveD(pts);
+      let o = `<path class="ln main${cc} ${cls}" stroke-width="${f1(w)}" d="${d}"/>`;
+      // the sign of the relation sits at the top of the curve, as on the arcs of the hall
+      const mk = !!l.sample || markOn(l.type), m = pts[Math.round(n / 2)], [tx, ty] = (() => { const a = pts[Math.round(n / 2) - 1], b = pts[Math.round(n / 2) + 1], dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / dl, (b[1] - a[1]) / dl]; })();
+      if (mk && l.type === 'affinity' && L2 > 16 * k) o += `<circle class="ln ring ${cls}" cx="${f1(m[0])}" cy="${f1(m[1])}" r="${f1(4.2 * k)}" stroke-width="${f1(w)}"/>`;
+      if (mk && l.type === 'contrast' && L2 > 16 * k) [-1, 1].forEach(sg => { const x = m[0] + tx * 2.4 * k * sg, y = m[1] + ty * 2.4 * k * sg, h = 5.2 * k;
+        o += `<path class="ln ${cls}" stroke-width="${f1(w)}" stroke-linecap="butt" d="M${f1(x - ty * h)},${f1(y + tx * h)} L${f1(x + ty * h)},${f1(y - tx * h)}"/>`; });
+      return o; }
     const at = (end, inset) => end === 'p' ? [p[0] + dx * inset * k, p[1] + dy * inset * k] : [q[0] - dx * inset * k, q[1] - dy * inset * k];
     const cat = l.type === 'proximity' ? '' : (l.cat ? c4(l) : l.c4 || ''), cc = cat ? ' c-' + cat : '';
     // what they share changes the shape of the line, never its weight: theme single · material double · gesture wavy · context dashed
@@ -334,43 +352,54 @@ window.ASTMAP = (() => {
   /* Arsenale · Corderie as one drawing, after a reference index map: every work is a number on the plan, its name is in the index
      under the plan, grouped by room; the connections are thin arcs over the hall, from one number to the other.
      Room 2, where Asterism is active, has its numbers in ink */
-  function svgHall(T, P, L, bg, focus, fl) {
-    const names = Object.keys(P).sort((a, b) => (roomNo(a) - roomNo(b)) || (P[a][0] - P[b][0])), NO = {}; names.forEach((n, i) => { NO[n] = String(i + 1).padStart(2, '0'); });
-    const R = 8.5, top = ELB.y0 - 16; let arcs = '', dots = '', idx = '', minY = top - 20;
+  function svgHall(T, P, L, bg, focus, fl, o = {}) {
+    // o.sc scales the signs for a drawing in other units (a single room's plan); o.x0 and o.w are where the index runs; o.cols splits a single room's index
+    const sc = o.sc || 1, ss = o.ss || sc * 1.4, si = o.si || sc; // sc: the arcs; ss: stars, numbers and strokes; si: the index
+    const names = Object.keys(P).sort((a, b) => (roomNo(a) - roomNo(b)) || (P[a][0] - P[b][0])), NO = {};
+    // one numbering for the whole hall, the same as Room 2's own: Room 2 keeps the numbers of its works, the rooms before count up to it, the rooms after go on from it
+    { const p2 = names.filter(n => roomNo(n) === 2).map(n => +((byArtist(n) || {}).pos || 0)).filter(Boolean); let c = 0, top2 = p2.length ? Math.max(...p2) : 0;
+      names.forEach(n => { const r = roomNo(n), w = byArtist(n); if (r === 2 && w && w.pos) { NO[n] = w.pos; c = Math.max(c, top2); return; } if (r > 2) c = Math.max(c, top2); NO[n] = ++c; });
+      names.forEach(n => { NO[n] = String(NO[n]).padStart(2, '0'); }); }
+    const R = 8.5 * sc, top = ELB.y0 - 16 * sc; let arcs = '', dots = '', idx = '', minY = top - 20 * sc;
     const lit = l => fl === l.id || (focus && (l.a === focus || l.b === focus));
     // each connection is an arc, over the hall or under it (towards the works of its side), drawn with the grammar of the legend:
     // what they share is the shape of the line (theme single, material double, gesture wavy, context dashed), the relation is the sign at its top
     let maxArc = 0;
     [...L].sort((x, y) => (lit(x) ? 1 : 0) - (lit(y) ? 1 : 0)).forEach(l => { let [p, q] = [P[l.a], P[l.b]]; if (p[0] > q[0]) [p, q] = [q, p];
       const hsh = [...String(l.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), up = p[1] < ELB.y && q[1] < ELB.y ? true : p[1] > ELB.y && q[1] > ELB.y ? false : hsh % 2 === 0, sg = up ? -1 : 1;
-      const dx = q[0] - p[0], h = 12 + 100 * (1 - Math.exp(-dx / 420)), e0 = up ? ELB.y0 - 4 : ELB.y1 + 4, ctl = e0 + sg * h * 1.33;
+      const dx = q[0] - p[0], h = (12 + 100 * (1 - Math.exp(-dx / (420 * sc)))) * sc, e0 = up ? ELB.y0 - 4 * sc : ELB.y1 + 4 * sc, ctl = e0 + sg * h * 1.33;
       // from the work straight to the edge of the hall, then the arc, then straight down (or up) to the other work
       const B3 = t => { const u = 1 - t; return [u * u * u * p[0] + 3 * u * u * t * p[0] + 3 * u * t * t * q[0] + t * t * t * q[0], u * u * u * e0 + 3 * u * u * t * ctl + 3 * u * t * t * ctl + t * t * t * e0]; };
-      const stub = (a, b) => { const m = Math.max(2, Math.round(Math.abs(b[1] - a[1]) / 3)); return Array.from({ length: m }, (_, i) => [a[0], a[1] + (b[1] - a[1]) * i / m]); };
-      const na = Math.max(24, Math.round(dx / 3)), arc = Array.from({ length: na + 1 }, (_, i) => B3(i / na));
-      const pts = [...stub([p[0], p[1] + Math.sign(e0 - p[1]) * 8.5], [p[0], e0]), ...arc, ...stub([q[0], e0], [q[0], q[1] + Math.sign(e0 - q[1]) * 8.5]).slice(1), [q[0], q[1] + Math.sign(e0 - q[1]) * 8.5]], n = pts.length - 1, cat = l.cat ? c4(l) : l.c4 || '';
+      const stub = (a, b) => { const m = Math.max(2, Math.round(Math.abs(b[1] - a[1]) / (3 * sc))); return Array.from({ length: m }, (_, i) => [a[0], a[1] + (b[1] - a[1]) * i / m]); };
+      const na = Math.max(24, Math.round(dx / (3 * sc))), arc = Array.from({ length: na + 1 }, (_, i) => B3(i / na));
+      const pts = [...stub([p[0], p[1] + Math.sign(e0 - p[1]) * 9 * ss], [p[0], e0]), ...arc, ...stub([q[0], e0], [q[0], q[1] + Math.sign(e0 - q[1]) * 9 * ss]).slice(1), [q[0], q[1] + Math.sign(e0 - q[1]) * 9 * ss]], n = pts.length - 1, cat = l.cat ? c4(l) : l.c4 || '';
       const nrm = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / dl, (b[0] - a[0]) / dl]; };
       const pl = off => pts.map((pt, i) => { const [nx, ny] = nrm(i), o = off(i); return (i ? 'L' : 'M') + f1(pt[0] + nx * o) + ',' + f1(pt[1] + ny * o); }).join(' ');
       let len = 0; const cum = pts.map((pt, i) => (len += i ? Math.hypot(pt[0] - pts[i - 1][0], pt[1] - pts[i - 1][1]) : 0));
-      const d = cat === 'materia' ? pl(() => 1.1) + ' ' + pl(() => -1.1) : cat === 'gesto' ? pl(i => Math.sin(cum[i] / 5 * Math.PI * 2) * 1.3 * Math.min(1, cum[i] / 6, (len - cum[i]) / 6)) : pl(() => 0);
-      maxArc = Math.max(maxArc, Math.abs(ctl - e0) * .75 + 10);
-      const [mx, my] = B3(.5), sgn = l.type === 'contrast' ? [-1.4, 1.4].map(o => `<path class="ln" stroke-width=".8" d="M${f1(mx + o)},${f1(my - 3.4)} L${f1(mx + o)},${f1(my + 3.4)}"/>`).join('') : `<circle class="ln ring" cx="${f1(mx)}" cy="${f1(my)}" r="2.6" stroke-width=".8"/>`;
+      const d = cat === 'materia' ? pl(() => 1.1 * ss) + ' ' + pl(() => -1.1 * ss) : cat === 'gesto' ? pl(i => Math.sin(cum[i] / (5 * sc) * Math.PI * 2) * 1.3 * sc * Math.min(1, cum[i] / (6 * sc), (len - cum[i]) / (6 * sc))) : pl(() => 0);
+      maxArc = Math.max(maxArc, Math.abs(ctl - e0) * .75 + 10 * sc);
+      const [mx, my] = B3(.5), sgn = l.type === 'contrast' ? [-1.4, 1.4].map(o => `<path class="ln" stroke-width="${f1(.8 * ss)}" d="M${f1(mx + o * ss)},${f1(my - 3.4 * ss)} L${f1(mx + o * ss)},${f1(my + 3.4 * ss)}"/>`).join('') : `<circle class="ln ring" cx="${f1(mx)}" cy="${f1(my)}" r="${f1(2.6 * ss)}" stroke-width="${f1(.8 * ss)}"/>`;
       const r2 = !!(byArtist(l.a) && byArtist(l.b)), on = lit(l), dim = (focus || fl) && !on, tip = `<title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title>`;
-      arcs += `<g class="hk${on ? ' on' : ''}${dim ? ' dim' : ''}"${LC(l)}><path class="ln main${cat ? ' c-' + cat : ''}" stroke-width=".8" d="${d}"/>${sgn}<path class="hit" data-link="${l.id}" d="${pl(() => 0)}" fill="none" stroke-width="9">${tip}</path></g>`; });
+      arcs += `<g class="hk${on ? ' on' : ''}${dim ? ' dim' : ''}"${LC(l)}><path class="ln main${cat ? ' c-' + cat : ''}" stroke-width="${f1(1.1 * ss)}" d="${d}"/>${sgn}<path class="hit" data-link="${l.id}" d="${pl(() => 0)}" fill="none" stroke-width="${f1(9 * ss)}">${tip}</path></g>`; });
     minY = Math.min(minY, ELB.y0 - maxArc);
     names.forEach(n => { const [x, y] = P[n], inR = !!byArtist(n), on = focus === n, mine = L.some(l => (l.a === n || l.b === n) && lit(l)), dim = (focus || fl) && !on && !mine;
-      dots += `<g class="hn${on ? ' on' : ''}${dim ? ' dim' : ''}" style="${NC(n)}" ${inR ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`} tabindex="0" role="button" aria-label="${NO[n]} ${esc(n)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${R}"/><text x="${f1(x)}" y="${f1(y + 2.6)}" text-anchor="middle">${NO[n]}</text><title>${NO[n]} · ${esc(n)} · ${esc(fullRoom(n))}</title></g>`; });
+      // the work as in the room's plan: an asterisk with one ray for each of its connections, its number beside it, towards the middle of the hall
+      const k = L.filter(l => l.a === n || l.b === n).length, rays = Math.max(k, 0), RR = 7.5 * ss, ty = y < ELB.y ? y + RR + 8.5 * ss : y - RR - 3 * ss;
+      const arms = rays ? Array.from({ length: rays }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / rays; return `<path d="M${f1(x)},${f1(y)} L${f1(x + Math.cos(a) * RR)},${f1(y + Math.sin(a) * RR)}"/>`; }).join('') : `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(1.8 * ss)}"/>`;
+      dots += `<g class="hn${on ? ' on' : ''}${dim ? ' dim' : ''}" style="${NC(n)}" ${inR ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`} tabindex="0" role="button" aria-label="${NO[n]} ${esc(n)}"><circle class="hub" cx="${f1(x)}" cy="${f1(y)}" r="${f1(RR + 2 * ss)}"/><g class="xa" style="stroke-width:${f1(1.3 * ss)}px">${arms}</g><text x="${f1(x)}" y="${f1(ty)}" text-anchor="middle" style="font-size:${f1(7.5 * ss)}px;stroke-width:${f1(2 * ss)}px">${NO[n]}</text><title>${NO[n]} · ${esc(n)} · ${esc(fullRoom(n))}</title></g>`; });
     // the index: one column per room, in the order of the hall
-    const PX0 = 0, PXW = 1400, rooms = [...new Set(names.map(roomNo))], cw = PXW / rooms.length, iy = ELB.y1 + maxArc + 30, MX = Math.floor((cw - 44) / 7.4); let maxY = iy;
-    rooms.forEach((r, ci) => { const x = PX0 + ci * cw; let yy = iy + 30; idx += `<text class="hx-h" x="${f1(x)}" y="${f1(iy)}">${X('Room', 'Sala')} ${r}</text><path class="hx-r" d="M${f1(x)},${f1(iy + 6)} H${f1(x + cw - 14)}"/>`;
+    const PX0 = o.x0 || 0, PXW = o.w || 1400, FS = 14 * si, LH = 19 * si, groups = o.cols ? (() => { const per = Math.ceil(names.length / o.cols), srt = names.slice().sort((a, b) => +NO[a] - +NO[b]); return Array.from({ length: o.cols }, (_, i) => [i ? '' : o.head || '', srt.slice(i * per, i * per + per)]).filter(g => g[1].length); })()
+      : [...new Set(names.map(roomNo))].map(r => [`${X('Room', 'Sala')} ${r}`, names.filter(n => roomNo(n) === r).sort((a, b) => +NO[a] - +NO[b])]);
+    const cw = PXW / groups.length, iy = ELB.y1 + maxArc + 30 * si, MX = Math.floor((cw - 44 * si) / (FS * .53)); let maxY = iy;
+    groups.forEach(([hd, ns], ci) => { const x = PX0 + ci * cw; let yy = iy + 30 * si; idx += `<text class="hx-h" x="${f1(x)}" y="${f1(iy)}"${si !== 1 ? ` style="font-size:${f1(12 * si)}px"` : ''}>${esc(hd)}</text><path class="hx-r" d="M${f1(x)},${f1(iy + 6 * si)} H${f1(x + cw - 14 * si)}"${si !== 1 ? ` stroke-width="${f1(.5 * si)}"` : ''}/>`;
       // whole names: a long one goes on a second line, under the first word
-      names.filter(n => roomNo(n) === r).forEach(n => { const on = focus === n, dim = (focus || fl) && !on && !L.some(l => (l.a === n || l.b === n) && lit(l));
+      ns.forEach(n => { const on = focus === n, dim = (focus || fl) && !on && !L.some(l => (l.a === n || l.b === n) && lit(l));
         const rows = []; n.split(' ').forEach(wd => { const lst = rows[rows.length - 1]; if (lst && (lst + ' ' + wd).length <= MX) rows[rows.length - 1] = lst + ' ' + wd; else rows.push(wd); });
-        const y = yy; yy += 19 * rows.length + 2; maxY = Math.max(maxY, yy - 19);
-        idx += `<g class="hx${on ? ' on' : ''}${dim ? ' dim' : ''}" ${byArtist(n) ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`}><text x="${f1(x)}" y="${f1(y)}"><tspan class="hx-n">${NO[n]}</tspan>${rows.map((t, i) => i ? `<tspan x="${f1(x + 22)}" dy="19">${esc(t)}</tspan>` : `<tspan x="${f1(x + 22)}">${esc(t)}</tspan>`).join('')}</text></g>`; }); });
-    const vx0 = PX0 - 10, vw2 = PXW + 20, vy0 = minY - 10, vh2 = maxY + 20 - vy0;
-    const clip = `<defs><clipPath id="hallclip"><rect x="${f1(vx0)}" y="${f1(ELB.y0 - 20)}" width="${f1(vw2)}" height="${f1(ELB.y1 - ELB.y0 + 44)}"/></clipPath></defs><g class="hall" clip-path="url(#hallclip)">${bg}</g>`;
-    return `<svg class="mapsvg allx hallx" viewBox="${f1(vx0)} ${f1(vy0)} ${f1(vw2)} ${f1(vh2)}" role="img" aria-label="${X('Map of Arsenale · Corderie', 'Mappa di Arsenale · Corderie')}">${clip}${arcs}${dots}${idx}</svg>`;
+        const y = yy; yy += LH * rows.length + 2 * si; maxY = Math.max(maxY, yy - LH);
+        idx += `<g class="hx${on ? ' on' : ''}${dim ? ' dim' : ''}" ${byArtist(n) ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`}><text x="${f1(x)}" y="${f1(y)}"${si !== 1 ? ` style="font-size:${f1(FS)}px"` : ''}><tspan class="hx-n">${NO[n]}</tspan>${rows.map((t, i) => i ? `<tspan x="${f1(x + 22 * si)}" dy="${f1(LH)}">${esc(t)}</tspan>` : `<tspan x="${f1(x + 22 * si)}">${esc(t)}</tspan>`).join('')}</text></g>`; }); });
+    const vx0 = PX0 - 10 * sc, vw2 = PXW + 20 * sc, vy0 = minY - 10 * sc, vh2 = maxY + 20 * sc - vy0;
+    const clip = `<defs><clipPath id="hallclip"><rect x="${f1(vx0)}" y="${f1(ELB.y0 - 20 * sc)}" width="${f1(vw2)}" height="${f1(ELB.y1 - ELB.y0 + 44 * sc)}"/></clipPath></defs><g class="hall" clip-path="url(#hallclip)">${bg}</g>`;
+    return `<svg class="mapsvg allx hallx${o.room ? ' roomx' : ''}" viewBox="${f1(vx0)} ${f1(vy0)} ${f1(vw2)} ${f1(vh2)}" role="img" aria-label="${X('Map of Arsenale · Corderie', 'Mappa di Arsenale · Corderie')}">${clip}${arcs}${dots}${idx}</svg>`;
   }
   // the whole exhibition as a constellation: each core is a small ring of works, the rings sit on a large ellipse (the 3D view starts from the same drawing)
   function allConst(T, names, W2 = 1400, H2 = 900) {
@@ -497,13 +526,17 @@ window.ASTMAP = (() => {
     if (OUT2 && E.length) ({ P, O, vw, vh, ox, oy } = withOutside(P0, E, vw, vh));
     const focus = RV && !(sel && sel.kind === 'link') ? RV : sel && sel.kind === 'node' ? sel.id : null, fl = sel && sel.kind === 'link' ? sel.id : null;
     const lit = l => (!focus && !fl) || (focus && (l.a === focus || l.b === focus)) || fl === l.id;
+    // the room's plan speaks the language of the whole hall: numbered stars on the plan, the connections as arcs over and under it, the names in an index below
+    if (view === 'plan' && !ROUTE && !OUT2) { const p = Object.values(A.D.plans).find(q => q.spots), bgi = `<image href="${p.line || p.src}" x="0" y="0" width="${p.w}" height="${p.h}"/>`;
+      ELB = { x0: 0, x1: p.w, y0: 0, y1: p.h, y: p.axis || p.h / 2 }; LBL = null; const Pr = {}; Object.entries(P0).forEach(([n, q]) => { Pr[n] = q; });
+      return svgHall(window.AST_TREE || { works: [], cores: [] }, Pr, L.filter(l => Pr[l.a] && Pr[l.b]), bgi, focus, fl, { sc: 2.2, ss: 4.2, si: 2.8, x0: 0, w: p.w, cols: 4, head: `${X('Room', 'Sala')} 2`, room: 1 }); }
     let g = ''; THS = { stars: Object.values(P).flatMap(([x, y]) => [[x, y], [x, y - 26 * K0()], [x - 34 * K0(), y - 26 * K0()], [x + 34 * K0(), y - 26 * K0()], [x, y + 30 * K0()], [x - 34 * K0(), y + 30 * K0()], [x + 34 * K0(), y + 30 * K0()]]), pts: [] };
     // the room as a line drawing: walls and works traced in thin ink on the paper, no grey fill
     ELB = null; LBL = null;
-    if (view === 'plan' && !ROUTE) { const p = Object.values(A.D.plans).find(q => q.spots); ELB = { x0: ox, x1: ox + p.w, y0: oy, y1: oy + p.h, y: oy + (p.axis || p.h / 2), route: false }; // Room 2: straight lines from work to work, the names outside
+    if (view === 'plan' && !ROUTE) { const p = Object.values(A.D.plans).find(q => q.spots); ELB = { x0: ox, x1: ox + p.w, y0: oy, y1: oy + p.h, y: oy + (p.axis || p.h / 2), route: false, curve: true }; // Room 2: curved lines from work to work, like the arcs of the whole hall; the names outside
       // names out of the plan: in a row above it (works in the upper half) and below it (lower half), joined to their star by a thin leader
       const k0 = K(), rows = { t: [], b: [] }; Object.entries(P).forEach(([n, q]) => { if (O[n]) return; rows[q[1] < ELB.y ? 't' : 'b'].push({ n, x: q[0], y: q[1] }); });
-      const fsL = 12 * k0, wd = n => n.length * fsL * .66 + 18 * k0;
+      const fsL = 12 * k0, wd = n => (n.length + 3) * fsL * .68 + 18 * k0; // the number goes before the name
       LBL = {}; Object.entries(rows).forEach(([r, arr]) => { arr.sort((u, v) => u.x - v.x); let right = -1e9; arr.forEach(o => { const x = Math.max(o.x, right + wd(o.n) / 2); right = x + wd(o.n) / 2; LBL[o.n] = { x, y: r === 't' ? ELB.y0 - 34 * k0 : ELB.y1 + 44 * k0, r }; }); }); }
     if (view === 'plan') { const p = Object.values(A.D.plans).find(q => q.spots); g += p.line ? `<image class="pl-line" href="${p.line}" x="${ox}" y="${oy}" width="${p.w}" height="${p.h}" opacity=".55"/>` : `<image href="${p.src}" x="${ox}" y="${oy}" width="${p.w}" height="${p.h}" opacity=".14"/>`; }
     // the lines between two stars: an arm of each, continuing until it reaches the other
@@ -528,7 +561,7 @@ window.ASTMAP = (() => {
     const litL = l => lit(l) && !nOff(l.a) && !nOff(l.b);
     [...L].sort((x, y) => (litL(y) ? 1 : 0) - (litL(x) ? 1 : 0)).forEach(l => { const p = P[l.a], q = P[l.b]; if (!p || !q) return;
       const tip = `<title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title>`;
-      lines += `<g class="lk ${l.status}${litL(l) ? '' : ' dim'}${fl === l.id ? ' on' : ''}"${LC(l)}>${line(p, q, l, k)}<path class="hit" data-link="${l.id}" d="${ELB && ELB.lanes && ELB.lanes[l.id] ? (N => `M${f1(p[0] + N.dp)},${f1(p[1])} L${f1(p[0] + N.dp)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(q[1])}`)(ELB.lanes[l.id]) : `M${f1(p[0])},${f1(p[1])} L${f1(q[0])},${f1(q[1])}`}" fill="none" stroke-width="${10 * k}">${tip}</path></g>`; });
+      lines += `<g class="lk ${l.status}${litL(l) ? '' : ' dim'}${fl === l.id ? ' on' : ''}"${LC(l)}>${line(p, q, l, k)}<path class="hit" data-link="${l.id}" d="${ELB && ELB.curve ? curveD(curvePts(p, q, l)) : ELB && ELB.lanes && ELB.lanes[l.id] ? (N => `M${f1(p[0] + N.dp)},${f1(p[1])} L${f1(p[0] + N.dp)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(q[1])}`)(ELB.lanes[l.id]) : `M${f1(p[0])},${f1(p[1])} L${f1(q[0])},${f1(q[1])}`}" fill="none" stroke-width="${10 * k}">${tip}</path></g>`; });
     // the stars
     let stars = '';
     works().forEach(w => { const p = P[w.artist]; if (!p) return;
@@ -546,10 +579,10 @@ window.ASTMAP = (() => {
       const off = !inCore || (focus && !on && !mine.some(l => l.a === focus || l.b === focus)) || (fl && !mine.some(l => l.id === fl) && !away.some(l => l.id === fl));
       // the nucleus: one ray for each connection, in the room and towards the other rooms
       const armsSvg = ast(p, mine.length + away.length, 19 * k, 2 * k, w.artist), bare = '';
-      const yName = p[1] - 26 * k, tt = TITLES && TITLES[w.artist], LB = LBL && LBL[w.artist], lab = LB ? `<path class="lead" d="M${f1(p[0])},${f1(p[1] + (LB.r === 't' ? -22 : 22) * k)} L${f1(p[0])},${f1(LB.r === 't' ? ELB.y0 - 8 * k : ELB.y1 + 8 * k)} L${f1(LB.x)},${f1(LB.r === 't' ? LB.y + 8 * k : LB.y - 18 * k)}" stroke-width="${f1(.8 * k)}"/><text class="nl out" x="${f1(LB.x)}" y="${f1(LB.y)}" text-anchor="middle" style="font-size:${f1(12 * k)}px">${esc(w.artist)}</text>` : `<text class="nl" x="${f1(p[0])}" y="${f1(yName)}" text-anchor="middle">${esc(w.artist)}</text>${tt ? `<text class="ntt" x="${f1(p[0])}" y="${f1(p[1] + 42 * k)}" text-anchor="middle" style="font-size:${f1(15 * k)}px">${esc(tt.length > 34 ? tt.slice(0, 32) + '…' : tt)}</text>` : ''}`;
+      const yName = p[1] - 26 * k, tt = TITLES && TITLES[w.artist], LB = LBL && LBL[w.artist], lab = LB ? `<path class="lead" d="M${f1(p[0])},${f1(p[1] + (LB.r === 't' ? -22 : 22) * k)} L${f1(p[0])},${f1(LB.r === 't' ? ELB.y0 - 8 * k : ELB.y1 + 8 * k)} L${f1(LB.x)},${f1(LB.r === 't' ? LB.y + 8 * k : LB.y - 18 * k)}" stroke-width="${f1(.8 * k)}"/><text class="nl out" x="${f1(LB.x)}" y="${f1(LB.y)}" text-anchor="middle" style="font-size:${f1(12 * k)}px">${w.pos ? `<tspan class="nlno">${String(w.pos).padStart(2, '0')}</tspan> ` : ''}${esc(w.artist)}</text>` : `<text class="nl" x="${f1(p[0])}" y="${f1(yName)}" text-anchor="middle">${esc(w.artist)}</text>${tt ? `<text class="ntt" x="${f1(p[0])}" y="${f1(p[1] + 42 * k)}" text-anchor="middle" style="font-size:${f1(15 * k)}px">${esc(tt.length > 34 ? tt.slice(0, 32) + '…' : tt)}</text>` : ''}`;
       stars += `<g class="node${on ? ' on' : ''}${off ? ' dim' : ''}" style="--k:${f1(k)};${NC(w.artist)}" data-node="${esc(w.artist)}" tabindex="0" role="button" aria-label="${w.pos || ''} ${esc(w.artist)}">
         <g class="xa"${mine.length + away.length ? '' : ' opacity=".4"'}>${armsSvg}</g><circle class="hub" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${20 * k}"/>${on ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${16 * k}" fill="none" stroke="var(--ink)" stroke-width="${1.2 * k}"/>` : ''}
-        ${NUM ? `<text class="nn" x="${f1(p[0])}" y="${f1(yName - 19 * k)}" text-anchor="middle" style="font-size:${16 * k}px">${w.pos || ''}</text>` : ''}${lab}<title>${esc(w.artist)}</title></g>`; });
+        ${NUM ? `<text class="nn" x="${f1(p[0])}" y="${f1(yName - 19 * k)}" text-anchor="middle" style="font-size:${16 * k}px">${w.pos || ''}</text>` : ''}${LB && w.pos ? `<text class="pnum" x="${f1(p[0] + 15 * k)}" y="${f1(p[1] + (LB.r === 't' ? 24 : -14) * k)}" style="font-size:${f1(11 * k)}px">${String(w.pos).padStart(2, '0')}</text>` : ''}${lab}<title>${esc(w.artist)}</title></g>`; });
     // level 3: a thin line to each work of another room, and the work as a small named point
     let outs = '';
     if (OUT2) {
@@ -908,7 +941,7 @@ window.ASTMAP = (() => {
       const g = e.target.closest('.mcanvas .mapsvg [data-node],.mcanvas .mapsvg [data-onode]'); if (!g) return;
       const svgEl = g.closest('svg'), n = g.dataset.node || g.dataset.onode; if (svgEl.dataset.hvn === n && svgEl.classList.contains('hov')) return; hvOff(); svgEl.dataset.hvn = n;
       const near = new Set([n]);
-      svgEl.querySelectorAll('.lk').forEach(k => { const h = k.querySelector('[data-link]'), l = h && anyLink(h.dataset.link); if (l && (l.a === n || l.b === n)) { k.classList.add('hv'); near.add(l.a); near.add(l.b); } });
+      svgEl.querySelectorAll('.lk,.hk').forEach(k => { const h = k.querySelector('[data-link]'), l = h && anyLink(h.dataset.link); if (l && (l.a === n || l.b === n)) { k.classList.add('hv'); near.add(l.a); near.add(l.b); } });
       svgEl.querySelectorAll('[data-node],[data-onode]').forEach(x => { if (near.has(x.dataset.node || x.dataset.onode)) x.classList.add('hv'); });
       svgEl.classList.add('hov');
     });

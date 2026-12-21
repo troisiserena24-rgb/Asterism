@@ -99,6 +99,8 @@ const done = {
   publish: () => [!!(S.pub && S.pub.at)]
 };
 // once published, the asterism is complete everywhere
+const STEPKEYS = ['exhibition', 'spaces', 'works', 'check', 'map', 'style', 'download', 'publish'];
+const stepOpen = i => !!(S.pub && S.pub.at) || STEPKEYS.slice(0, i).every(k => done[k]().every(Boolean));
 const doneCount = () => S.pub && S.pub.at ? doneTotal() : Object.values(done).reduce((n, f) => n + f().filter(Boolean).length, 0);
 const doneTotal = () => Object.values(done).reduce((n, f) => n + f().length, 0);
 // the asterism in the grid grows with what is done; on the last step, Publish, it is complete.
@@ -128,6 +130,8 @@ function chrome() {
     // completed steps stay lit; the step you are on is also underlined
     const key = ['exhibition', 'spaces', 'works', 'check', 'map', 'style', 'download', 'publish'][i], ok = !!(S.pub && S.pub.at) || (key && done[key]().every(Boolean));
     const cls = [i + 1 === CUR ? 'cur' : '', ok ? 'done' : ''].join(' ').trim();
+    // a step opens from here only when every step before it is complete: to move on from an unfinished step, use Continue
+    if (LINKS[i + 1] && i + 1 !== CUR && !stepOpen(i)) return `<span class="s lock ${cls}" aria-disabled="true" title="${X('Complete the steps before this one first', 'Completa prima le fasi precedenti')}">${n}</span>` + (i < STEPS.length - 1 ? '<span class="sep">*</span>' : '');
     return (LINKS[i + 1] ? `<a class="${cls}" href="${LINKS[i + 1]}">${n}</a>` : `<span class="s ${cls}">${n}</span>`) + (i < STEPS.length - 1 ? '<span class="sep">*</span>' : '');
   }).join('');
   document.querySelector('.top').innerHTML = `
@@ -231,14 +235,14 @@ function dropzone(formats) {
       <button class="btn" data-choose>or choose from your computer</button>
       <span class="t-body">${formats}</span></div>
     <p class="reading-msg t-body">Asterism is reading your files…</p></div>
-    <p class="drop-name t-body">${{ exhibition: 'Name every file clearly, e.g. curatorial_text.pdf', spaces: 'Name every file clearly, e.g. plan_corderie.pdf', works: 'Name every file clearly, e.g. list_of_works.xlsx' }[PAGE] || ''}</p>`;
+    ${S.pend && S.pend[PAGE] ? `<button type="button" class="btn primary extract-btn" data-extract>${X('Extract the data', 'Estrai i dati')}</button>` : ''}
+    <p class="drop-name t-body">${X('Give every file a name that says what it holds', 'Dai a ogni file un nome che dica cosa contiene')}</p>`;
 }
 function files(list, expected, introEmpty, introFull, note) {
   const pend = !!(S.pend && S.pend[PAGE]); if (pend && !list.length) delete S.pend[PAGE];
   // uploaded but not read yet: the curator starts the extraction, then checks what Asterism filled in
   if (list.length && pend) return `<p class="intro t-body">${X('Files uploaded. Asterism will read them and fill in the sections below, then you can check and correct everything.', 'File caricati. Asterism li leggerà e compilerà le sezioni qui sotto, poi potrai controllare e correggere tutto.')}</p><div class="files">${list.map((f, i) =>
-    `<div class="frow"><span class="kind">${esc(f.kind)}</span><span class="t-body">${esc(f.name)}</span><span class="stat opt">${X('Uploaded', 'Caricato')}</span><button class="ib" data-del-file="${i}" aria-label="Delete ${esc(f.name)}">${BIN}</button></div>`).join('')}</div>
-    <div class="extract"><button type="button" class="btn primary" data-extract>${X('Extract the data', 'Estrai i dati')}</button></div>`;
+    `<div class="frow"><span class="kind">${esc(f.kind)}</span><span class="t-body">${esc(f.name)}</span><span class="stat opt">${X('Uploaded', 'Caricato')}</span><button class="ib" data-del-file="${i}" aria-label="Delete ${esc(f.name)}">${BIN}</button></div>`).join('')}</div>`;
   if (list.length) return `<p class="intro t-body">${introFull}</p><div class="files">${list.map((f, i) =>
     `<div class="frow"><span class="kind">${esc(f.kind)}</span><span class="t-body">${esc(f.name)}</span><button class="link stat" data-preview="${{ exhibition: 'ex', spaces: 'sp', works: 'wo' }[PAGE]}:${i}" title="Open a preview of ${esc(f.name)}">Read</button><button class="ib" data-del-file="${i}" aria-label="Delete ${esc(f.name)}">${BIN}</button></div>`).join('')}</div>`;
   return `<p class="intro t-body">${introEmpty}</p><div class="files">${expected.map(([k, d, s]) =>
@@ -345,30 +349,41 @@ function plansGallery() {
 
 /* Works · Placement: one room at a time. The room's layout, large, and its works beside it. Where the documents put a work is
    Asterism's proposal; a work you drag is "moved by you" and can go back. Works of the room without a place wait in "to place". */
-let PLR = '';
+let PLR = '', PLV = '';
 function placement(live) {
   const keyOf = (v, r) => v + '|' + r, rooms = {};
+  // every room the spaces know, even empty, and every room the works name
+  S.sp.venues.forEach(v => (v.rooms || []).forEach(r => { rooms[keyOf(v.name, r)] = { v: v.name, r, ws: [] }; }));
   live.forEach(w => (w.rooms || []).forEach(([v, r]) => { const k = keyOf(v, r); (rooms[k] = rooms[k] || { v, r, ws: [] }).ws.push(w); }));
   const order = S.sp.venues.map(v => v.name), list = Object.values(rooms).sort((a, b) => order.indexOf(a.v) - order.indexOf(b.v) || a.r - b.r);
   const none = live.filter(w => !(w.rooms || []).length);
   const layoutOf = x => Object.entries(D.plans).find(([k, q]) => q.spots && q.room && q.room[0] === x.v && q.room[1] === x.r);
-  if (!list.find(x => keyOf(x.v, x.r) === PLR)) PLR = (list.find(layoutOf) || list[0] || {}).v ? keyOf((list.find(layoutOf) || list[0]).v, (list.find(layoutOf) || list[0]).r) : '';
-  const tabs = `<div class="pl-tabs" role="tablist">${list.map(x => { const k = keyOf(x.v, x.r); return `<button type="button" role="tab" class="${k === PLR ? 'on' : ''}" aria-selected="${k === PLR}" data-plr="${esc(k)}">${esc(short(x.v))} · ${X('Room', 'Sala')} ${x.r}<span>${x.ws.length}</span></button>`; }).join('')}${none.length ? `<button type="button" role="tab" class="${PLR === '-' ? 'on' : ''}" data-plr="-">${X('No room yet', 'Senza sala')}<span>${none.length}</span></button>` : ''}</div>`;
+  // first time: the first room that has works and its own layout
+  if (PLR !== '-' && !list.find(x => keyOf(x.v, x.r) === PLR)) { const f = list.find(x => x.ws.length && layoutOf(x)) || list.find(x => x.ws.length) || list[0]; PLR = f ? keyOf(f.v, f.r) : ''; }
+  if (PLR && PLR !== '-') PLV = PLR.split('|')[0];
+  const nW = n => `${n} ${n === 1 ? X('work', 'opera') : X('works', 'opere')}`;
+  const venues = [...new Set(list.map(x => x.v))];
+  const venDD = dd('plven', { v: '', l: X('All venues', 'Tutte le sedi'), t: nW(live.length) }, PLV, venues.map(v => ({ v, l: short(v), t: nW(list.filter(x => x.v === v).reduce((t, x) => t + x.ws.length, 0)) })));
+  const roomItems = list.filter(x => !PLV || x.v === PLV).map(x => ({ v: keyOf(x.v, x.r), l: `${short(x.v)} · ${X('Room', 'Sala')} ${x.r}`, t: nW(x.ws.length) }));
+  if (none.length) roomItems.push({ v: '-', l: X('No room yet', 'Senza sala'), t: nW(none.length) });
+  const roomDD = dd('plroom', roomItems[0] || { v: '', l: '' }, PLR, roomItems.slice(1));
+  const bar = `<div class="filters pl-f" role="search"><div class="frow1">${fl(1, X('Venue', 'Sede'), venDD)}${fl(2, X('Room', 'Sala'), roomDD)}</div></div>`;
   const row = (w, extra) => `<li class="pl-w"><span class="num">${w.pos || '–'}</span><span class="pl-a">${esc(w.artist)}<small>${esc(Lw(w, 'work') || '')}</small></span>${extra || ''}</li>`;
-  if (PLR === '-') return tabs + `<div class="pl-side solo"><p class="pl-h">${X('These works have no room yet. Give each one its room in 2 Works.', 'Queste opere non hanno ancora una sala. Assegnala in 2 Opere.')}</p><ol class="pl-list">${none.map(w => row(w)).join('')}</ol></div>`;
-  const x = list.find(y => keyOf(y.v, y.r) === PLR); if (!x) return tabs;
+  if (PLR === '-') return bar + `<div class="pl-side solo"><p class="pl-h">${X('These works have no room yet. Give each one its room in 2 Works.', 'Queste opere non hanno ancora una sala. Assegnala in 2 Opere.')}</p><ol class="pl-list">${none.map(w => row(w)).join('')}</ol></div>`;
+  const x = list.find(y => keyOf(y.v, y.r) === PLR); if (!x) return bar;
   const L0 = layoutOf(x), ws = x.ws.slice().sort((a, b) => (a.pos || 999) - (b.pos || 999));
+  const empty = !ws.length ? `<p class="t-body pl-miss">${X('No work in this room yet. A work goes here when the list of works names this room, or when you set it in 2 Works.', 'Ancora nessuna opera in questa sala. Un’opera arriva qui quando la lista la assegna a questa sala, o quando la imposti in 2 Opere.')}</p>` : '';
   if (!L0) { const pk = planOf(x.v);
-    return tabs + `<div class="pl-grid"><div class="pl-plan">${pk ? mapbox(D.plans[pk].w / D.plans[pk].h, plan(pk, 'placement', new Set([x.r])), `${esc(short(x.v))} · ${X('Room', 'Sala')} ${x.r}`) : ''}<p class="t-body pl-miss">${X('To place the works, upload the layout of this room in 02 Spaces.', 'Per collocare le opere carica la pianta di questa sala in 02 Spazi.')} <a class="link" href="spaces.html">${X('Go to Spaces', 'Vai a Spazi')}</a></p></div><div class="pl-side"><ol class="pl-list">${ws.map(w => row(w)).join('')}</ol></div></div>`; }
+    return bar + `<div class="pl-grid"><div class="pl-plan">${pk ? `<div class="pl-venue">${plan(pk, 'placement', new Set([x.r]))}</div>` : ''}<p class="t-body pl-miss">${X('This room has no layout of its own: it is marked on the plan of its venue. To place the works, upload its layout in 02 Spaces.', 'Questa sala non ha una pianta propria ed è segnata sulla pianta della sede. Per collocare le opere carica la sua pianta in 02 Spazi.')} <a class="link" href="spaces.html">${X('Go to Spaces', 'Vai a Spazi')}</a></p></div><div class="pl-side">${empty}${ws.length ? `<p class="pl-h">${X('In the room', 'In sala')} · ${ws.length}</p><ol class="pl-list">${ws.map(w => row(w)).join('')}</ol>` : ''}</div></div>`; }
   const [pk, d] = L0, ov = ((S.spotOv || {})[pk]) || {};
   const placed = ws.filter(w => w.pos && d.spots[w.pos]), wait = ws.filter(w => !(w.pos && d.spots[w.pos]));
   const dots = placed.map(w => { const [sx, sy] = d.spots[w.pos]; return `<button type="button" class="spot mv${ov[w.pos] ? ' moved' : ''}" style="left:${(sx / d.w * 100).toFixed(2)}%;top:${(sy / d.h * 100).toFixed(2)}%" data-spmove="${pk}|${w.pos}" title="${esc(w.artist)}" aria-label="${w.pos} · ${esc(w.artist)}">${w.pos}</button>`; }).join('');
   const tag = w => ov[w.pos] ? `<span class="pv-t">${provMarkP('edited')}${X('Moved by you', 'Spostata da te')}</span><button type="button" class="link pl-back" data-spback="${pk}|${w.pos}">${X('Back', 'Ripristina')}</button>` : `<span class="pv-t">${provMarkP('ai')}${X('From the documents', 'Dai documenti')}</span>`;
   const nMoved = Object.keys(ov).length;
-  return tabs + `<div class="pl-grid"><div class="pl-plan"><div class="roomplan movable big" data-plan="${pk}"><img src="${d.line || d.src}" alt="${X('Layout of', 'Pianta di')} ${esc(short(x.v))} · ${X('Room', 'Sala')} ${x.r}">${dots}</div>
+  return bar + `<div class="pl-grid"><div class="pl-plan"><div class="roomplan movable big" data-plan="${pk}"><img src="${d.line || d.src}" alt="${X('Layout of', 'Pianta di')} ${esc(short(x.v))} · ${X('Room', 'Sala')} ${x.r}">${dots}</div>
       <p class="pl-cap t-body">${X('Drag a number to move the work', 'Trascina un numero per spostare l’opera')}${nMoved ? ` · <button type="button" class="link" data-spreset="${pk}">${X('All back to the documents', 'Tutte come nei documenti')}</button>` : ''}</p></div>
-    <div class="pl-side">${wait.length ? `<p class="pl-h">${X('To place', 'Da collocare')} · ${wait.length}</p><ol class="pl-list wait">${wait.map(w => `<li class="pl-w drag" data-spnew="${pk}|${S.wo.works.indexOf(w)}" title="${X('Drag onto the layout', 'Trascina sulla pianta')}"><span class="num">${w.pos || '+'}</span><span class="pl-a">${esc(w.artist)}<small>${esc(Lw(w, 'work') || '')}</small></span></li>`).join('')}</ol>` : ''}
-      <p class="pl-h">${X('In the room', 'In sala')} · ${placed.length}</p><ol class="pl-list">${placed.map(w => row(w, tag(w))).join('')}</ol></div></div>`;
+    <div class="pl-side">${empty}${wait.length ? `<p class="pl-h">${X('To place', 'Da collocare')} · ${wait.length}</p><ol class="pl-list wait">${wait.map(w => `<li class="pl-w drag" data-spnew="${pk}|${S.wo.works.indexOf(w)}" title="${X('Drag onto the layout', 'Trascina sulla pianta')}"><span class="num">${w.pos || '+'}</span><span class="pl-a">${esc(w.artist)}<small>${esc(Lw(w, 'work') || '')}</small></span></li>`).join('')}</ol>` : ''}
+      ${placed.length ? `<p class="pl-h">${X('In the room', 'In sala')} · ${placed.length}</p><ol class="pl-list">${placed.map(w => row(w, tag(w))).join('')}</ol>` : ''}</div></div>`;
 }
 const provMarkP = p => `<i class="pv pv-${p}" aria-hidden="true"></i>`;
 
@@ -2289,7 +2304,6 @@ addEventListener('resize', () => fitPhone());
     S.spotOv = S.spotOv || {}; (S.spotOv[m.k] = S.spotOv[m.k] || {})[m.pos] = xy; d.spots[m.pos] = xy; save(); render(); };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-plr]'); if (t) { PLR = t.dataset.plr; render(); return; }
     const k1 = e.target.closest('[data-spback]'); if (k1) { const [k, pos] = k1.dataset.spback.split('|'); if (S.spotOv && S.spotOv[k]) delete S.spotOv[k][pos]; applySpots(); save(); render(); return; }
     const r = e.target.closest('[data-spreset]'); if (!r) return; e.preventDefault(); if (S.spotOv) delete S.spotOv[r.dataset.spreset]; applySpots(); save(); render(); });
   // a work "to place": drag it from the list onto the layout
@@ -2382,6 +2396,8 @@ document.addEventListener('click', e => {
     if (key === 'pvenue') { FP.venue = v; if (FP.room && !FP.room.startsWith(v + '|')) FP.room = ''; }
     if (key === 'proom') { FP.room = v; if (v) FP.venue = v.split('|')[0]; }
     if (key === 'ptype') FP.type = v;
+    if (key === 'plven') { PLV = v; const first = S.sp.venues.find(x => x.name === v); PLR = v && first && (first.rooms || []).length ? v + '|' + first.rooms[0] : ''; if (!v) PLR = ''; }
+    if (key === 'plroom') { PLR = v; if (v && v !== '-') PLV = v.split('|')[0]; }
     render(); const b2 = document.querySelector(`.sec[data-sec="${sec}"] .dd[data-dd="${key}"] .dd-btn`); if (b2) b2.focus(); e.stopImmediatePropagation(); return; }
   if (!e.target.closest('.dd')) closeDD();
 }, true);
