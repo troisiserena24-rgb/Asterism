@@ -2727,3 +2727,5 @@ input[type=checkbox]{border-radius:4px}
 /* hover: the work, its connections and the works they reach turn orange */
 .mcanvas .mapsvg.hov .hv{--ink:var(--accent);--muted:var(--accent)}
 .mcanvas .mapsvg.hov .hv text,.mcanvas .mapsvg.hov .hv tspan{fill:var(--accent)}
+
+.pb-note{color:var(--muted);margin:8px 0 0}

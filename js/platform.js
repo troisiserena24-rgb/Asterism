@@ -1776,6 +1776,7 @@ const PAGES = {
         locked ? X('Fixed: it is in the printed QR codes.', 'Fissato: è nei QR stampati.') : X('It is in every QR code: after publishing it cannot change.', 'È in ogni QR code: dopo la pubblicazione non cambia più.'))}
       ${grp('02', X('Who sees it', 'Chi la vede'), `<div class="dl-chips">${chip('vis', 'all', X('Everyone', 'Tutti'), c.vis === 'all')}${chip('vis', 'link', X('Only with the QR or the link', 'Solo con il QR o il link'), c.vis === 'link')}${chip('vis', 'team', X('Only the curators', 'Solo la curatela'), c.vis === 'team')}</div>`,
         { all: X('Search engines can find it too.', 'La trovano anche i motori di ricerca.'), link: X('Not listed by search engines.', 'Non compare nei motori di ricerca.'), team: X('A preview for the curators only.', 'Un’anteprima solo per la curatela.') }[c.vis])}
+      ${c.vis === 'all' ? `<div class="dl-g"><p class="sty-h"><span class="no"></span>${X('Asterism gallery', 'Galleria di Asterism')}</p><div class="dl-chips">${chip('gal', '1', X('Show it among the published maps', 'Mostrala tra le mappe pubblicate'), c.gal === '1')}${chip('gal', '0', X('Not in the gallery', 'Non nella galleria'), c.gal !== '1')}</div><p class="t-body pb-note">${X('Other curators see it on the home page and can start from its style. Never the visitors’ data.', 'Gli altri curatori la vedono nella home e possono partire dal suo stile. Mai i dati dei visitatori.')}</p></div>` : ''}
       ${grp('03', X('Languages', 'Lingue'), (() => {
         if (c.langs.length > PUB_MAX) c.langs = c.langs.slice(0, PUB_MAX);
         const full = c.langs.length >= PUB_MAX, shown = [...new Set(['it', 'en'].concat(c.langs))];
@@ -1898,6 +1899,9 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
       ['rapporti', X('Relations', 'Rapporti'), { bg: 'light', bgc: '', color: 'type', star: 'grot', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B', '#7A7A7A']],
       ['progetto', X('Blueprint', 'Progetto'), { bg: 'dark', bgc: '#14213D', color: 'ink', star: 'mono', stroke: 's', font: 'mono', plan: 'show' }, ['#14213D', '#F2F1EE']],
       ['contrasto', X('Contrast', 'Contrasto'), { bg: 'dark', bgc: '', color: 'accent', accent: '#FFD400', star: 'geo', stroke: 'l', font: 'grotesk', plan: 'light' }, ['#0B0B0B', '#F2F1EE', '#FFD400']]];
+    // arrived from the gallery of the home ("Use this style"): that template is applied once
+    { let q = null; try { q = new URLSearchParams(location.search).get('tpl'); } catch (e) {} const t = q && TPL.find(x => x[0] === q);
+      if (t && !window.__TPL_USED) { window.__TPL_USED = 1; Object.assign(st, t[2]); st.ok = 0; save(); try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(X(`Style “${t[1]}” applied, change anything you like`, `Stile “${t[1]}” applicato, cambia quello che vuoi`)), 300); } }
     const tplOn = t => Object.entries(t[2]).every(([k, v]) => (st[k] || '').toString().toLowerCase() === v.toString().toLowerCase());
     const tpl = `<div class="sty-tpl"><p class="lab">${X('Start from a template', 'Parti da un modello')}</p><div class="sty-tpl-r">${TPL.map(t => `<button type="button" class="sty-tp ${tplOn(t) ? 'on' : ''}" data-stytpl="${t[0]}" aria-pressed="${tplOn(t)}"><span class="sw">${t[3].map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${t[1]}</span></button>`).join('')}</div></div>`;
     window.__STY_TPL = TPL;
