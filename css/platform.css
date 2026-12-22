@@ -2729,3 +2729,53 @@ input[type=checkbox]{border-radius:4px}
 .mcanvas .mapsvg.hov .hv text,.mcanvas .mapsvg.hov .hv tspan{fill:var(--accent)}
 
 .pb-note{color:var(--muted);margin:8px 0 0}
+
+/* a route over the plan: the connections step back behind the orange line */
+.mapsvg.hallx .faded{opacity:.18}
+
+/* ---------- the visitor's app, v2: no header; the QR in the top left corner; in the bar the logo is the map ---------- */
+.vb-qr{all:unset;cursor:pointer;position:absolute;z-index:8;top:calc(12px + env(safe-area-inset-top,0px));left:14px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--paper);border:1px solid var(--ink);color:var(--ink);font-size:26px;line-height:1}
+.vb-qr.dark{background:var(--ink);color:var(--paper);border-color:#3a3a3a}
+.vb-qr:hover{background:var(--accent);border-color:var(--accent)}
+.vb .vb-page{padding-top:calc(68px + env(safe-area-inset-top,0px))}
+.vb-scan{padding-top:calc(72px + env(safe-area-inset-top,0px))}
+.vb-bar.v2{grid-template-columns:repeat(5,1fr);align-items:end}
+.vb-bar.v2 .vb-home{justify-self:center;margin-top:-26px}
+.vb-bar.v2 .vb-home .ic{width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--paper);box-shadow:0 0 0 4px var(--paper)}
+.vb-bar.v2 .vb-home .ic svg{width:46px;height:auto}
+.vb-bar.v2 .vb-home.on .ic{background:var(--accent);color:var(--ink)}
+.vb-bar.v2 .vb-home:hover .ic{background:var(--accent)}
+.vb-bar.v2 .ic{width:48px}
+/* the map page: the view at the top right, the route in use under it, the map, the works of the route over it */
+.vb-mtop{position:absolute;z-index:7;top:calc(20px + env(safe-area-inset-top,0px));right:14px}
+.vb-rov{flex:none;display:flex;align-items:center;gap:10px;margin:calc(66px + env(safe-area-inset-top,0px)) 14px 0;padding:10px 10px 10px 14px;border:1px solid var(--ink);border-radius:16px;background:var(--paper)}
+.vb-rov .vb-rdot{flex:none;width:22px;height:3px;border-radius:2px;background:var(--accent)}
+.vb-rov .t{flex:1;display:flex;flex-direction:column;min-width:0}
+.vb-rov b{font-weight:400;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb-rov em{font-style:normal;font-size:12px;color:var(--muted)}
+.vb-rch{all:unset;cursor:pointer;flex:none;border:1px solid var(--ink);border-radius:999px;padding:7px 13px;font-size:11px;letter-spacing:.03em;text-transform:uppercase}
+.vb-rch:hover{background:var(--accent);border-color:var(--accent)}
+.vb .vb-stage.v2{flex:1;min-height:0}
+.vb-hint{flex:none;margin:0;padding:8px 16px 10px;font-size:13px;color:var(--muted);text-align:center}
+.vb-wsh{flex:none;margin:0 0 6px;padding:10px 0 4px;border-top:1px solid var(--rule);background:var(--paper);border-radius:20px 20px 0 0;box-shadow:0 -8px 24px rgba(11,11,11,.06)}
+.vb-wsh-h{display:flex;align-items:center;gap:10px;padding:0 14px 8px;font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+.vb-wsh-h .vb-swipe{flex:1;color:var(--muted);text-transform:none;letter-spacing:0;font-size:12px}
+.vb-x{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--ink);font-size:20px;line-height:1}
+.vb-wtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.vb-wtrack::-webkit-scrollbar{display:none}
+.vb-wc{flex:0 0 calc(100% - 28px);margin-left:14px;scroll-snap-align:center;display:grid;grid-template-columns:92px 1fr;gap:12px;box-sizing:border-box}
+.vb-wc:last-child{margin-right:14px}
+.vb-wc img,.vb-wc .ph{width:92px;height:112px;object-fit:cover;border-radius:12px;background:var(--soft);display:block}
+.vb-wc .tx{display:flex;flex-direction:column;min-width:0}
+.vb-wc .no{margin:0;font-size:12px;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
+.vb-wc h3{margin:2px 0 0;font-weight:400;font-size:19px;line-height:1.1;text-transform:uppercase}
+.vb-wc .wt{margin:3px 0 0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb-wc .ac{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:8px}
+.vb-btn.sm{font-size:12px;padding:13px 16px;flex:1}
+.vb-sv{all:unset;cursor:pointer;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--ink)}
+.vb-sv.on{color:var(--accent);border-color:var(--accent)}
+/* settings */
+.vb-set{padding:14px 0;border-top:1px solid var(--soft)}
+.vb-set .vb-tx{margin:6px 0 10px}
+.vb-row2{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;width:100%;padding:11px 0;border-top:1px solid var(--soft);font-size:15px}
+.vb-row2:first-of-type{border-top:0}

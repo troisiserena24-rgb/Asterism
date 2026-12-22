@@ -183,6 +183,7 @@ window.ASTMAP = (() => {
   /* ---------- the suggested route ----------
      a visiting order, separate from the numbers of the works. Asterism proposes it from the plan
      (from the entrance side to the nearest work, then the nearest to that one…); the curator can reorder it */
+  let ROVER = null; // a route drawn in orange over the plan, on the visitor's phone
   let ROUTE = false, NUM = false, RLIST = null, RI = null, TITLES = null, ELB = null, LBL = null;
   function proposeRoute() { const pl = Object.values(A.D.plans || {}).find(q => q.spots), ws = works().filter(w => w.pos && pl && pl.spots[w.pos]);
     if (!ws.length) return works().slice().sort((a, b) => (a.pos || 99) - (b.pos || 99)).map(w => w.artist);
@@ -386,7 +387,7 @@ window.ASTMAP = (() => {
       // the work as in the room's plan: an asterisk with one ray for each of its connections, its number beside it, towards the middle of the hall
       const k = L.filter(l => l.a === n || l.b === n).length, rays = Math.max(k, 0), RR = 7.5 * ss, ty = y < ELB.y ? y + RR + 8.5 * ss : y - RR - 3 * ss;
       const arms = rays ? ast([x, y], rays, RR, 1.3 * ss, n) : `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(1.8 * ss)}"/>`; // the same asterisk as everywhere, so the star chosen in 06 Style shows here too
-      dots += `<g class="hn${on ? ' on' : ''}${dim ? ' dim' : ''}" style="${NC(n)}" ${inR ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`} tabindex="0" role="button" aria-label="${NO[n]} ${esc(n)}"><circle class="hub" cx="${f1(x)}" cy="${f1(y)}" r="${f1(RR + 2 * ss)}"/><g class="xa">${arms}</g><text x="${f1(x)}" y="${f1(ty)}" text-anchor="middle" style="font-size:${f1(7.5 * ss)}px;stroke-width:${f1(2 * ss)}px">${NO[n]}</text><title>${NO[n]} · ${esc(n)} · ${esc(fullRoom(n))}</title></g>`; });
+      dots += `<g class="hn${on ? ' on' : ''}${dim && !(o.route && o.route.includes(n)) ? ' dim' : ''}" style="${NC(n)}" ${inR ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`} tabindex="0" role="button" aria-label="${NO[n]} ${esc(n)}"><circle class="hub" cx="${f1(x)}" cy="${f1(y)}" r="${f1(RR + 2 * ss)}"/><g class="xa">${arms}</g><text x="${f1(x)}" y="${f1(ty)}" text-anchor="middle" style="font-size:${f1(7.5 * ss)}px;stroke-width:${f1(2 * ss)}px">${NO[n]}</text><title>${NO[n]} · ${esc(n)} · ${esc(fullRoom(n))}</title></g>`; });
     // the index: one column per room, in the order of the hall
     const PX0 = o.x0 || 0, PXW = o.w || 1400, FS = 14 * si, LH = 19 * si, groups = o.cols ? (() => { const per = Math.ceil(names.length / o.cols), srt = names.slice().sort((a, b) => +NO[a] - +NO[b]); return Array.from({ length: o.cols }, (_, i) => [i ? '' : o.head || '', srt.slice(i * per, i * per + per)]).filter(g => g[1].length); })()
       : [...new Set(names.map(roomNo))].map(r => [`${X('Room', 'Sala')} ${r}`, names.filter(n => roomNo(n) === r).sort((a, b) => +NO[a] - +NO[b])]);
@@ -397,9 +398,13 @@ window.ASTMAP = (() => {
         const rows = []; n.split(' ').forEach(wd => { const lst = rows[rows.length - 1]; if (lst && (lst + ' ' + wd).length <= MX) rows[rows.length - 1] = lst + ' ' + wd; else rows.push(wd); });
         const y = yy; yy += LH * rows.length + 2 * si; maxY = Math.max(maxY, yy - LH);
         idx += `<g class="hx${on ? ' on' : ''}${dim ? ' dim' : ''}" ${byArtist(n) ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`}><text x="${f1(x)}" y="${f1(y)}"${si !== 1 ? ` style="font-size:${f1(FS)}px"` : ''}><tspan class="hx-n">${NO[n]}</tspan>${rows.map((t, i) => i ? `<tspan x="${f1(x + 22 * si)}" dy="${f1(LH)}">${esc(t)}</tspan>` : `<tspan x="${f1(x + 22 * si)}">${esc(t)}</tspan>`).join('')}</text></g>`; }); });
+    // a route over the plan: one orange line from stop to stop
+    let rv = ''; if (o.route && o.route.length > 1) { const pts = o.route.filter(n => P[n]).map(n => P[n]);
+      rv = `<g class="hrv"><path d="${pts.map((q, i2) => (i2 ? 'L' : 'M') + f1(q[0]) + ',' + f1(q[1])).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="${f1(2.6 * ss)}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${f1(pts[0][0])}" cy="${f1(pts[0][1])}" r="${f1(5.5 * ss)}" fill="var(--accent)"/></g>`; }
+    if (o.noIdx) { idx = ''; maxY = ELB.y1 + 10 * sc; minY = top - 4 * sc; } // on the phone's route the plan alone, as large as the screen allows: the connections are in the constellation
     const vx0 = PX0 - 10 * sc, vw2 = PXW + 20 * sc, vy0 = minY - 10 * sc, vh2 = maxY + 20 * sc - vy0;
     const clip = `<defs><clipPath id="hallclip"><rect x="${f1(vx0)}" y="${f1(ELB.y0 - 20 * sc)}" width="${f1(vw2)}" height="${f1(ELB.y1 - ELB.y0 + 44 * sc)}"/></clipPath></defs><g class="hall" clip-path="url(#hallclip)">${bg}</g>`;
-    return `<svg class="mapsvg allx hallx${o.room ? ' roomx' : ''}" viewBox="${f1(vx0)} ${f1(vy0)} ${f1(vw2)} ${f1(vh2)}" role="img" aria-label="${X('Map of Arsenale · Corderie', 'Mappa di Arsenale · Corderie')}">${clip}${arcs}${dots}${idx}</svg>`;
+    return `<svg class="mapsvg allx hallx${o.room ? ' roomx' : ''}" viewBox="${f1(vx0)} ${f1(vy0)} ${f1(vw2)} ${f1(vh2)}" role="img" aria-label="${X('Map of Arsenale · Corderie', 'Mappa di Arsenale · Corderie')}">${clip}${rv || arcs}${dots}${idx}</svg>`;
   }
   // the whole exhibition as a constellation: each core is a small ring of works, the rings sit on a large ellipse (the 3D view starts from the same drawing)
   function allConst(T, names, W2 = 1400, H2 = 900) {
@@ -529,7 +534,7 @@ window.ASTMAP = (() => {
     // the room's plan speaks the language of the whole hall: numbered stars on the plan, the connections as arcs over and under it, the names in an index below
     if (view === 'plan' && !ROUTE && !OUT2) { const p = Object.values(A.D.plans).find(q => q.spots), bgi = `<image href="${p.line || p.src}" x="0" y="0" width="${p.w}" height="${p.h}"/>`;
       ELB = { x0: 0, x1: p.w, y0: 0, y1: p.h, y: p.axis || p.h / 2 }; LBL = null; const Pr = {}; Object.entries(P0).forEach(([n, q]) => { Pr[n] = q; });
-      return svgHall(window.AST_TREE || { works: [], cores: [] }, Pr, L.filter(l => Pr[l.a] && Pr[l.b]), bgi, focus, fl, { sc: 2.2, ss: 4.2, si: 2.8, x0: 0, w: p.w, cols: 4, head: `${X('Room', 'Sala')} 2`, room: 1 }); }
+      return svgHall(window.AST_TREE || { works: [], cores: [] }, Pr, L.filter(l => Pr[l.a] && Pr[l.b]), bgi, focus, fl, { sc: 2.2, ss: 4.2, si: 2.8, x0: 0, w: p.w, cols: 4, head: `${X('Room', 'Sala')} 2`, room: 1, route: ROVER, noIdx: !!ROVER }); }
     let g = ''; THS = { stars: Object.values(P).flatMap(([x, y]) => [[x, y], [x, y - 26 * K0()], [x - 34 * K0(), y - 26 * K0()], [x + 34 * K0(), y - 26 * K0()], [x, y + 30 * K0()], [x - 34 * K0(), y + 30 * K0()], [x + 34 * K0(), y + 30 * K0()]]), pts: [] };
     // the room as a line drawing: walls and works traced in thin ink on the paper, no grey fill
     ELB = null; LBL = null;
@@ -1034,10 +1039,10 @@ window.ASTMAP = (() => {
   /* the same drawing for the visitor's phone: the map exactly as the curator sees it in 05, for one work, the room or the whole exhibition */
   function render(api, o = {}) { if (!A) A = api;
     // the connections are read the first time the map is drawn, also when the map is first seen from another step (06 Style)
-    if (!A.S.links || (!A.S.links.length && works().length)) { A.S.links = generate(); A.S.linksV = 2; } const keep = [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST, RI, TITLES]; ROUTE = !!o.route; NUM = !!o.num; RLIST = o.rlist || null; RI = o.ri == null ? null : o.ri; TITLES = o.titles || null;
+    if (!A.S.links || (!A.S.links.length && works().length)) { A.S.links = generate(); A.S.linksV = 2; } const keep = [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST, RI, TITLES]; ROUTE = !!o.route; ROVER = o.rover || null; NUM = !!o.num; RLIST = o.rlist || null; RI = o.ri == null ? null : o.ri; TITLES = o.titles || null;
     view = o.view || 'constellation'; scope = o.scope === 'all' ? 'corderie' : o.scope || 'room'; outM = o.out == null ? 1 : o.out; F.cat = o.cat == null ? 'tema' : o.cat; F.type = o.type == null ? '-' : o.type;
     sel = o.link ? { kind: 'link', id: o.link } : o.sel ? { kind: byArtist(o.sel) ? 'node' : 'onode', id: o.sel } : null; if (o.rot) [ROT3, ROTX] = o.rot; STY3 = o.style || null;
-    let s = ''; try { s = svg(); } finally { STY3 = null; [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST, RI, TITLES] = keep; } return s; }
+    let s = ''; try { s = svg(); } finally { STY3 = null; ROVER = null; [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST, RI, TITLES] = keep; } return s; }
   const routeOf = api => { if (!A) A = api; return route(); };
   // a route chosen by the visitor: these works, from the one in front of them, each time to the nearest on the plan
   const order = (api, names, start) => { if (!A) A = api; const pl = Object.values(A.D.plans || {}).find(q => q.spots), W = n => byArtist(n), P = n => { const w = W(n); return w && w.pos && pl && pl.spots[w.pos]; };

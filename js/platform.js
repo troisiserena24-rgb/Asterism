@@ -1052,7 +1052,7 @@ function viMapSvg() { viApply(); const v = viView(), sel = VS.sel, j = a => a.le
   // the curator's own drawing (05 Map), so the phone shows the same map: same asterisks, same lines, same layout
   if (window.ASTMAP && ASTMAP.render) { const api = viApi();
     const all = VS.space === 'all' || (sel && !viInRoom(sel)), L = [...(S.links || []), ...(S.xlinks || [])], hl = VS.hl && L.find(l => l.status !== 'rejected' && ((l.a === sel && l.b === VS.hl) || (l.b === sel && l.a === VS.hl)));
-    return ASTMAP.render(api, { view: v, scope: all ? 'corderie' : 'room', sel, link: hl && hl.id, cat: j(VS.cats), type: VS.types.length === 3 ? '' : VS.types.length ? VS.types.join(',') : '-', out: 1, rot: VS.r3, route: VS.route && !all, rlist: VS.route && VS.rlist ? VS.rlist : null, ri: VS.ract && VS.route ? VS.ract.i : null, titles: viTitles(), num: STY().wNum !== false && !VS.route }); }
+    return ASTMAP.render(api, { view: v, scope: all ? 'corderie' : 'room', sel, link: hl && hl.id, cat: j(VS.cats), type: VS.types.length === 3 ? '' : VS.types.length ? VS.types.join(',') : '-', out: 1, rot: VS.r3, route: VS.route && !all, rlist: VS.route && VS.rlist ? VS.rlist : null, ri: VS.ract && VS.route ? VS.ract.i : null, titles: viTitles(), num: STY().wNum !== false && !VS.route, rover: !VS.route && !all && v === 'plan' && VS.tab === 'map' && VS.rover ? VS.rover : null }); }
   if (v === '3d') return vi3d();
   if (v === 'plan') return VS.space === 'all' ? dvMapSpace('all', 'plan', { sel, phone: true }) : dvMap({ sel, phone: true });
   return dvMapSpace(VS.space === 'all' ? 'all' : 'room', 'constellation', { sel, phone: true }); }
@@ -1404,10 +1404,16 @@ const VB_ICO = (() => { const sv = (b, w = 24) => `<svg viewBox="0 0 24 24" widt
   return { scan: sv('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M12 8.5v7M9 10.25l6 3.5M9 13.75l6-3.5"/>'),
     map: sv(`<path d="M4.5 18L12 5.5L19.5 15.5Z" stroke-width="1"/><path d="${st(4.5, 18, 3.4)}${st(12, 5.5, 3.4)}${st(19.5, 15.5, 3.4)}"/>`),
     route: sv('<path d="M4 19C9 19 8 10 13 11S17 6 20 5" stroke-dasharray="2 2.6"/><circle cx="4" cy="19" r="1.8"/><path d="M20 2.5V7.5M17.8 3.8L22.2 6.2M17.8 6.2L22.2 3.8"/>'),
-    diary: sv('<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 8.5V15.5M9 10.25L15 13.75M9 13.75L15 10.25"/>') }; })();
-const vbTabs = () => [['scan', X('Scan', 'Scansiona')], ['map', X('Map', 'Mappa')], ['route', X('Route', 'Percorso')], ['diary', X('Diary', 'Diario')]];
-const vbBar = () => `<nav class="vb-bar" aria-label="${X('Sections', 'Sezioni')}">${vbTabs().map(([k, l]) => { const on = VS.tab === k || (k === 'map' && VS.tab === 'work' && false); return `<button data-vtab="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span class="ic">${VB_ICO[k]}</span><span class="lb">${l}</span></button>`; }).join('')}</nav>`;
-const vbHead = (t, dark, ab) => `<header class="vb-top${dark ? ' dark' : ''}${ab ? ' ab-on' : ''}"><span class="vb-sec">${t}</span><button class="vb-logo" data-vabout aria-label="${X('About Asterism and instructions', 'Cos’è Asterism e istruzioni')}">${VI_MARK}</button><span class="vb-lang"><button class="${ITL ? 'on' : ''}" ${ITL ? 'aria-current="true"' : 'data-vlang'}>IT</button><button class="${ITL ? '' : 'on'}" ${ITL ? 'data-vlang' : 'aria-current="true"'}>EN</button></span></header>`;
+    diary: sv('<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 8.5V15.5M9 10.25L15 13.75M9 13.75L15 10.25"/>'),
+    saved: sv('<path d="M7 3.5h10v17l-5-3.6-5 3.6z"/>'),
+    savedOn: `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/></svg>`,
+    set: sv('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>') }; })();
+const vbTabs = () => [['route', X('Route', 'Percorso')], ['diary', X('Diary', 'Diario')], ['map', X('Map', 'Mappa')], ['saved', X('Saved', 'Salvate')], ['set', X('Settings', 'Impostazioni')]];
+// the bar of an app: no header above; in the middle the logo, which is the map
+const vbBar = () => `<nav class="vb-bar v2" aria-label="${X('Sections', 'Sezioni')}">${vbTabs().map(([k, l]) => { const on = VS.tab === k || (k === 'map' && (VS.tab === 'work' || VS.tab === 'out'));
+  return k === 'map' ? `<button data-vtab="map" class="vb-home${on ? ' on' : ''}" aria-pressed="${on}" aria-label="${l}"><span class="ic">${VI_MARK}</span></button>` : `<button data-vtab="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span class="ic">${VB_ICO[k]}</span><span class="lb">${l}</span></button>`; }).join('')}</nav>`;
+// no header: only the QR in the top left corner (on the scan page, a cross to go back)
+const vbHead = (t, dark) => VS.tab === 'scan' ? `<button class="vb-qr dark" data-vtab="map" aria-label="${X('Close', 'Chiudi')}">×</button>` : `<button class="vb-qr${dark ? ' dark' : ''}" data-vtab="scan" aria-label="${X('Scan the QR of a work', 'Scansiona il QR di un’opera')}">${VB_ICO.scan}</button>`;
 const vbPlace = () => { const w = viLive()[0], r = w && w.rooms && w.rooms[0]; return r ? `${r[0]} · ${X('Room', 'Sala')} ${r[1]}` : X('Room 2', 'Sala 2'); };
 const vbW = n => viLive().find(w => w.artist === n);
 const vbLink = (a, b) => dvLinks().find(l => (l.a === a && l.b === b) || (l.a === b && l.b === a));
@@ -1461,15 +1467,51 @@ function vbWork() { const live = viLive(), sel = VS.sel || VS.home, w = vbW(sel)
       ${['tema', 'materia', 'gesto', 'contesto'].map(c => `<div class="vb-cr">${ln(c)}<span>${vbCap(X(...CATW[c]))}</span><em>${cnt(c)}</em></div>`).join('')}</section>
     <div class="vb-cta">${VS.ract ? `<button class="vb-btn" data-vtab="route">${X('Back to the route', 'Torna al percorso')}</button>` : `<button class="vb-btn" data-vtab="route" data-vfrom="${esc(sel)}">${X('Where to next?', 'Dove vado adesso?')}</button>`}</div></div>${vbBar()}`; }
 
-function vbMap() { const views = [['constellation', X('Constellation', 'Costellazione')], ['plan', X('Plan', 'Pianta')]], sel = VS.sel, sp = { work: X('Work', 'Opera'), room: X('Room', 'Sala'), all: 'Corderie' };
-  const spaces = [sel && viInRoom(sel) ? ['work', X('Only its connections', 'Solo le sue connessioni')] : null, ['room', X('The whole room', 'Tutta la sala')], ['all', X('All of Arsenale · Corderie', 'Tutte le Corderie')]].filter(Boolean);
-  return `${vbHead(X('Map', 'Mappa'))}<p class="vb-place">${esc(VS.space === 'all' ? 'Arsenale · Corderie' : vbPlace())}</p>
-    <div class="vb-ctl"><span class="vb-seg">${views.map(([v, l]) => `<button class="${viView() === v ? 'on' : ''}" data-vview="${v}" aria-pressed="${viView() === v}">${l}</button>`).join('')}</span>
-      <span class="vb-seg"><button data-vscope aria-expanded="${!!VS.scope}">${sp[VS.space] || sp.room} ▾</button><button data-vfilt>${X('Filters', 'Filtri')}</button></span>
-      ${VS.scope ? `<div class="vb-menu">${spaces.map(([k, l]) => `<button data-vspace="${k}" class="${VS.space === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}</div>
-    ${vbStage()}
-    <div class="vb-foot">${sel ? `<p class="vb-lab">${sel === VS.home ? X('You are here', 'Sei qui') : X('You are looking at', 'Stai guardando')}</p>${vbNameCard(sel)}` : `<p class="vb-lab">${X('Tap an asterisk', 'Tocca un asterisco')}</p><p class="vb-name0">${viLive().length} ${X('works in this room', 'opere in questa sala')}</p>`}</div>
+function vbMap() { const views = [['plan', X('Plan', 'Pianta')], ['constellation', X('Constellation', 'Costellazione')]], sel = VS.sel, R = VS.rover;
+  const rov = R && R.length ? `<div class="vb-rov"><span class="vb-rdot"></span><span class="t"><b>${esc(VS.rovl || X('Route', 'Percorso'))}</b><em>${R.length} ${X('stops', 'tappe')}</em></span><button class="vb-rch" data-vtab="route">${X('Change', 'Cambia')}</button></div>`
+    : `<div class="vb-rov"><span class="t"><b>${X('No route', 'Nessun percorso')}</b><em>${X('Free visit', 'Visita libera')}</em></span><button class="vb-rch" data-vtab="route">${X('Choose one', 'Scegline uno')}</button></div>`;
+  return `${vbHead()}<div class="vb-mtop"><span class="vb-seg sm">${views.map(([v, l]) => `<button class="${viView() === v ? 'on' : ''}" data-vview="${v}" aria-pressed="${viView() === v}">${l}</button>`).join('')}</span></div>
+    ${rov}${vbStage('v2')}
+    ${sel && !VS.wsx ? vbSheetW() : `<p class="vb-hint">${X('Tap an asterisk to open its work', 'Tocca un asterisco per aprire la sua opera')}</p>`}
     ${vbBar()}${VS.filt ? viFilters() : ''}`; }
+
+// the work over the map: a card for every stop of the route, swiped sideways; the map shows the one in view. A cross closes it and leaves the map
+function vbSheetW() { const R = VS.rover && VS.rover.includes(VS.sel) ? VS.rover : viLive().map(w => w.artist), i = Math.max(0, R.indexOf(VS.sel)), sv = vbSv();
+  return `<section class="vb-wsh" aria-label="${X('Works of the route', 'Opere del percorso')}"><div class="vb-wsh-h"><span data-vwcount>${i + 1} / ${R.length}</span><span class="vb-swipe">${X('swipe for the other works', 'scorri per le altre opere')}</span><button class="vb-x" data-vwsx aria-label="${X('Close', 'Chiudi')}">×</button></div>
+    <div class="vb-wtrack" data-vwtrack>${R.map((n, k) => { const w = vbW(n); if (!w) return ''; const on = sv.includes(n);
+      return `<article class="vb-wc" data-vwi="${k}" data-vwn="${esc(n)}">${w.img ? `<img src="${esc(w.img)}" alt="">` : '<span class="ph"></span>'}<div class="tx"><p class="no">${w.pos}${n === VS.home ? ' · ' + X('you are here', 'sei qui') : ''}</p><h3>${esc(n)}</h3><p class="wt">${esc(Lw(w, 'work') || '')}</p>
+        <div class="ac"><button class="vb-btn sm" data-vwork="${esc(n)}">${X('Open the work', 'Apri l’opera')}</button><button class="vb-sv${on ? ' on' : ''}" data-vsvw="${esc(n)}" aria-pressed="${on}" aria-label="${on ? X('Saved', 'Salvata') : X('Save', 'Salva')}">${on ? VB_ICO.savedOn : VB_ICO.saved}</button></div></div></article>`; }).join('')}</div></section>`; }
+// the card in view becomes the work lit on the map
+let VB_WT = 0;
+document.addEventListener('scroll', e => { if (PAGE !== 'visit' || !(e.target.matches && e.target.matches('[data-vwtrack]'))) return; const tr = e.target; clearTimeout(VB_WT);
+  VB_WT = setTimeout(() => { const k = Math.round(tr.scrollLeft / tr.clientWidth), c = tr.children[k]; if (!c) return; const n = c.dataset.vwn; if (n === VS.sel) return;
+    VS.sel = n; const ct = document.querySelector('[data-vwcount]'); if (ct) ct.textContent = `${k + 1} / ${tr.children.length}`; viStage(); viHist(); }, 140); }, true);
+// after drawing, the track opens on the work chosen
+const vbTrackTo = () => { const tr = document.querySelector('[data-vwtrack]'); if (!tr) return; const c = [...tr.children].find(x => x.dataset.vwn === VS.sel); if (c) tr.scrollLeft = c.offsetLeft - tr.offsetLeft; };
+
+// saved works: kept in the account; without one, saving asks to create it
+const VBS_KEY = 'asterism-vi-saved';
+const vbSvPending = () => { const n = VS.psave; if (!n) return; VS.psave = ''; const L = vbSv(); if (!L.includes(n)) try { localStorage.setItem(VBS_KEY, JSON.stringify([...L, n])); } catch (x) {} VS.tab = 'map'; };
+const vbSv = () => { try { return JSON.parse(localStorage.getItem(VBS_KEY) || '[]'); } catch (x) { return []; } };
+document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vsvw],[data-vwsx]'); if (!t) return; e.stopPropagation();
+  if (t.dataset.vwsx !== undefined) { VS.wsx = true; render(); return; }
+  const n = t.dataset.vsvw, L = vbSv();
+  if (!vbAcct()) { VS.psave = n; VS.tab = 'diary'; VS.save = true; render(); return; }
+  const on = L.includes(n), L2 = on ? L.filter(x => x !== n) : [...L, n]; try { localStorage.setItem(VBS_KEY, JSON.stringify(L2)); } catch (x) {}
+  toast(on ? X('Removed from your saved works', 'Tolta dalle opere salvate') : X('Saved, you find it in Saved', 'Salvata, la trovi in Salvate')); const k = document.querySelector('[data-vwtrack]'), sl = k && k.scrollLeft; render(); const k2 = document.querySelector('[data-vwtrack]'); if (k2 && sl != null) k2.scrollLeft = sl; }, true);
+function vbSaved() { const L = vbSv().filter(n => vbW(n)), A = vbAcct();
+  return `${vbHead()}<div class="vb-main vb-page"><h1 class="vb-h1 xl">${X('Saved', 'Salvate')}</h1>
+    ${!A ? `<p class="vb-tx">${X('Save the works you want to find again, after the exhibition too. To save them you need an account.', 'Salva le opere che vuoi ritrovare, anche dopo la mostra. Per salvarle serve un account.')}</p><button class="vb-btn" data-vsave>${X('Log in or create an account', 'Accedi o crea un account')}</button>`
+      : L.length ? `<div class="vb-dl">${L.map(n => { const w = vbW(n); return `<button data-vwork="${esc(n)}"><b>${w.pos}</b><span class="t"><span>${esc(n)}</span><em>${esc(Lw(w, 'work') || '')}</em></span></button>`; }).join('')}</div>`
+      : `<p class="vb-empty">${X('Nothing yet. On a work, tap the bookmark to save it here.', 'Ancora niente. Su un’opera, tocca il segnalibro per salvarla qui.')}</p>`}</div>${vbBar()}`; }
+// settings: the profile, the language, what Asterism is
+function vbSettings() { const A = vbAcct();
+  return `${vbHead()}<div class="vb-main vb-page"><h1 class="vb-h1 xl">${X('Settings', 'Impostazioni')}</h1>
+    <section class="vb-set"><p class="vb-lab">${X('Profile', 'Profilo')}</p>${A ? `<p class="vb-tx">${esc(A.who)}</p><button class="vb-btn ghost" data-vlogout>${X('Log out', 'Esci')}</button>` : `<p class="vb-tx">${X('Without an account the visit stays on this phone.', 'Senza account la visita resta su questo telefono.')}</p><button class="vb-btn" data-vsave>${X('Log in or create an account', 'Accedi o crea un account')}</button>`}</section>
+    <section class="vb-set"><p class="vb-lab">${X('Language', 'Lingua')}</p><span class="vb-seg"><button class="${ITL ? 'on' : ''}" ${ITL ? 'aria-current="true"' : 'data-vlang'}>Italiano</button><button class="${ITL ? '' : 'on'}" ${ITL ? 'data-vlang' : 'aria-current="true"'}>English</button></span></section>
+    <section class="vb-set"><p class="vb-lab">${X('The map', 'La mappa')}</p><button class="vb-row2" data-vabout>${X('What Asterism is, and how to read the map', 'Cos’è Asterism e come leggere la mappa')} <span>→</span></button><button class="vb-row2" data-vintro="1">${X('See the introduction again', 'Rivedi l’introduzione')} <span>→</span></button></section>
+    <section class="vb-set"><p class="vb-lab">${X('The exhibition', 'La mostra')}</p><p class="vb-tx">In Minor Keys · ${esc(vbPlace())}</p></section></div>${vbBar()}`; }
+document.addEventListener('click', e => { if (PAGE !== 'visit' || !e.target.closest('[data-vlogout]')) return; try { localStorage.removeItem(VBA_KEY); } catch (x) {} toast(X('Logged out', 'Sei uscito')); render(); });
 
 // while the visitor types, the keywords of the exhibition that match appear under the field (nothing is listed before they type)
 document.addEventListener('input', e => { if (PAGE !== 'visit' || !e.target.matches('[data-vqform] input')) return; const box = document.querySelector('.vb-sug'); if (!box) return;
@@ -1565,14 +1607,14 @@ function vbDiary() { const d = vbDLoad().filter(x => vbW(x.n)), rN = (VS.rdone |
         : `<section class="vb-acc"><p class="vb-tx">${X('Log in or create an account: your route is kept, you find it after the exhibition and you can share it with the curators.', 'Accedi o crea un account: il percorso viene salvato, lo ritrovi dopo la mostra e puoi condividerlo con la curatela.')}</p>
           <button class="vb-btn" data-vsave>${X('Log in or create an account', 'Accedi o crea un account')}</button></section>`}`
     : `<p class="vb-empty">${X('It fills as you go: the stops of the routes you choose, and the works you scan and add.', 'Si riempie mentre visiti: le tappe dei percorsi che scegli e le opere che scansioni e aggiungi.')}</p>`}</div>${vbBar()}`; }
-function vbSave() { return `${vbHead(X('Diary', 'Diario'))}<div class="vb-main vb-page"><button class="vb-back" data-vtab="diary">← ${X('Diary', 'Diario')}</button><h1 class="vb-h1 xl">${X('Save your route', 'Salva il tuo percorso')}</h1>
-  <p class="vb-sub">${X('So you find it after the exhibition, and can share it with the curators.', 'Così lo ritrovi dopo la mostra, e puoi condividerlo con la curatela.')}</p>
+function vbSave() { return `${vbHead(X('Diary', 'Diario'))}<div class="vb-main vb-page"><button class="vb-back" data-vtab="diary">← ${X('Diary', 'Diario')}</button><h1 class="vb-h1 xl">${VS.psave ? X('Save the works', 'Salva le opere') : X('Save your route', 'Salva il tuo percorso')}</h1>
+  <p class="vb-sub">${VS.psave ? X('Create an account to keep the works you like and find them after the exhibition.', 'Crea un account per tenere le opere che ti colpiscono e ritrovarle dopo la mostra.') : X('So you find it after the exhibition, and can share it with the curators.', 'Così lo ritrovi dopo la mostra, e puoi condividerlo con la curatela.')}</p>
   <form class="vb-form" data-vacct><input type="email" name="em" placeholder="Email" aria-label="Email" required><button class="vb-btn" type="submit">${X('Continue', 'Continua')}</button></form>
   <div class="vb-or"><span>${X('or', 'oppure')}</span></div>
   <div class="vb-form"><button class="vb-btn ghost" data-vsaved="Apple">${X('Continue with Apple', 'Continua con Apple')}</button><button class="vb-btn ghost" data-vsaved="Google">${X('Continue with Google', 'Continua con Google')}</button></div>
-  <div class="vb-cta"><button class="vb-ul" data-vtab="diary">${X('Not now, the diary stays only on this phone', 'Non ora, il diario resta solo su questo telefono')}</button></div></div>${vbBar()}`; }
+  <div class="vb-cta"><button class="vb-ul" data-vtab="${VS.psave ? 'map' : 'diary'}">${VS.psave ? X('Not now', 'Non ora') : X('Not now, the diary stays only on this phone', 'Non ora, il diario resta solo su questo telefono')}</button></div></div>${vbBar()}`; }
 document.addEventListener('submit', e => { if (PAGE !== 'visit' || !e.target.matches('[data-vacct]')) return; e.preventDefault(); const em = (e.target.em.value || '').trim(); if (!em) return;
-  try { localStorage.setItem(VBA_KEY, JSON.stringify({ who: em, share: !!VS.pshare })); } catch (x) {} VS.pshare = false; VS.save = false; toast(X('Prototype · account created', 'Prototipo · account creato')); render(); });
+  try { localStorage.setItem(VBA_KEY, JSON.stringify({ who: em, share: !!VS.pshare })); } catch (x) {} vbSvPending(); VS.pshare = false; VS.save = false; toast(X('Prototype · account created', 'Prototipo · account creato')); render(); });
 document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vshare],[data-vlink]'); if (!t) return;
   if (t.dataset.vshare !== undefined) { const A = vbAcct(); if (!A) return; A.share = !A.share; try { localStorage.setItem(VBA_KEY, JSON.stringify(A)); } catch (x) {} render(); return; }
   if (t.dataset.vlink !== undefined) toast(X('Prototype · link copied', 'Prototipo · link copiato')); });
@@ -1612,10 +1654,11 @@ function vbAbout() { const V = ASTVOCAB, F = dvFam(), ST = window.ASTMAP && ASTM
 
 function VISIT() {
   if (!VS.space) viEnter();
-  if (!VS.tab) { VS.tab = 'map'; VS.space = VS.home && viInRoom(VS.home) ? 'work' : 'room'; if (VS.home) vbDiaryAdd(VS.home, 'start'); }
+  // landing: the map first, as a plan, with the curators' route in orange; the work you scanned opens over it
+  if (!VS.tab) { VS.tab = 'map'; VS.space = 'room'; VS.view = 'plan'; VS.rover = viRoute(); VS.rovl = X('The curators’ route', 'Il percorso della curatela'); if (VS.home) { vbDiaryAdd(VS.home, 'start'); VS.sel = VS.home; VS.wsx = false; } }
   if (VS.sheet === 1) { VS.tab = 'work'; VS.sheet = 0; }
   if (VS.tab !== 'route' || (!VS.ract && VS.rv !== 'plan')) { if (!VS.ract) { VS.route = false; VS.rlist = null; } }
-  const body = VS.tab === 'work' ? vbWork() : VS.tab === 'route' ? (VS.ract ? vbActive() : VS.rend ? vbEnd() : VS.rk2 != null ? vbRouteDetail() : vbRoutes()) : VS.tab === 'diary' ? (VS.save ? vbSave() : vbDiary()) : VS.tab === 'scan' ? vbScan() : VS.tab === 'out' ? vbOut() : vbMap();
+  const body = VS.tab === 'work' ? vbWork() : VS.tab === 'route' ? (VS.ract ? vbActive() : VS.rend ? vbEnd() : VS.rk2 != null ? vbRouteDetail() : vbRoutes()) : VS.tab === 'diary' ? (VS.save ? vbSave() : vbDiary()) : VS.tab === 'scan' ? vbScan() : VS.tab === 'out' ? vbOut() : VS.tab === 'saved' ? vbSaved() : VS.tab === 'set' ? vbSettings() : vbMap();
   return `<div class="va vb tab-${VS.tab}" style="${dvVars()}">${body}${VS.about ? vbAbout() : ''}</div>${viIntro()}`; }
 
 // the visitor's own route: typed word or tapped keyword
@@ -1642,6 +1685,7 @@ document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t 
     render(); top(); return; }
   if (ds.vrv !== undefined) { VS.rv = ds.vrv; PZ.x = PZ.y = 0; PZ.s = 1; render(); return; }
   if (ds.vrstart !== undefined) { const from = VS.from || VS.sel || VS.home, g = vbGroups(from).find(x => x.k === ds.vrstart); if (!g) return;
+    VS.rover = g.list.slice(); VS.rovl = g.lab;
     VS.ract = { lab: g.lab, list: g.list.slice(), i: 0 }; VS.rk2 = null; VS.rv = 'list'; vbDiaryAdd(g.list[0], 'tappa'); PZ.x = PZ.y = 0; PZ.s = 1; render(); return; }
   if (ds.vrnext !== undefined) { const R = VS.ract; if (!R) return;
     if (R.i < R.list.length - 1) { R.i++; vbDiaryAdd(R.list[R.i], 'tappa'); }
@@ -1650,13 +1694,13 @@ document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t 
   if (ds.vrexit !== undefined) { VS.ract = null; VS.route = false; VS.rlist = null; VS.view = 'constellation'; VS.tab = 'map'; render(); return; }
   if (ds.vscan !== undefined) { const n = ds.vscan, R = VS.ract;
     if (R) { const k = R.list.indexOf(n); if (k >= 0) { R.i = k; vbDiaryAdd(n, 'tappa'); VS.tab = 'route'; } else { VS.pop = n; VS.tab = 'route'; } render(); return; }
-    VS.home = n; VS.sel = n; VS.from = n; VS.rk2 = null; VS.rend = null; vbDiaryAdd(n, 'scan'); VS.tab = 'work'; VS.more = false; viHist(); render(); top(); return; }
+    VS.home = n; VS.sel = n; VS.from = n; VS.rk2 = null; VS.rend = null; vbDiaryAdd(n, 'scan'); VS.tab = 'map'; VS.wsx = false; VS.more = false; viHist(); render(); vbTrackTo(); return; }
   if (ds.vpop !== undefined) { const R = VS.ract, n = VS.pop; VS.pop = '';
     if (ds.vpop === 'add' && R) { vbDiaryAdd(n, 'added'); const rest = R.list.slice(R.i + 1).filter(x => x !== n); const ord = window.ASTMAP && ASTMAP.order ? ASTMAP.order(viApi(), [n, ...rest], n) : [n, ...rest];
       R.list = [...R.list.slice(0, R.i + 1), ...ord]; R.i++; VS.home = n; }
     render(); return; }
   if (ds.vsave !== undefined) { VS.save = true; render(); top(); return; }
-  if (ds.vsaved !== undefined) { try { localStorage.setItem(VBA_KEY, JSON.stringify({ who: ds.vsaved || 'Account', share: !!VS.pshare })); } catch (x) {} VS.pshare = false; VS.save = false; toast(X('Prototype · account created', 'Prototipo · account creato')); render(); return; }
+  if (ds.vsaved !== undefined) { try { localStorage.setItem(VBA_KEY, JSON.stringify({ who: ds.vsaved || 'Account', share: !!VS.pshare })); } catch (x) {} vbSvPending(); VS.pshare = false; VS.save = false; toast(X('Prototype · account created', 'Prototipo · account creato')); render(); return; }
 });
 
 // on a computer: the label of a work with its QR, to be framed with a real phone (the visitor's side is tried on a phone)
@@ -1696,7 +1740,7 @@ document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t 
   // a star, or the arrow of a row: that work becomes the chosen one (from another room, the whole exhibition opens)
   const n = ds.vsel !== undefined ? ds.vsel : ds.vn !== undefined ? ds.vn : ds.node !== undefined ? ds.node : ds.onode; if (n === undefined) return;
   if (n === VS.sel && ds.vsel === undefined) { VS.sheet = 1; render(); return; }
-  VS.sel = n; VS.hl = ''; VS.sheet = 0; if (!viInRoom(n)) VS.space = 'all';
+  VS.sel = n; VS.hl = ''; VS.sheet = 0; VS.wsx = false; if (!viInRoom(n)) VS.space = 'all';
   viHist(); render(); });
 document.addEventListener('keydown', e => { if (PAGE === 'visit' && e.key === 'Escape' && (VS.filt || VS.sheet)) { VS.filt = false; VS.sheet = 0; render(); } });
 
@@ -2334,7 +2378,7 @@ addEventListener('resize', () => fitPhone());
 })();
 function render() {
   applyCats();
-  if (PAGE === 'visit') { const m = document.querySelector('main.content'); if (VI_SHELL()) { m.innerHTML = viShell(); return; } m.innerHTML = VISIT(); VB3 = ''; viFit(); viHere(); pzApply(); viLoad(); return; }
+  if (PAGE === 'visit') { const m = document.querySelector('main.content'); if (VI_SHELL()) { m.innerHTML = viShell(); return; } m.innerHTML = VISIT(); VB3 = ''; viFit(); viHere(); pzApply(); vbTrackTo(); viLoad(); return; }
   // the columns that scroll on their own keep their place when the page redraws (a click on an option must not jump to the top)
   const KEEP = ['.sty-ctl', '.pb-ctl', '.dv-prev', '.dl2'], kept = KEEP.map(sel => { const e = document.querySelector(sel); return e ? e.scrollTop : 0; }), wy = scrollY;
   document.querySelector('main.content').innerHTML = PAGES[PAGE]();
