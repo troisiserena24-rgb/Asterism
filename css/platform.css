@@ -2579,7 +2579,7 @@ body[data-page="map"] .mwrap.pedit .mnew,body[data-page="map"] .mwrap.pedit .mzo
 .mapsvg.hallx .hk .ln{stroke:var(--ink);opacity:.8}
 .mapsvg.hallx .hk .ln.ring{fill:var(--paper)}
 .mapsvg.hallx .hk .ln.main.c-contesto{stroke-dasharray:3 2}
-.mapsvg.hallx .hk.on .ln{stroke:var(--ink);opacity:1;stroke-width:1.2}
+.mapsvg.hallx .hk.on .ln{stroke:var(--ink);opacity:1}
 .mapsvg.hallx .hk.dim .ln{opacity:.07}
 .mapsvg.hallx .hn{cursor:pointer;outline:none}
 .mapsvg.hallx .hn .hub{fill:transparent;stroke:none}
@@ -2779,3 +2779,28 @@ input[type=checkbox]{border-radius:4px}
 .vb-set .vb-tx{margin:6px 0 10px}
 .vb-row2{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;width:100%;padding:11px 0;border-top:1px solid var(--soft);font-size:15px}
 .vb-row2:first-of-type{border-top:0}
+
+/* the chosen work stays orange, like on hover: the work, its connections and the works they reach */
+.mapsvg.hsel .hs{--ink:var(--accent);--muted:var(--accent)}
+.mapsvg.hsel .hs text,.mapsvg.hsel .hs tspan{fill:var(--accent)}
+.mapsvg.hsel .hs .ln,.mapsvg.hsel .hs .ar{stroke:var(--accent)}
+
+/* the steps: all in black on white; a finished step turns black (white on black); the step you are on has an orange bar under it.
+   Steps not reachable yet stay legible but do not open */
+.steps a,.steps span.s{color:var(--ink)}
+.steps .s.lock{opacity:1;cursor:default}
+.steps .done::after{display:none}
+.steps .done,.steps a.done{background:var(--ink);color:var(--paper);border-right-color:#2a2a2a}
+.steps .cur,.steps a.cur{background:var(--paper);color:var(--ink);box-shadow:inset 0 -4px 0 var(--accent)}
+.steps .cur.done,.steps a.cur.done{background:var(--ink);color:var(--paper)}
+.steps a:hover{background:var(--soft);color:var(--ink)}
+.steps a.done:hover{background:#2a2a2a;color:var(--paper)}
+.steps a.cur:hover{background:var(--paper);color:var(--ink)}
+.steps a.cur.done:hover{background:var(--ink);color:var(--paper)}
+
+/* templates: one row of small pills that scrolls sideways, so they do not take half the page */
+.sty-tpl{padding:2px 0 12px}
+.sty-tpl-r{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:6px;margin-top:6px}
+.sty-tp{flex:none;flex-direction:row;align-items:center;gap:8px;padding:7px 12px 7px 9px;border-radius:999px;scroll-snap-align:start;white-space:nowrap}
+.sty-tp .sw i{width:12px;height:12px}
+.sty-tpl-r{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)} /* the row fades at the right: there are more */

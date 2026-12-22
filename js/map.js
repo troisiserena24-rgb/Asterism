@@ -365,10 +365,12 @@ window.ASTMAP = (() => {
     const lit = l => fl === l.id || (focus && (l.a === focus || l.b === focus));
     // each connection is an arc, over the hall or under it (towards the works of its side), drawn with the grammar of the legend:
     // what they share is the shape of the line (theme single, material double, gesture wavy, context dashed), the relation is the sign at its top
-    let maxArc = 0;
+    let maxArc = 0; const PAIR = {}; // two works joined more than once (theme and material, say): each arc a little higher, so they do not sit on top of each other
+    const ls = o.ls || sc; // the weight of the lines: the hall keeps them thin, so many connections stay readable
     [...L].sort((x, y) => (lit(x) ? 1 : 0) - (lit(y) ? 1 : 0)).forEach(l => { let [p, q] = [P[l.a], P[l.b]]; if (p[0] > q[0]) [p, q] = [q, p];
       const hsh = [...String(l.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), up = p[1] < ELB.y && q[1] < ELB.y ? true : p[1] > ELB.y && q[1] > ELB.y ? false : hsh % 2 === 0, sg = up ? -1 : 1;
-      const dx = q[0] - p[0], h = (12 + 100 * (1 - Math.exp(-dx / (420 * sc)))) * sc, e0 = up ? ELB.y0 - 4 * sc : ELB.y1 + 4 * sc, ctl = e0 + sg * h * 1.33;
+      const pk = [l.a, l.b].sort().join('|'), dup = PAIR[pk] = (PAIR[pk] || 0) + 1;
+      const dx = q[0] - p[0], h = (12 + 100 * (1 - Math.exp(-dx / (420 * sc)))) * sc + (dup - 1) * 9 * sc, e0 = up ? ELB.y0 - 4 * sc : ELB.y1 + 4 * sc, ctl = e0 + sg * h * 1.33;
       // from the work straight to the edge of the hall, then the arc, then straight down (or up) to the other work
       const B3 = t => { const u = 1 - t; return [u * u * u * p[0] + 3 * u * u * t * p[0] + 3 * u * t * t * q[0] + t * t * t * q[0], u * u * u * e0 + 3 * u * u * t * ctl + 3 * u * t * t * ctl + t * t * t * e0]; };
       const stub = (a, b) => { const m = Math.max(2, Math.round(Math.abs(b[1] - a[1]) / (3 * sc))); return Array.from({ length: m }, (_, i) => [a[0], a[1] + (b[1] - a[1]) * i / m]); };
@@ -377,11 +379,11 @@ window.ASTMAP = (() => {
       const nrm = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / dl, (b[0] - a[0]) / dl]; };
       const pl = off => pts.map((pt, i) => { const [nx, ny] = nrm(i), o = off(i); return (i ? 'L' : 'M') + f1(pt[0] + nx * o) + ',' + f1(pt[1] + ny * o); }).join(' ');
       let len = 0; const cum = pts.map((pt, i) => (len += i ? Math.hypot(pt[0] - pts[i - 1][0], pt[1] - pts[i - 1][1]) : 0));
-      const d = cat === 'materia' ? pl(() => 1.1 * ss) + ' ' + pl(() => -1.1 * ss) : cat === 'gesto' ? pl(i => Math.sin(cum[i] / (5 * sc) * Math.PI * 2) * 1.3 * sc * Math.min(1, cum[i] / (6 * sc), (len - cum[i]) / (6 * sc))) : pl(() => 0);
+      const d = cat === 'materia' ? pl(() => 1.1 * ls) + ' ' + pl(() => -1.1 * ls) : cat === 'gesto' ? pl(i => Math.sin(cum[i] / (5 * sc) * Math.PI * 2) * 1.3 * sc * Math.min(1, cum[i] / (6 * sc), (len - cum[i]) / (6 * sc))) : pl(() => 0);
       maxArc = Math.max(maxArc, Math.abs(ctl - e0) * .75 + 10 * sc);
       const [mx, my] = B3(.5), sgn = l.type === 'contrast' ? [-1.4, 1.4].map(o => `<path class="ln" stroke-width="${f1(.8 * ss * swk)}" d="M${f1(mx + o * ss)},${f1(my - 3.4 * ss)} L${f1(mx + o * ss)},${f1(my + 3.4 * ss)}"/>`).join('') : `<circle class="ln ring" cx="${f1(mx)}" cy="${f1(my)}" r="${f1(2.6 * ss)}" stroke-width="${f1(.8 * ss * swk)}"/>`;
       const r2 = !!(byArtist(l.a) && byArtist(l.b)), on = lit(l), dim = (focus || fl) && !on, tip = `<title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title>`;
-      arcs += `<g class="hk${on ? ' on' : ''}${dim ? ' dim' : ''}"${LC(l)}><path class="ln main${cat ? ' c-' + cat : ''}" stroke-width="${f1(1.1 * ss * swk)}" d="${d}"/>${sgn}<path class="hit" data-link="${l.id}" d="${pl(() => 0)}" fill="none" stroke-width="${f1(9 * ss)}">${tip}</path></g>`; });
+      arcs += `<g class="hk${on ? ' on' : ''}${dim ? ' dim' : ''}"${LC(l)}><path class="ln main${cat ? ' c-' + cat : ''}" stroke-width="${f1(1.1 * ls * swk)}" d="${d}"/>${sgn}<path class="hit" data-link="${l.id}" d="${pl(() => 0)}" fill="none" stroke-width="${f1(9 * ss)}">${tip}</path></g>`; });
     minY = Math.min(minY, ELB.y0 - maxArc);
     names.forEach(n => { const [x, y] = P[n], inR = !!byArtist(n), on = focus === n, mine = L.some(l => (l.a === n || l.b === n) && lit(l)), dim = (focus || fl) && !on && !mine;
       // the work as in the room's plan: an asterisk with one ray for each of its connections, its number beside it, towards the middle of the hall
@@ -479,8 +481,9 @@ window.ASTMAP = (() => {
     const N = {}, D = D3, [vw, vh] = W['3d'], put = (n, x, y, z) => { const k = (D - z) / D; N[n] = [x * k, y * Math.pow(k, .35), z]; }; // the height feels the distance less: the map turns without growing up and down
     if (scope === 'room') { const P0 = layout(), [cw, ch] = W.constellation, cs = [...new Set(works().map(coreOf).filter(Boolean))], n = cs.length;
       works().forEach(w => { const p = P0[w.artist]; if (!p) return; const i = cs.indexOf(coreOf(w)); put(w.artist, (p[0] - cw / 2) * vw / cw, (p[1] - ch / 2) * vh / ch, n > 1 ? (i / (n - 1) - .5) * vw * .55 : 0); }); }
-    else { const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope), G = allConst(T, names), zc = i => G.n > 1 ? (i / (G.n - 1) - .5) * 1400 * .45 : 0;
-      Object.entries(G.P).forEach(([nm, p]) => put(nm, p[0] - 700, p[1] - 450, zc(G.CI[nm])));
+    else { const T = window.AST_TREE || { works: [], cores: [] }, names = T.works.map(w => w.a).filter(inScope), G = allConst(T, names), zc = i => G.n > 1 ? (i / (G.n - 1) - .5) * 1400 * .8 : 0;
+      // deeper: the cores spread further apart, and each work steps a little in front or behind its core, so turning it reads as a volume and not a sheet
+      Object.entries(G.P).forEach(([nm, p]) => put(nm, p[0] - 700, p[1] - 450, zc(G.CI[nm]) + (rnd('z' + nm) - .5) * 340));
       G.CL.forEach((c, j) => put('\u0000core' + j, c.x - 700, c.y - 450, zc(c.i))); N.__cl = G.CL; }
     return N;
   }
@@ -520,7 +523,11 @@ window.ASTMAP = (() => {
   // turning: the frame is fitted again on the turned drawing, so it is never cut
   function svg3dFlat() { const r = ROT3; ROT3 = 0; try { return svg3d().length; } finally { ROT3 = r; } }
   // turning keeps the frame (it was made for every angle): the map only turns, it does not grow or shrink
-  function redraw3d(root) { const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return; const vb = s.getAttribute('viewBox'), b0 = s.dataset.vb0; s.outerHTML = svg3d(); const n = root.querySelector('.mcanvas .mapsvg'); if (b0) { n.dataset.vb0 = b0; n.setAttribute('viewBox', vb); } }
+  const markSel = (svgEl, n) => { if (!svgEl || !n) return; svgEl.classList.add('hsel'); const near = new Set([n]);
+    svgEl.querySelectorAll('.lk,.hk').forEach(g => { const h = g.querySelector('[data-link]'), l = h && anyLink(h.dataset.link); if (l && (l.a === n || l.b === n)) { g.classList.add('hs'); near.add(l.a); near.add(l.b); } });
+    svgEl.querySelectorAll('[data-node],[data-onode]').forEach(x => { if (near.has(x.dataset.node || x.dataset.onode)) x.classList.add('hs'); }); };
+  const selMark = root => { const sv = root && root.querySelector('.mcanvas .mapsvg'); if (sv && sel && (sel.kind === 'node' || sel.kind === 'onode')) markSel(sv, sel.id); };
+  function redraw3d(root) { const s = root.querySelector('.mcanvas .mapsvg'); if (!s) return; const vb = s.getAttribute('viewBox'), b0 = s.dataset.vb0; s.outerHTML = svg3d(); const n = root.querySelector('.mcanvas .mapsvg'); if (b0) { n.dataset.vb0 = b0; n.setAttribute('viewBox', vb); } selMark(root); }
   function svg() {
     if (view === '3d') return svg3d();
     if (scope !== 'room') return svgAll();
@@ -534,7 +541,7 @@ window.ASTMAP = (() => {
     // the room's plan speaks the language of the whole hall: numbered stars on the plan, the connections as arcs over and under it, the names in an index below
     if (view === 'plan' && !ROUTE && !OUT2) { const p = Object.values(A.D.plans).find(q => q.spots), bgi = `<image href="${p.line || p.src}" x="0" y="0" width="${p.w}" height="${p.h}"/>`;
       ELB = { x0: 0, x1: p.w, y0: 0, y1: p.h, y: p.axis || p.h / 2 }; LBL = null; const Pr = {}; Object.entries(P0).forEach(([n, q]) => { Pr[n] = q; });
-      return svgHall(window.AST_TREE || { works: [], cores: [] }, Pr, L.filter(l => Pr[l.a] && Pr[l.b]), bgi, focus, fl, { sc: 2.2, ss: 4.2, si: 2.8, x0: 0, w: p.w, cols: 4, head: `${X('Room', 'Sala')} 2`, room: 1, route: ROVER, noIdx: !!ROVER }); }
+      return svgHall(window.AST_TREE || { works: [], cores: [] }, Pr, L.filter(l => Pr[l.a] && Pr[l.b]), bgi, focus, fl, { sc: 2.2, ss: 4.2, si: 2.8, ls: 3.6, x0: 0, w: p.w, cols: 4, head: `${X('Room', 'Sala')} 2`, room: 1, route: ROVER, noIdx: !!ROVER }); }
     let g = ''; THS = { stars: Object.values(P).flatMap(([x, y]) => [[x, y], [x, y - 26 * K0()], [x - 34 * K0(), y - 26 * K0()], [x + 34 * K0(), y - 26 * K0()], [x, y + 30 * K0()], [x - 34 * K0(), y + 30 * K0()], [x + 34 * K0(), y + 30 * K0()]]), pts: [] };
     // the room as a line drawing: walls and works traced in thin ink on the paper, no grey fill
     ELB = null; LBL = null;
@@ -881,7 +888,7 @@ window.ASTMAP = (() => {
     root.innerHTML = toolbar() + `<div class="mwrap${PANEL || sel || adding ? ' pon' : ''}${PE ? ' pedit' : ''}"><div class="mcanvas ${adding ? 'adding' : ''}">${empty || svg() + `<div class="mcol">${viewBox()}</div>${view === '3d' ? `<div class="m3d" role="group" aria-label="${X('Turn', 'Ruota')}"><button type="button" data-rot="y|-1" aria-label="${X('Turn left', 'Ruota a sinistra')}">←</button><button type="button" data-rot="y|1" aria-label="${X('Turn right', 'Ruota a destra')}">→</button><span>${X('Drag to turn it', 'Trascina per ruotarla')}</span></div>` : ''}<div class="mzoom" role="group" aria-label="${X('Zoom', 'Zoom')}"><button type="button" data-mz="+" aria-label="${X('Zoom in', 'Ingrandisci')}">+</button><button type="button" data-mz="-" aria-label="${X('Zoom out', 'Riduci')}">−</button><button type="button" data-mz="0" aria-label="${X('Fit the map', 'Adatta la mappa')}">${X('Fit', 'Adatta')}</button></div>`}</div>${PE ? `<button type="button" class="mdim" data-panel-x aria-label="${X('Close the editing', 'Chiudi la modifica')}"></button>` : ''}<aside class="mpanel" aria-live="polite"${PE ? ` role="dialog" aria-label="${adding ? X('New connection', 'Nuova connessione') : X('Edit the connection', 'Modifica la connessione')}"` : ''}>${PE ? `<div class="pe-bar"><span>${adding ? X('New connection', 'Nuova connessione') : X('Edit the connection', 'Modifica la connessione')}</span><button type="button" data-panel-x aria-label="${X('Close', 'Chiudi')}">×</button></div><p class="pe-note">${X('Connections are edited only here, on the map.', 'Le connessioni si modificano solo qui, nella mappa.')}</p>` : `<button class="mpanel-x" data-panel-x aria-label="${X('Close the panel', 'Chiudi il pannello')}">×</button>`}${panel()}</aside></div>`;
     root.querySelector('.mpanel').scrollTop = scrollP;
     if (Q && !adding && !sel) filterList(root.querySelector('.mpanel'), Q);
-    zApply(root);
+    zApply(root); selMark(root);
     // entering 3D: it opens exactly as the flat map; you turn it around the vertical axis
     if (view === '3d' && !IN3D) { IN3D = true; if (ROT3 || ROTX) { ROT3 = 0; ROTX = 0; redraw3d(root); } }
     else if (view !== '3d') IN3D = false;
@@ -1053,5 +1060,5 @@ window.ASTMAP = (() => {
   // 06 Style asks for the same box: the map at every angle, with its options
   function box(api, o = {}) { if (!A) A = api; const k = JSON.stringify(Object.assign({}, o, { style: o.style ? [o.style.sw, !!o.style.star] : 0, rot: 0, sel: o.sel || '' }));
     return turnBox(() => render(api, Object.assign({}, o, { view: '3d', rot: [ROT3, 0] })), 'sty|' + k); }
-  return { mount, filter, render, part, star: ast, route: routeOf, order, box };
+  return { mount, filter, render, part, star: ast, route: routeOf, order, box, markSel: (svgEl, n) => { if (!A) return; markSel(svgEl, n); } };
 })();
