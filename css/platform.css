@@ -2583,10 +2583,10 @@ body[data-page="map"] .mwrap.pedit .mnew,body[data-page="map"] .mwrap.pedit .mzo
 .mapsvg.hallx .hk.dim .ln{opacity:.07}
 .mapsvg.hallx .hn{cursor:pointer;outline:none}
 .mapsvg.hallx .hn .hub{fill:transparent;stroke:none}
-.mapsvg.hallx .hn .xa path{stroke:var(--ink);stroke-linecap:round;fill:none}
+.mapsvg.hallx .hn .xa .ln{stroke:var(--ink);stroke-linecap:round}
 .mapsvg.hallx .hn .xa circle{fill:var(--ink)}
 .mapsvg.hallx .hn text{font-family:var(--sans);font-size:7.5px;fill:var(--ink);pointer-events:none;letter-spacing:.02em;paint-order:stroke;stroke:var(--paper);stroke-width:2px}
-.mapsvg.hallx .hn.on .xa path,.mapsvg.hallx .hn:hover .xa path,.mapsvg.hallx .hn:focus-visible .xa path{stroke:var(--accent)}.mapsvg.hallx .hn.on .xa circle,.mapsvg.hallx .hn:hover .xa circle{fill:var(--accent)}.mapsvg.hallx .hn.on text,.mapsvg.hallx .hn:hover text{fill:var(--ink)}
+.mapsvg.hallx .hn.on .xa .ln,.mapsvg.hallx .hn:hover .xa .ln,.mapsvg.hallx .hn:focus-visible .xa .ln{stroke:var(--accent)}.mapsvg.hallx .hn.on .xa circle,.mapsvg.hallx .hn:hover .xa circle{fill:var(--accent)}.mapsvg.hallx .hn.on text,.mapsvg.hallx .hn:hover text{fill:var(--ink)}
 .mapsvg.hallx .hn.dim{opacity:.25}
 .mapsvg.hallx .hx-h{font-family:var(--sans);font-size:12px;text-transform:uppercase;letter-spacing:.06em;fill:var(--muted)}
 .mapsvg.hallx .hx-r{stroke:var(--ink);stroke-width:.5;fill:none}

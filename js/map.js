@@ -354,7 +354,7 @@ window.ASTMAP = (() => {
      Room 2, where Asterism is active, has its numbers in ink */
   function svgHall(T, P, L, bg, focus, fl, o = {}) {
     // o.sc scales the signs for a drawing in other units (a single room's plan); o.x0 and o.w are where the index runs; o.cols splits a single room's index
-    const sc = o.sc || 1, ss = o.ss || sc * 1.4, si = o.si || sc; // sc: the arcs; ss: stars, numbers and strokes; si: the index
+    const sc = o.sc || 1, ss = o.ss || sc * 1.4, si = o.si || sc, swk = (STY3 && STY3.sw) || 1; // swk: the weight chosen in 06 Style // sc: the arcs; ss: stars, numbers and strokes; si: the index
     const names = Object.keys(P).sort((a, b) => (roomNo(a) - roomNo(b)) || (P[a][0] - P[b][0])), NO = {};
     // one numbering for the whole hall, the same as Room 2's own: Room 2 keeps the numbers of its works, the rooms before count up to it, the rooms after go on from it
     { const p2 = names.filter(n => roomNo(n) === 2).map(n => +((byArtist(n) || {}).pos || 0)).filter(Boolean); let c = 0, top2 = p2.length ? Math.max(...p2) : 0;
@@ -378,15 +378,15 @@ window.ASTMAP = (() => {
       let len = 0; const cum = pts.map((pt, i) => (len += i ? Math.hypot(pt[0] - pts[i - 1][0], pt[1] - pts[i - 1][1]) : 0));
       const d = cat === 'materia' ? pl(() => 1.1 * ss) + ' ' + pl(() => -1.1 * ss) : cat === 'gesto' ? pl(i => Math.sin(cum[i] / (5 * sc) * Math.PI * 2) * 1.3 * sc * Math.min(1, cum[i] / (6 * sc), (len - cum[i]) / (6 * sc))) : pl(() => 0);
       maxArc = Math.max(maxArc, Math.abs(ctl - e0) * .75 + 10 * sc);
-      const [mx, my] = B3(.5), sgn = l.type === 'contrast' ? [-1.4, 1.4].map(o => `<path class="ln" stroke-width="${f1(.8 * ss)}" d="M${f1(mx + o * ss)},${f1(my - 3.4 * ss)} L${f1(mx + o * ss)},${f1(my + 3.4 * ss)}"/>`).join('') : `<circle class="ln ring" cx="${f1(mx)}" cy="${f1(my)}" r="${f1(2.6 * ss)}" stroke-width="${f1(.8 * ss)}"/>`;
+      const [mx, my] = B3(.5), sgn = l.type === 'contrast' ? [-1.4, 1.4].map(o => `<path class="ln" stroke-width="${f1(.8 * ss * swk)}" d="M${f1(mx + o * ss)},${f1(my - 3.4 * ss)} L${f1(mx + o * ss)},${f1(my + 3.4 * ss)}"/>`).join('') : `<circle class="ln ring" cx="${f1(mx)}" cy="${f1(my)}" r="${f1(2.6 * ss)}" stroke-width="${f1(.8 * ss * swk)}"/>`;
       const r2 = !!(byArtist(l.a) && byArtist(l.b)), on = lit(l), dim = (focus || fl) && !on, tip = `<title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title>`;
-      arcs += `<g class="hk${on ? ' on' : ''}${dim ? ' dim' : ''}"${LC(l)}><path class="ln main${cat ? ' c-' + cat : ''}" stroke-width="${f1(1.1 * ss)}" d="${d}"/>${sgn}<path class="hit" data-link="${l.id}" d="${pl(() => 0)}" fill="none" stroke-width="${f1(9 * ss)}">${tip}</path></g>`; });
+      arcs += `<g class="hk${on ? ' on' : ''}${dim ? ' dim' : ''}"${LC(l)}><path class="ln main${cat ? ' c-' + cat : ''}" stroke-width="${f1(1.1 * ss * swk)}" d="${d}"/>${sgn}<path class="hit" data-link="${l.id}" d="${pl(() => 0)}" fill="none" stroke-width="${f1(9 * ss)}">${tip}</path></g>`; });
     minY = Math.min(minY, ELB.y0 - maxArc);
     names.forEach(n => { const [x, y] = P[n], inR = !!byArtist(n), on = focus === n, mine = L.some(l => (l.a === n || l.b === n) && lit(l)), dim = (focus || fl) && !on && !mine;
       // the work as in the room's plan: an asterisk with one ray for each of its connections, its number beside it, towards the middle of the hall
       const k = L.filter(l => l.a === n || l.b === n).length, rays = Math.max(k, 0), RR = 7.5 * ss, ty = y < ELB.y ? y + RR + 8.5 * ss : y - RR - 3 * ss;
-      const arms = rays ? Array.from({ length: rays }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / rays; return `<path d="M${f1(x)},${f1(y)} L${f1(x + Math.cos(a) * RR)},${f1(y + Math.sin(a) * RR)}"/>`; }).join('') : `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(1.8 * ss)}"/>`;
-      dots += `<g class="hn${on ? ' on' : ''}${dim ? ' dim' : ''}" style="${NC(n)}" ${inR ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`} tabindex="0" role="button" aria-label="${NO[n]} ${esc(n)}"><circle class="hub" cx="${f1(x)}" cy="${f1(y)}" r="${f1(RR + 2 * ss)}"/><g class="xa" style="stroke-width:${f1(1.3 * ss)}px">${arms}</g><text x="${f1(x)}" y="${f1(ty)}" text-anchor="middle" style="font-size:${f1(7.5 * ss)}px;stroke-width:${f1(2 * ss)}px">${NO[n]}</text><title>${NO[n]} · ${esc(n)} · ${esc(fullRoom(n))}</title></g>`; });
+      const arms = rays ? ast([x, y], rays, RR, 1.3 * ss, n) : `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(1.8 * ss)}"/>`; // the same asterisk as everywhere, so the star chosen in 06 Style shows here too
+      dots += `<g class="hn${on ? ' on' : ''}${dim ? ' dim' : ''}" style="${NC(n)}" ${inR ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`} tabindex="0" role="button" aria-label="${NO[n]} ${esc(n)}"><circle class="hub" cx="${f1(x)}" cy="${f1(y)}" r="${f1(RR + 2 * ss)}"/><g class="xa">${arms}</g><text x="${f1(x)}" y="${f1(ty)}" text-anchor="middle" style="font-size:${f1(7.5 * ss)}px;stroke-width:${f1(2 * ss)}px">${NO[n]}</text><title>${NO[n]} · ${esc(n)} · ${esc(fullRoom(n))}</title></g>`; });
     // the index: one column per room, in the order of the hall
     const PX0 = o.x0 || 0, PXW = o.w || 1400, FS = 14 * si, LH = 19 * si, groups = o.cols ? (() => { const per = Math.ceil(names.length / o.cols), srt = names.slice().sort((a, b) => +NO[a] - +NO[b]); return Array.from({ length: o.cols }, (_, i) => [i ? '' : o.head || '', srt.slice(i * per, i * per + per)]).filter(g => g[1].length); })()
       : [...new Set(names.map(roomNo))].map(r => [`${X('Room', 'Sala')} ${r}`, names.filter(n => roomNo(n) === r).sort((a, b) => +NO[a] - +NO[b])]);
