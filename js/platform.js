@@ -1934,7 +1934,7 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
     const OR = '#FF5A28';
     const TPL = [['carta', X('Paper', 'Carta'), { bg: 'light', bgc: '', color: 'ink', star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B']],
       ['asterism', 'Asterism', { bg: 'light', bgc: '', color: 'accent', accent: OR, star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B', OR]],
-      ['segnale', X('Signal', 'Segnale'), { bg: 'light', bgc: '', color: 'accent', accent: OR, star: 'geo', stroke: 'l', font: 'grotesk', plan: 'show' }, ['#F2F1EE', OR, '#0B0B0B']],
+      ['segnale', X('Signal', 'Segnale'), { bg: 'light', bgc: '#FFFFFF', color: 'accent', accent: '#E10600', star: 'geo', stroke: 'l', font: 'mono', plan: 'show' }, ['#FFFFFF', '#0B0B0B', '#E10600']], // like a sign: pure white, signal red, thick lines, mono
       ['notte', X('Night', 'Notte'), { bg: 'dark', bgc: '', color: 'accent', accent: OR, star: 'mono', stroke: 'm', font: 'mono', plan: 'light' }, ['#0B0B0B', '#F2F1EE', OR]],
       ['atlante', X('Atlas', 'Atlante'), { bg: 'light', bgc: '', color: 'cat', star: 'serif', stroke: 's', font: 'serif', plan: 'show' }, ['#F2F1EE', ...Object.values(DV_CAT.light).slice(0, 3)]],
       // more starting points: each one a whole choice of paper, colour, star, line and type

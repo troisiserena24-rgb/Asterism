@@ -2803,7 +2803,7 @@ input[type=checkbox]{border-radius:4px}
 
 /* templates: one row of small pills that scrolls sideways, so they do not take half the page */
 .sty-tpl{padding:2px 0 12px}
-.sty-tpl-r{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:6px;margin-top:6px}
+.sty-tpl-r{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:14px;margin-top:6px} /* room between the pills and the scroll bar */
 .sty-tp{flex:none;flex-direction:row;align-items:center;gap:8px;padding:7px 12px 7px 9px;border-radius:999px;scroll-snap-align:start;white-space:nowrap}
 .sty-tp .sw i{width:12px;height:12px}
 .sty-tpl-r{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)} /* the row fades at the right: there are more */
