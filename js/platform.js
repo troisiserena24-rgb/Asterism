@@ -498,7 +498,8 @@ const dvTCol = y => { const st = STY(); return (st.tcol && st.tcol[y]) || DV_TYP
 const dvWCol = n => { const st = STY(), w = S.wo.works.find(x => x.artist === n && !x.removed), pal = DV_WPAL[st.bg === 'dark' ? 'dark' : 'light']; return (st.wcol && st.wcol[n]) || pal[((w && w.pos ? w.pos : 1) - 1) % pal.length]; };
 const DV_CORE = { light: ['#2B3CFF', '#D9480F', '#0E7C4A', '#8A3FD1', '#B8860B', '#C2185B', '#00838F', '#5D4037'], dark: ['#8FA8FF', '#FF8A5C', '#4FD69C', '#C79BFF', '#F2C94C', '#FF7EB3', '#4DD0E1', '#BCAAA4'] };
 const dvCores = () => { const used = []; S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos).forEach(w => { const c = (w.cores || [])[0]; if (c && !used.includes(c)) used.push(c); }); return used; };
-const DV_FONT = { grotesk: ['Grotesk', 'Grotesk', 'var(--sans)'], serif: ['Serif', 'Serif', "'Times New Roman',Times,Georgia,serif"], mono: ['Mono', 'Mono', "ui-monospace,'SF Mono',Menlo,Consolas,monospace"] };
+// the alternative typefaces: Sentinel (a slab serif) and ABC Diatype Semi-Mono, loaded from assets/fonts
+const DV_FONT = { grotesk: ['Grotesk', 'Grotesk', 'var(--sans)'], serif: ['Sentinel', 'Sentinel', "'Sentinel',Georgia,serif"], mono: ['Diatype Mono', 'Diatype Mono', "'ABC Diatype Semi-Mono',ui-monospace,Menlo,monospace"] };
 // the signs, in three independent choices: the star, the thread of a connection, the mark of a contrast.
 // Every option keeps what the sign means: the arms stay one per connection and countable, the contrast stays different from the connection.
 // the star, after the asterisk of a few families of typefaces. Only the shape of the arms changes: there is always one ray for each connection.
@@ -1820,7 +1821,7 @@ const PAGES = {
         locked ? X('Fixed: it is in the printed QR codes.', 'Fissato: è nei QR stampati.') : X('It is in every QR code: after publishing it cannot change.', 'È in ogni QR code: dopo la pubblicazione non cambia più.'))}
       ${grp('02', X('Who sees it', 'Chi la vede'), `<div class="dl-chips">${chip('vis', 'all', X('Everyone', 'Tutti'), c.vis === 'all')}${chip('vis', 'link', X('Only with the QR or the link', 'Solo con il QR o il link'), c.vis === 'link')}${chip('vis', 'team', X('Only the curators', 'Solo la curatela'), c.vis === 'team')}</div>`,
         { all: X('Search engines can find it too.', 'La trovano anche i motori di ricerca.'), link: X('Not listed by search engines.', 'Non compare nei motori di ricerca.'), team: X('A preview for the curators only.', 'Un’anteprima solo per la curatela.') }[c.vis])}
-      ${c.vis === 'all' ? `<div class="dl-g"><p class="sty-h"><span class="no"></span>${X('Asterism gallery', 'Galleria di Asterism')}</p><div class="dl-chips">${chip('gal', '1', X('Show it among the published maps', 'Mostrala tra le mappe pubblicate'), c.gal === '1')}${chip('gal', '0', X('Not in the gallery', 'Non nella galleria'), c.gal !== '1')}</div><p class="t-body pb-note">${X('Other curators see it on the home page and can start from its style. Never the visitors’ data.', 'Gli altri curatori la vedono nella home e possono partire dal suo stile. Mai i dati dei visitatori.')}</p></div>` : ''}
+
       ${grp('03', X('Languages', 'Lingue'), (() => {
         if (c.langs.length > PUB_MAX) c.langs = c.langs.slice(0, PUB_MAX);
         const full = c.langs.length >= PUB_MAX, shown = [...new Set(['it', 'en'].concat(c.langs))];
