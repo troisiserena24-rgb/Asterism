@@ -499,6 +499,10 @@ const dvWCol = n => { const st = STY(), w = S.wo.works.find(x => x.artist === n 
 const DV_CORE = { light: ['#2B3CFF', '#D9480F', '#0E7C4A', '#8A3FD1', '#B8860B', '#C2185B', '#00838F', '#5D4037'], dark: ['#8FA8FF', '#FF8A5C', '#4FD69C', '#C79BFF', '#F2C94C', '#FF7EB3', '#4DD0E1', '#BCAAA4'] };
 const dvCores = () => { const used = []; S.wo.works.filter(w => !w.removed && w.pos).sort((a, b) => a.pos - b.pos).forEach(w => { const c = (w.cores || [])[0]; if (c && !used.includes(c)) used.push(c); }); return used; };
 // the alternative typefaces: Sentinel (a slab serif) and ABC Diatype Semi-Mono, loaded from assets/fonts
+// the template row scrolls with its arrows; an arrow shows only where there is more
+document.addEventListener('click', e => { const b = e.target.closest('[data-tplscroll]'); if (!b) return; const r = b.parentElement.querySelector('.sty-tpl-r'); if (r) r.scrollBy({ left: +b.dataset.tplscroll * r.clientWidth * .7, behavior: 'smooth' }); });
+const tplArrows = () => document.querySelectorAll('.sty-tpl-w').forEach(w => { const r = w.querySelector('.sty-tpl-r'); if (!r) return; const upd = () => { w.classList.toggle('at-start', r.scrollLeft < 4); w.classList.toggle('at-end', r.scrollLeft + r.clientWidth > r.scrollWidth - 4); }; if (!r.__t) { r.__t = 1; r.addEventListener('scroll', upd, { passive: true }); } upd(); });
+setInterval(tplArrows, 600);
 const DV_FONT = { grotesk: ['Grotesk', 'Grotesk', 'var(--sans)'], serif: ['Sentinel', 'Sentinel', "'Sentinel',Georgia,serif"], mono: ['Diatype Mono', 'Diatype Mono', "'ABC Diatype Semi-Mono',ui-monospace,Menlo,monospace"] };
 // the signs, in three independent choices: the star, the thread of a connection, the mark of a contrast.
 // Every option keeps what the sign means: the arms stay one per connection and countable, the contrast stays different from the connection.
@@ -1934,8 +1938,7 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
     const OR = '#FF5A28';
     const TPL = [['carta', X('Paper', 'Carta'), { bg: 'light', bgc: '', color: 'ink', star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B']],
       ['asterism', 'Asterism', { bg: 'light', bgc: '', color: 'accent', accent: OR, star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B', OR]],
-      ['segnale', X('Signal', 'Segnale'), { bg: 'light', bgc: '#FFFFFF', color: 'accent', accent: '#E10600', star: 'geo', stroke: 'l', font: 'mono', plan: 'show' }, ['#FFFFFF', '#0B0B0B', '#E10600']], // like a sign: pure white, signal red, thick lines, mono
-      ['notte', X('Night', 'Notte'), { bg: 'dark', bgc: '', color: 'accent', accent: OR, star: 'mono', stroke: 'm', font: 'mono', plan: 'light' }, ['#0B0B0B', '#F2F1EE', OR]],
+            ['notte', X('Night', 'Notte'), { bg: 'dark', bgc: '', color: 'accent', accent: OR, star: 'mono', stroke: 'm', font: 'mono', plan: 'light' }, ['#0B0B0B', '#F2F1EE', OR]],
       ['atlante', X('Atlas', 'Atlante'), { bg: 'light', bgc: '', color: 'cat', star: 'serif', stroke: 's', font: 'serif', plan: 'show' }, ['#F2F1EE', ...Object.values(DV_CAT.light).slice(0, 3)]],
       // more starting points: each one a whole choice of paper, colour, star, line and type
       ['inchiostro', X('Ink', 'Inchiostro'), { bg: 'light', bgc: '', color: 'accent', accent: '#2B44FF', star: 'didone', stroke: 's', font: 'serif', plan: 'light' }, ['#F2F1EE', '#0B0B0B', '#2B44FF']],
@@ -1948,7 +1951,7 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
     { let q = null; try { q = new URLSearchParams(location.search).get('tpl'); } catch (e) {} const t = q && TPL.find(x => x[0] === q);
       if (t && !window.__TPL_USED) { window.__TPL_USED = 1; Object.assign(st, t[2]); st.ok = 0; save(); try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => toast(X(`Style “${t[1]}” applied, change anything you like`, `Stile “${t[1]}” applicato, cambia quello che vuoi`)), 300); } }
     const tplOn = t => Object.entries(t[2]).every(([k, v]) => (st[k] || '').toString().toLowerCase() === v.toString().toLowerCase());
-    const tpl = `<div class="sty-tpl"><p class="lab">${X('Start from a template', 'Parti da un modello')}</p><div class="sty-tpl-r">${TPL.map(t => `<button type="button" class="sty-tp ${tplOn(t) ? 'on' : ''}" data-stytpl="${t[0]}" aria-pressed="${tplOn(t)}"><span class="sw">${t[3].map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${t[1]}</span></button>`).join('')}</div></div>`;
+    const tpl = `<div class="sty-tpl"><p class="lab">${X('Start from a template', 'Parti da un modello')}</p><div class="sty-tpl-w"><button type="button" class="sty-tpl-a l" data-tplscroll="-1" aria-label="${X('Previous templates', 'Modelli precedenti')}">←</button><div class="sty-tpl-r">${TPL.map(t => `<button type="button" class="sty-tp ${tplOn(t) ? 'on' : ''}" data-stytpl="${t[0]}" aria-pressed="${tplOn(t)}"><span class="sw">${t[3].map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${t[1]}</span></button>`).join('')}</div><button type="button" class="sty-tpl-a r" data-tplscroll="1" aria-label="${X('More templates', 'Altri modelli')}">→</button></div></div>`;
     window.__STY_TPL = TPL;
     const controls = `<div class="sty-ctl">${tpl}
       ${grp('01', X('What the map shows', 'Che cosa mostra la mappa'), X('Nothing chosen: all of them.', 'Se non scegli nulla, ci sono tutte.'),
