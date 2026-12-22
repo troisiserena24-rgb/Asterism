@@ -501,8 +501,14 @@ const dvCores = () => { const used = []; S.wo.works.filter(w => !w.removed && w.
 // the alternative typefaces: Sentinel (a slab serif) and ABC Diatype Semi-Mono, loaded from assets/fonts
 // the template row scrolls with its arrows; an arrow shows only where there is more
 document.addEventListener('click', e => { const b = e.target.closest('[data-tplscroll]'); if (!b) return; const r = b.parentElement.querySelector('.sty-tpl-r'); if (r) r.scrollBy({ left: +b.dataset.tplscroll * r.clientWidth * .7, behavior: 'smooth' }); });
-const tplArrows = () => document.querySelectorAll('.sty-tpl-w').forEach(w => { const r = w.querySelector('.sty-tpl-r'); if (!r) return; const upd = () => { w.classList.toggle('at-start', r.scrollLeft < 4); w.classList.toggle('at-end', r.scrollLeft + r.clientWidth > r.scrollWidth - 4); }; if (!r.__t) { r.__t = 1; r.addEventListener('scroll', upd, { passive: true }); } upd(); });
-setInterval(tplArrows, 600);
+// the row keeps where it was scrolled when the page is drawn again (changing a font, a colour…), so it never jumps or flickers
+let TPLX = 0;
+const tplArrows = () => document.querySelectorAll('.sty-tpl-w').forEach(w => { const r = w.querySelector('.sty-tpl-r'); if (!r) return; const upd = () => { w.classList.toggle('at-start', r.scrollLeft < 4); w.classList.toggle('at-end', r.scrollLeft + r.clientWidth > r.scrollWidth - 4); };
+  if (!r.__t) { r.__t = 1; r.style.scrollBehavior = 'auto'; r.scrollLeft = TPLX; r.addEventListener('scroll', () => { TPLX = r.scrollLeft; upd(); }, { passive: true }); } upd(); });
+// a choice turns black the moment you press it, not after the map is redrawn
+document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-sty],[data-stytpl]'); if (!b || e.button !== 0) return;
+  if (b.dataset.stytpl) { document.querySelectorAll('[data-stytpl]').forEach(x => x.classList.toggle('on', x === b)); return; }
+  const k = b.dataset.sty.split('|')[0]; document.querySelectorAll(`[data-sty^="${k}|"]`).forEach(x => x.classList.toggle('on', x === b)); });
 const DV_FONT = { grotesk: ['Grotesk', 'Grotesk', 'var(--sans)'], serif: ['Sentinel', 'Sentinel', "'Sentinel',Georgia,serif"], mono: ['Diatype Mono', 'Diatype Mono', "'ABC Diatype Semi-Mono',ui-monospace,Menlo,monospace"] };
 // the signs, in three independent choices: the star, the thread of a connection, the mark of a contrast.
 // Every option keeps what the sign means: the arms stay one per connection and countable, the contrast stays different from the connection.
@@ -2387,6 +2393,7 @@ function render() {
   const KEEP = ['.sty-ctl', '.pb-ctl', '.dv-prev', '.dl2'], kept = KEEP.map(sel => { const e = document.querySelector(sel); return e ? e.scrollTop : 0; }), wy = scrollY;
   document.querySelector('main.content').innerHTML = PAGES[PAGE]();
   KEEP.forEach((sel, i) => { const e = document.querySelector(sel); if (e && kept[i]) e.scrollTop = kept[i]; });
+  if (PAGE === 'style') tplArrows();
   if (Math.abs(scrollY - wy) > 1) scrollTo(0, wy);
   if (PAGE === 'map' && window.ASTMAP) ASTMAP.mount({ S, D, X, esc, coreName, Lw, save, openWork, dd, fl, toast, ITL, PLUS, kw: wKw, kwMap });
   sideBars(); fitPhone();

@@ -2826,3 +2826,5 @@ input[type=checkbox]{border-radius:4px}
 body[data-page="style"] .sty-opt.ff{white-space:nowrap;justify-content:center;align-items:center;text-align:center}
 .sty-ff{white-space:nowrap}
 .sty-ff.ff-mono{font-size:14px;letter-spacing:-.01em}
+/* the step you are on, also when you go back to one already done: black like the finished ones, its name in orange */
+.steps .cur,.steps a.cur,.steps .cur.done,.steps a.cur.done,.steps a.cur:hover,.steps a.cur.done:hover{background:var(--ink);color:var(--accent)}
