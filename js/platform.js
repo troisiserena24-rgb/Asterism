@@ -1890,7 +1890,14 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
       ['asterism', 'Asterism', { bg: 'light', bgc: '', color: 'accent', accent: OR, star: 'ast', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B', OR]],
       ['segnale', X('Signal', 'Segnale'), { bg: 'light', bgc: '', color: 'accent', accent: OR, star: 'geo', stroke: 'l', font: 'grotesk', plan: 'show' }, ['#F2F1EE', OR, '#0B0B0B']],
       ['notte', X('Night', 'Notte'), { bg: 'dark', bgc: '', color: 'accent', accent: OR, star: 'mono', stroke: 'm', font: 'mono', plan: 'light' }, ['#0B0B0B', '#F2F1EE', OR]],
-      ['atlante', X('Atlas', 'Atlante'), { bg: 'light', bgc: '', color: 'cat', star: 'serif', stroke: 's', font: 'serif', plan: 'show' }, ['#F2F1EE', ...Object.values(DV_CAT.light).slice(0, 3)]]];
+      ['atlante', X('Atlas', 'Atlante'), { bg: 'light', bgc: '', color: 'cat', star: 'serif', stroke: 's', font: 'serif', plan: 'show' }, ['#F2F1EE', ...Object.values(DV_CAT.light).slice(0, 3)]],
+      // more starting points: each one a whole choice of paper, colour, star, line and type
+      ['inchiostro', X('Ink', 'Inchiostro'), { bg: 'light', bgc: '', color: 'accent', accent: '#2B44FF', star: 'didone', stroke: 's', font: 'serif', plan: 'light' }, ['#F2F1EE', '#0B0B0B', '#2B44FF']],
+      ['museo', X('Museum', 'Museo'), { bg: 'light', bgc: '#E9E4D8', color: 'accent', accent: '#8A2B1E', star: 'serif', stroke: 'm', font: 'serif', plan: 'show' }, ['#E9E4D8', '#0B0B0B', '#8A2B1E']],
+      ['giardino', X('Garden', 'Giardino'), { bg: 'light', bgc: '#E4EAE1', color: 'accent', accent: '#1F6B45', star: 'slab', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#E4EAE1', '#0B0B0B', '#1F6B45']],
+      ['rapporti', X('Relations', 'Rapporti'), { bg: 'light', bgc: '', color: 'type', star: 'grot', stroke: 'm', font: 'grotesk', plan: 'light' }, ['#F2F1EE', '#0B0B0B', '#7A7A7A']],
+      ['progetto', X('Blueprint', 'Progetto'), { bg: 'dark', bgc: '#14213D', color: 'ink', star: 'mono', stroke: 's', font: 'mono', plan: 'show' }, ['#14213D', '#F2F1EE']],
+      ['contrasto', X('Contrast', 'Contrasto'), { bg: 'dark', bgc: '', color: 'accent', accent: '#FFD400', star: 'geo', stroke: 'l', font: 'grotesk', plan: 'light' }, ['#0B0B0B', '#F2F1EE', '#FFD400']]];
     const tplOn = t => Object.entries(t[2]).every(([k, v]) => (st[k] || '').toString().toLowerCase() === v.toString().toLowerCase());
     const tpl = `<div class="sty-tpl"><p class="lab">${X('Start from a template', 'Parti da un modello')}</p><div class="sty-tpl-r">${TPL.map(t => `<button type="button" class="sty-tp ${tplOn(t) ? 'on' : ''}" data-stytpl="${t[0]}" aria-pressed="${tplOn(t)}"><span class="sw">${t[3].map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${t[1]}</span></button>`).join('')}</div></div>`;
     window.__STY_TPL = TPL;

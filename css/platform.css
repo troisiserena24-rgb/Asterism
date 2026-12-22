@@ -2724,3 +2724,6 @@ input[type=checkbox]{border-radius:4px}
 
 /* the work's number beside its star on the room's plan, as on the plan of the whole hall */
 .mapsvg .node .pnum{font-family:var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:3px;pointer-events:none;letter-spacing:.02em}
+/* hover: the work, its connections and the works they reach turn orange */
+.mcanvas .mapsvg.hov .hv{--ink:var(--accent);--muted:var(--accent)}
+.mcanvas .mapsvg.hov .hv text,.mcanvas .mapsvg.hov .hv tspan{fill:var(--accent)}
