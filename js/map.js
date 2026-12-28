@@ -687,7 +687,7 @@ window.ASTMAP = (() => {
     return `<div class="mviewbox mcats">${grp('cat', CATS, X('What they share', 'Che cosa le unisce'), c => lineSample('', 2, 30, c), c => t('cat', c))}
       ${onlyTheme ? `<p class="mcat-inv">${X('You are seeing only the connections by theme. Tick the other categories to see more.', 'Stai vedendo solo le connessioni per tema. Spunta le altre categorie per vederne di più.')}</p>` : ''}
       <div class="mcat-gap"></div>${grp('type', TYPES, X('Relation', 'Rapporto'), y => lineSample(y, 2, 30), y => t('typeShort', y))}
-      <p class="mcat-inv">${X('What you tick here is what you can style in 06 Style.', 'Quello che spunti qui è quello che potrai personalizzare in 06 Stile.')}</p></div>`;
+      <p class="mcat-inv">${X('You can change this choice in 06 Style too.', 'Puoi cambiare questa scelta anche in 06 Stile.')}</p></div>`;
   }
   function legendBar() {
     const it = (sv, l) => `<span class="ml-i">${sv}<span>${esc(l)}</span></span>`;
