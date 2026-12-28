@@ -52,9 +52,9 @@ window.ASTMAP = (() => {
   /* the work, the same in every view and scale: a small asterisk whose arms are as many as its connections (at least three),
      evenly spread and turned a little differently for each work, so a work that speaks with more works has more arms */
   const ast = (p, n, R, sw, seed = '') => { n = Math.max(3, Math.min(14, n | 0)); const r0 = rnd(seed) * Math.PI * 2 / n - Math.PI / 2;
-    // chosen in 06 Style: the photo of the work in a small circle, in place of the asterisk
+    // chosen in 06 Style: the photo of the work in a small square, in place of the asterisk (as in the other drawings)
     if (STY3 && STY3.pic) { const u = STY3.pic(seed); if (u) { const r = Math.max(R * 1.25, 8), id = 'wp' + Math.round(rnd(seed + 'p') * 1e8);
-      return `<g class="wpic"><defs><pattern id="${id}" patternContentUnits="objectBoundingBox" width="1" height="1"><rect width="1" height="1" fill="var(--paper,#F2F1EE)"/><image href="${esc(u)}" width="1" height="1" preserveAspectRatio="xMidYMid slice"${STY3.bw ? ' style="filter:grayscale(1)"' : ''}/></pattern></defs><circle class="ln wpc" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="url(#${id})" style="fill:url(#${id})" stroke-width="${f1(sw * .7)}"/></g>`; } }
+      return `<g class="wpic"><defs><pattern id="${id}" patternContentUnits="objectBoundingBox" width="1" height="1"><rect width="1" height="1" fill="var(--paper,#F2F1EE)"/><image href="${esc(u)}" width="1" height="1" preserveAspectRatio="xMidYMid slice"${STY3.bw ? ' style="filter:grayscale(1)"' : ''}/></pattern></defs><rect class="ln wpc" x="${f1(p[0] - r)}" y="${f1(p[1] - r)}" width="${f1(2 * r)}" height="${f1(2 * r)}" fill="url(#${id})" style="fill:url(#${id})" stroke-width="${f1(sw * .7)}"/></g>`; } }
     if (STY3 && STY3.star) { const o = STY3.star(p, n, R, sw * (STY3.sw || 1), r0); if (o) return o; } sw *= (STY3 && STY3.sw) || 1;
     return `<path class="ln ar" stroke-width="${f1(sw)}" d="${Array.from({ length: n }, (_, i) => { const a = r0 + i * Math.PI * 2 / n; return `M${f1(p[0])},${f1(p[1])} L${f1(p[0] + Math.cos(a) * R)},${f1(p[1] + Math.sin(a) * R)}`; }).join(' ')}"/>`; };
   const rnd = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };

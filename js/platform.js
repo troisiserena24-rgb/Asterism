@@ -569,7 +569,7 @@ const STY = () => { if (!S.style || S.style.v !== 2) S.style = { v: 2 };
   return Object.assign(S.style, Object.assign({ title: 'linked', star: 'ast', mark: 'star', qty: 'arms', wt: 'same', fcat: [], ftype: [], out: 'room', color: 'ink', bwV: 2, view: 'constellation', accent: '', bg: 'light', stroke: 'm', plan: 'light', labels: 'full', font: 'grotesk', work: null, wNum: false, wName: true, wTitle: false, wCore: true, wcol: {} }, S.style)); };
 // the filters of the style: which connections the map shows (none chosen = all)
 // the photo of each work in place of its asterisk, when chosen in 06 Style
-const dvPic = () => STY().wPic ? n => { const w = S.wo.works.find(x => x.artist === n && !x.removed); return w && w.img || null; } : null;
+const dvPic = () => STY().mark === 'image' ? n => { const w = S.wo.works.find(x => x.artist === n && !x.removed); return w && w.img || null; } : null;
 const dvMapCats = () => { const c = typeof S.mapCat === 'string' ? S.mapCat : 'tema'; return c === '' ? ['tema', 'materia', 'gesto', 'contesto'] : c === '-' ? [] : c.split(','); };
 const dvPass = l => { if (!dvMapCats().includes(l.c4)) return false; const st = STY(); if (st.ftype.includes('sequence')) st.ftype = st.ftype.filter(t => t !== 'sequence'); return (!st.fcat.length || st.fcat.includes(l.c4)); };
 const dvKey = l => (l.rel || 2) >= 3;
@@ -920,8 +920,12 @@ function dlSvg(it) {
     g += work.map((l, i) => T(y + i * lh, l, { m: 1 })).join(''); y += work.length * lh;
     const H = y + M - 20;
     return { w: W, h: H, svg: open(W, H) + g + '</svg>' }; }
-  if (it.kind === 'poster') { const W = 1000, H = 1000, url = DL_URL('');
-    return { w: W, h: H, svg: open(W, H) + dlQrPath(url, 60, 60, 880) + '</svg>' }; }
+  if (it.kind === 'poster') { const W = 1000, M = 60, Q = W - 2 * M, url = DL_URL('');
+    if (!DLF.labels) return { w: W, h: W, svg: open(W, W) + dlQrPath(url, M, M, Q) + '</svg>' };
+    // with the wall label: under the QR, the room and the exhibition, like the label of each work
+    const fs = 40, lh = 50, T = (y, t, o = {}) => `<text x="${M}" y="${y}" style="font-size:${fs}px;font-family:${R.font};fill:${o.m ? R.mut : R.ink}">${esc(t)}</text>`;
+    const y = M + Q + 70, g = dlQrPath(url, M, M, Q) + T(y, X('Room 2 · Arsenale, Corderie', 'Sala 2 · Arsenale, Corderie')) + T(y + lh, X('Scan to open the map of the room', 'Inquadra per aprire la mappa della sala'), { m: 1 });
+    const H = y + lh + M - 20; return { w: W, h: H, svg: open(W, H) + g + '</svg>' }; }
 }
 
 /* from SVG to the other formats, in the browser */
@@ -1074,12 +1078,22 @@ function viMapSvg() { viApply(); const v = viView(), sel = VS.sel, j = a => a.le
   return dvMapSpace(VS.space === 'all' ? 'all' : 'room', 'constellation', { sel, phone: true }); }
 
 /* move and zoom the map: one finger moves (or turns the 3D), two fingers zoom */
+// the orange pill of the bottom bar slides from the tab you left to the one you open, as on Instagram
+let VBIND = null;
+function vbInd() { const bar = document.querySelector('.vb > .vb-bar.v2'); if (!bar) return; const on = bar.querySelector(':scope > button.on'); let i = bar.querySelector('.vb-ind');
+  if (!i) { i = document.createElement('i'); i.className = 'vb-ind'; i.setAttribute('aria-hidden', 'true'); bar.prepend(i); }
+  if (!on) { i.style.opacity = '0'; return; } i.style.opacity = '1';
+  const x = on.offsetLeft + on.offsetWidth / 2 - i.offsetWidth / 2;
+  if (VBIND != null && VBIND !== x) { i.style.transition = 'none'; i.style.transform = `translateX(${VBIND}px)`; void i.offsetWidth; i.style.transition = ''; }
+  requestAnimationFrame(() => { i.style.transform = `translateX(${x}px)`; }); if (VBIND == null) { i.style.transition = 'none'; i.style.transform = `translateX(${x}px)`; void i.offsetWidth; i.style.transition = ''; } VBIND = x; }
+window.addEventListener('resize', () => { VBIND = null; if (PAGE === 'visit') vbInd(); });
 const PZ = { x: 0, y: 0, s: 1 }, PT = new Map(); let PDRAG = null, PMOVED = 0;
 const pzApply = () => { const e = [...document.querySelectorAll('.va-pz')].find(x => !x.closest('.vb-pl')); /* the small plans (diary, end of route) never take the map's pan */ if (e) e.style.transform = `translate(${PZ.x.toFixed(1)}px,${PZ.y.toFixed(1)}px) scale(${PZ.s.toFixed(3)})`; vbMiniR();
   // after a zoom by hand a small Fit brings the map back to how it opened
   if (PAGE === 'visit' && e) { const st = e.closest('.va-stage'); let f = st && st.querySelector(':scope > .vb-fit'); const z = Math.abs(PZ.s - 1) > .01;
     if (st && !f) { f = document.createElement('button'); f.type = 'button'; f.className = 'vb-fit'; f.setAttribute('data-vfit', ''); f.textContent = X('Fit', 'Adatta'); st.appendChild(f); }
-    if (f) f.classList.toggle('on', z); } };
+    if (f) { f.classList.toggle('on', z); // at the bottom of the visible map, centred, just above the card of the work
+      const cd = document.querySelector('.vb > .vb-wsh, .vb-wpanel'), sr = st.getBoundingClientRect(), lim = cd ? cd.getBoundingClientRect().top : sr.bottom; f.style.top = Math.max(60, lim - sr.top - 40) + 'px'; } } };
 const pzZoom = (f, cx, cy) => { const st = document.querySelector('.va-stage'); if (!st) return; const r = st.getBoundingClientRect(); if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
   const s2 = Math.max(.6, Math.min(6, PZ.s * f)); PZ.x = cx - (cx - PZ.x) * s2 / PZ.s; PZ.y = cy - (cy - PZ.y) * s2 / PZ.s; PZ.s = s2; pzApply(); };
 // the drawing is framed on what it shows, so on a phone it is as large as the screen allows (the 3D keeps the frame it opened with, or it would jump while turning)
@@ -1626,8 +1640,8 @@ function vbOthers() { const E = window.AST_EXH; if (!E) return `${vbHead()}<div 
   const q = (VS.othq || '').trim().toLowerCase(), L = E.EX.filter(e => !q || [e.c[0], e.c[1], ...e.v, e.t].some(x => x.toLowerCase().includes(q)));
   const card = e => `<article class="vx-c${e.real ? ' here' : ''}"${e.real ? ' data-voth="0"' : ''}><div class="vx-fig">${E.draw(e)}</div><div class="vx-tx"><p class="vx-st"><span>${esc(X(...e.c))}</span><span>${E.fd(e.a)} – ${E.fd(e.z)}</span></p><h2>${esc(e.t)}</h2><p class="vx-pl">${esc(X(...e.v))}</p><p class="vx-by">${X('Curated by', 'A cura di')} ${esc(e.by)}</p><p class="vx-n">${e.real ? X('You are visiting it', 'La stai visitando') : `${e.w.toLocaleString(ITL ? 'it-IT' : 'en-GB')} ${X('works', 'opere')} · ${e.l.toLocaleString(ITL ? 'it-IT' : 'en-GB')} ${X('links', 'legami')}`}</p></div></article>`;
   return `${vbHead()}<div class="vb-main vb-page vx"><button class="vb-back" data-voth="0">${X('The exhibition', 'La mostra')}</button><h1 class="vb-h1 xl">${X('Exhibitions', 'Mostre')}</h1>
-    <p class="vb-sub">${X('Discover the exhibitions shared on Asterism, from the most recent.', 'Scopri le mostre condivise su Asterism, dalla più recente.')}</p>
-    <label class="vx-q"><input type="search" data-vothq value="${esc(VS.othq || '')}" placeholder="${X('A city or a venue', 'Una città o un luogo')}" autocomplete="off"></label>
+    <p class="vb-sub vx-sub">${X('Discover the exhibitions shared on Asterism, from the most recent.', 'Scopri le mostre condivise su Asterism, dalla più recente.')}</p>
+    <label class="vx-fd"><span>${X('Place', 'Luogo')}</span><input type="search" data-vothq value="${esc(VS.othq || '')}" placeholder="${X('A city or a venue', 'Una città o un luogo')}" autocomplete="off"></label>
     <div class="vx-g">${L.length ? L.map(card).join('') : `<p class="vd-empty">${X('No exhibition here.', 'Nessuna mostra qui.')}</p>`}</div></div>${vbBar()}`; }
 document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-voth]'); if (!t) return; VS.oth = t.dataset.voth !== '0'; VS.tab = 'expo'; render(); const m = document.querySelector('.vb-main'); if (m) m.scrollTop = 0; });
 document.addEventListener('input', e => { if (PAGE !== 'visit' || !e.target.matches('[data-vothq]')) return; VS.othq = e.target.value; const pos = e.target.selectionStart; render(); const f = document.querySelector('[data-vothq]'); if (f) { f.focus(); f.setSelectionRange(pos, pos); } });
@@ -1645,15 +1659,15 @@ function vbExpo() { const DE = (D && D.exhibition) || {}, d0 = det() || {}, d = 
     ${(() => { const q = [X('Every exhibition is held together by links no one sees', 'Ogni mostra si regge su legami che nessuno vede'), X('Why are these two works side by side?', 'Perché queste due opere stanno vicine?'), X('What ties them together?', 'Che cosa le lega?'), X('Which work do I start from?', 'Da quale opera comincio?'), X('Where does this one lead me?', 'Dove mi porta questa?'), X('What did the curators have in mind?', 'Che cosa ha pensato chi ha curato la sala?')], seq = `<span class="vy-sq">${q.map(t => `<span>${esc(t)}</span><span class="vy-as"><svg viewBox="0 0 20 20" width="11" height="11" aria-hidden="true"><path d="M9 1 11 1 11 8.27 17.29 4.63 18.29 6.37 12 10 18.29 13.63 17.29 15.37 11 11.73 11 19 9 19 9 11.73 2.71 15.37 1.71 13.63 8 10 1.71 6.37 2.71 4.63 9 8.27z"/></svg></span>`).join('')}</span>`; return `<div class="vy-tk" aria-hidden="true"><div class="vy-tr">${seq}${seq}</div></div>`; })()}
     <h1 class="vy-hl"><span>${esc(t1)}</span><span class="r">${esc(t2)}</span></h1>
     <p class="vy-tag">${X('61st International Art Exhibition', '61. Esposizione Internazionale d’Arte')}<br>${X('by Koyo Kouoh', 'di Koyo Kouoh')}</p>
-    <button class="vp-go vy-oth" data-voth><span>${X('Discover other exhibitions', 'Scopri altre mostre')}</span><i aria-hidden="true">${VB_ARR}</i></button>
     <div class="vy-info">${row(X('Dates', 'Date'), esc(d.dates || X('9 May – 22 November 2026', '9 maggio – 22 novembre 2026')))}${row(X('Venues', 'Sedi'), esc(d.venues || X('Giardini, Arsenale and various locations in Venice', 'Giardini, Arsenale e vari luoghi di Venezia')))}${row(X('Curator', 'A cura di'), 'Koyo Kouoh')}${row(X('Team', 'Team'), team.map(esc).join('<br>'))}</div>
     ${(theme || txt) ? `<div class="vy-txt vy-pres">${(theme || txt).replace(/\s*\n\s*\n\s*/g, '\u0001').replace(/\s*\n\s*/g, ' ').split('\u0001').map(p => `<p class="vy-p">${esc(p)}</p>`).join('')}</div>` : ''}
     <div class="vy-links"><a href="https://www.labiennale.org/it/arte/2026/61-esposizione" target="_blank" rel="noopener">labiennale.org</a><a href="https://www.labiennale.org/en/art/2026/curatorial-text-koyo-kouoh" target="_blank" rel="noopener">${X('Curatorial text in full', 'Testo curatoriale completo')}</a><a href="https://www.rawmaterialcompany.org" target="_blank" rel="noopener">RAW Material Company</a></div>
+    <div class="vb-cta"><button class="vb-btn vy-oth" data-voth>${X('Discover other exhibitions', 'Scopri altre mostre')}</button></div>
   </div>${vbBar()}`; }
 document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vxmore]'); if (!t) return; const k = 'x' + t.dataset.vxmore; VS[k] = !VS[k]; const m = document.querySelector('.vb-main'), y = m && m.scrollTop; render(); const n = document.querySelector('.vb-main'); if (n) n.scrollTop = y; });
 // settings: the profile, the language, what Asterism is
 function vbSettings() { const A = vbAcct(), P = (A && A.prof) || {}, tab = VS.ptab === 'set' ? 'set' : 'me';
-  const mail = A && A.who.includes('@'), name = !A ? X('Guest', 'Ospite') : P.name ? P.name : mail ? A.who : X(`${A.who} account`, `Account ${A.who}`);
+  const mail = A && A.who.includes('@'), name = !A ? X('Guest', 'Ospite') : P.name ? [P.name, P.surname].filter(Boolean).join(' ') : mail ? A.who : X(`${A.who} account`, `Account ${A.who}`);
   const ini = A && (P.name || mail) ? esc((P.name || A.who)[0].toUpperCase()) : VB_ICO.set;
   const sw = (attr, on, l, sub) => `<button class="vb-sw vp-sw${on ? ' on' : ''}" ${attr} aria-pressed="${!!on}"><span><b>${l}</b>${sub ? `<em>${sub}</em>` : ''}</span><i></i></button>`;
   // two pages, as in the diary: who you are and what you share / how the app works
@@ -1825,8 +1839,12 @@ const VB_ONB = () => [ // the same questions for any exhibition, in any place
   ['kind', X('What brings you to art', 'Il tuo rapporto con l’arte'), [X('Just curious', 'Semplice curiosità'), X('Passionate about it', 'Appassionato'), X('I study art or design', 'Studio arte o design'), X('I work in the arts', 'Lavoro nell’arte')]],
   ['with', X('Who you are with', 'Con chi sei'), [X('Alone', 'Da solo'), X('As a couple', 'In coppia'), X('With friends', 'Con amici'), X('With family', 'Con la famiglia'), X('With a school or group', 'Con una scuola o un gruppo')]],
   ['why', X('Why you came', 'Perché sei venuto'), [X('For an artist', 'Per un artista'), X('For the theme', 'Per il tema'), X('For the place', 'Per il luogo'), X('For study or work', 'Per studio o lavoro'), X('Out of curiosity', 'Per curiosità')]]];
-function vbProfFields(P) { return `<label class="vo-f"><span>${X('Name', 'Nome')} *</span><input data-voname required value="${esc(P.name || '')}" placeholder="${X('Your name', 'Il tuo nome')}" autocomplete="given-name"></label>
-    ${VB_ONB().map(([k, l, o]) => `<label class="vo-f"><span>${l}</span><select data-vosel="${k}" class="${P[k] ? 'on' : ''}"><option value="">${X('Add', 'Aggiungi')}</option>${o.map(v => `<option${P[k] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`).join('')}`; }
+// asked for: name, surname, email and password (marked *); the rest is optional
+const VB_REQ = () => [['name', X('Name', 'Nome'), 'text', X('Your name', 'Il tuo nome'), 'given-name'], ['surname', X('Surname', 'Cognome'), 'text', X('Your surname', 'Il tuo cognome'), 'family-name'], ['email', 'Email', 'email', X('name@email.com', 'nome@email.it'), 'email'], ['pw', 'Password', 'password', X('At least 8 characters', 'Almeno 8 caratteri'), 'new-password']];
+const vbReqOk = (k, v) => k === 'email' ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) : k === 'pw' ? v.length >= 8 : !!v;
+function vbProfFields(P) { const A = vbAcct() || {}; if (!P.email && /@/.test(A.who || '')) P.email = A.who;
+  return VB_REQ().map(([k, l, ty, ph, ac]) => `<label class="vo-f"><span>${l} *</span><input data-voreq="${k}" type="${ty}" required value="${k === 'pw' ? '' : esc(P[k] || '')}" placeholder="${k === 'pw' && P.pwset ? '••••••••' : esc(ph)}" autocomplete="${ac}"></label>`).join('')
+    + `${VB_ONB().map(([k, l, o]) => `<label class="vo-f"><span>${l}</span><select data-vosel="${k}" class="${P[k] ? 'on' : ''}"><option value="">${X('Add', 'Aggiungi')}</option>${o.map(v => `<option${P[k] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`).join('')}`; }
 function vbOnb() { const A = vbAcct() || {}, P = Object.assign({}, A.prof || {}), ini = P.name ? esc(P.name[0].toUpperCase()) : VB_ICO.set;
   // a usual "edit profile" page: back, the avatar, the fields one under the other with their label above, save
   return `<button class="vo-back" data-vonbskip aria-label="${X('Back to the profile', 'Torna al profilo')}"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><div class="vb-main vb-page vo">
@@ -1836,15 +1854,17 @@ function vbOnb() { const A = vbAcct() || {}, P = Object.assign({}, A.prof || {})
     <div class="vo-go"><button class="vb-btn" data-vonbok>${X('Save', 'Salva')}</button></div></div>`; }
 document.addEventListener('change', e => { if (PAGE === 'visit' && e.target.matches('[data-vosel]')) e.target.classList.toggle('on', !!e.target.value); });
 document.addEventListener('click', e => { if (PAGE !== 'visit') return; const t = e.target.closest('[data-vonbok],[data-vonbskip]'); if (!t) return;
-  if (t.dataset.vonbok !== undefined) { const nm = document.querySelector('[data-voname]'); if (nm && !nm.value.trim()) { nm.classList.add('err'); nm.focus(); return; } // the name is the only field asked for
-    const A = vbAcct(); if (A) { const P = {}; if (nm && nm.value.trim()) P.name = nm.value.trim();
-      document.querySelectorAll('[data-vosel]').forEach(s => { if (s.value) P[s.dataset.vosel] = s.value; }); A.prof = P; try { localStorage.setItem(VBA_KEY, JSON.stringify(A)); } catch (x) {} } toast(X('Saved', 'Salvato')); }
+  if (t.dataset.vonbok !== undefined) { const A = vbAcct(), P0 = (A && A.prof) || {}; let bad = null;
+    document.querySelectorAll('[data-voreq]').forEach(f => { const k = f.dataset.voreq, v = f.value.trim(), ok = vbReqOk(k, v) || (k === 'pw' && !v && P0.pwset); f.classList.toggle('err', !ok); if (!ok && !bad) bad = f; });
+    if (bad) { bad.focus(); toast(X('Fill in name, surname, email and password', 'Compila nome, cognome, email e password')); return; }
+    if (A) { const P = Object.assign({}, P0); document.querySelectorAll('[data-voreq]').forEach(f => { const k = f.dataset.voreq, v = f.value.trim(); if (k === 'pw') { if (v) P.pwset = 1; } else P[k] = v; });
+      document.querySelectorAll('[data-vosel]').forEach(s => { if (s.value) P[s.dataset.vosel] = s.value; else delete P[s.dataset.vosel]; }); A.prof = P; try { localStorage.setItem(VBA_KEY, JSON.stringify(A)); } catch (x) {} } toast(X('Saved', 'Salvato')); }
   VS.onb = false; render(); });
 // the profile saves itself as you answer: no Save button
-document.addEventListener('change', e => { if (PAGE !== 'visit') return; const f = e.target.closest('.vp-form [data-vosel], .vp-form [data-voname]'); if (!f) return; const A = vbAcct(); if (!A) return;
+document.addEventListener('change', e => { if (PAGE !== 'visit') return; const f = e.target.closest('.vp-form [data-vosel], .vp-form [data-voreq]'); if (!f) return; const A = vbAcct(); if (!A) return;
   const P = Object.assign({}, A.prof || {}); if (f.dataset.vosel) { if (f.value) P[f.dataset.vosel] = f.value; else delete P[f.dataset.vosel]; f.classList.toggle('on', !!f.value); }
-  else { const v = f.value.trim(); f.classList.toggle('err', !v); if (!v) return; P.name = v; }
-  A.prof = P; try { localStorage.setItem(VBA_KEY, JSON.stringify(A)); } catch (x) {} toast(X('Saved', 'Salvato')); const h = document.querySelector('.vp-id b'); if (h && P.name) h.textContent = P.name; });
+  else { const k = f.dataset.voreq, v = f.value.trim(), ok = vbReqOk(k, v); f.classList.toggle('err', !ok); if (!ok) { if (k === 'pw' && !v && P.pwset) f.classList.remove('err'); else toast(k === 'email' ? X('Write a valid email', 'Scrivi un’email valida') : k === 'pw' ? X('The password needs at least 8 characters', 'La password deve avere almeno 8 caratteri') : X('This field is required', 'Questo campo è obbligatorio')); return; } if (k === 'pw') { P.pwset = 1; f.value = ''; f.placeholder = '••••••••'; } else P[k] = v; }
+  A.prof = P; try { localStorage.setItem(VBA_KEY, JSON.stringify(A)); } catch (x) {} toast(X('Saved', 'Salvato')); const h = document.querySelector('.vp-id b'); if (h && P.name) h.textContent = [P.name, P.surname].filter(Boolean).join(' '); });
 // routes kept in the Diary, finished or left halfway
 function vbRSaved() { try { return JSON.parse(localStorage.getItem('asterism-vi-routes') || '[]'); } catch (x) { return []; } }
 function vbExitAsk() { const L = VS.rover || (VS.ract && VS.ract.list) || [], at = Math.max(VS.ract ? VS.ract.i : 0, L.indexOf(VS.sel)) + 1;
@@ -2232,9 +2252,8 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
         `${sub(X('Next to each work', 'Accanto a ogni opera'))}<div class="sty-row">${[['wName', 'Name and surname', 'Nome e cognome'], ['wTitle', 'Title of the work', 'Titolo dell’opera'], ['wNum', 'Number of the work', 'Numero dell’opera']].map(([k2, en, it]) => `<button type="button" class="sty-opt ${st[k2] ? 'on' : ''}" data-stytog="${k2}" aria-pressed="${!!st[k2]}">${X(en, it)}</button>`).join('')}</div>
         ${sub(X('On the connections', 'Sulle connessioni'))}<div class="sty-row"><button type="button" class="sty-opt ${st.wCore !== false ? 'on' : ''}" data-stytog="wCore" aria-pressed="${st.wCore !== false}">${X('Their curatorial core', 'Il loro nucleo curatoriale')}</button></div>
         ${sub(X('Typeface', 'Carattere'))}<div class="sty-row">${Object.entries(DV_FONT).map(([v, f]) => opt('font', v, `<span class="sty-ff ff-${v}" style="font-family:${f[2]}">${X(f[0], f[1])}</span>`, 'ff')).join('')}</div>`, BV.text)}
-      ${grp('07', X('Images', 'Immagini'), X('Whether the map shows the photo of each work, and how the photos appear.', 'Se la mappa mostra la foto di ogni opera, e come appaiono le foto.'),
-        `${sub(X('On the map', 'Sulla mappa'))}<div class="sty-row">${[[0, 'The asterisk', 'L’asterisco'], [1, 'The image of the work', 'L’immagine dell’opera']].map(([v, en, it]) => `<button type="button" class="sty-opt ${!!st.wPic === !!v ? 'on' : ''}" data-stypic="${v}" aria-pressed="${!!st.wPic === !!v}">${X(en, it)}</button>`).join('')}</div>
-        ${sub(X('Colour of the photos', 'Colore delle foto'))}<div class="sty-row">${[['bw', 'Black and white', 'Bianco e nero'], ['color', 'Colour', 'Colore']].map(([v, en, it]) => `<button type="button" class="sty-opt ${(st.img || 'bw') === v ? 'on' : ''}" data-sty="img|${v}" aria-pressed="${(st.img || 'bw') === v}">${X(en, it)}</button>`).join('')}</div>`, BV.text)}
+      ${grp('07', X('Images', 'Immagini'), X('How the photos of the works appear, in the app and on the map.', 'Come appaiono le foto delle opere, nell’app e sulla mappa.'),
+        `<div class="sty-row">${[['bw', 'Black and white', 'Bianco e nero'], ['color', 'Colour', 'Colore']].map(([v, en, it]) => `<button type="button" class="sty-opt ${(st.img || 'bw') === v ? 'on' : ''}" data-sty="img|${v}" aria-pressed="${(st.img || 'bw') === v}">${X(en, it)}</button>`).join('')}</div>`, BV.text)}
       </div>`;
     const cur = st.work == null ? '__most' : st.work;
     const sp = st.space || 'room', vw = st.view || 'constellation';
@@ -2660,7 +2679,7 @@ function vbCapFix() { const c = vbCapFix.c || (vbCapFix.c = document.createEleme
 }
 function render() {
   applyCats();
-  if (PAGE === 'visit') { const m = document.querySelector('main.content'); if (VI_SHELL()) { m.innerHTML = viShell(); return; } m.innerHTML = VISIT(); document.querySelectorAll('.vb-askroot').forEach(x => x.remove()); if (VS.rxq) document.body.insertAdjacentHTML('beforeend', `<div class="vb vb-askroot">${vbExitAsk()}</div>`); m.classList.toggle('vb-bw', (STY().img || 'bw') === 'bw'); vbCapFix(); vbRouteMarks(); vbSliderPos(); VB3 = ''; viFit(); viHere(); pzApply(); vbTrackTo(); viLoad(); return; }
+  if (PAGE === 'visit') { const m = document.querySelector('main.content'); if (VI_SHELL()) { m.innerHTML = viShell(); return; } m.innerHTML = VISIT(); document.querySelectorAll('.vb-askroot').forEach(x => x.remove()); if (VS.rxq) document.body.insertAdjacentHTML('beforeend', `<div class="vb vb-askroot">${vbExitAsk()}</div>`); m.classList.toggle('vb-bw', (STY().img || 'bw') === 'bw'); vbCapFix(); vbInd(); vbRouteMarks(); vbSliderPos(); VB3 = ''; viFit(); viHere(); pzApply(); vbTrackTo(); viLoad(); return; }
   // the columns that scroll on their own keep their place when the page redraws (a click on an option must not jump to the top)
   const KEEP = ['.sty-ctl', '.pb-ctl', '.dv-prev', '.dl2'], kept = KEEP.map(sel => { const e = document.querySelector(sel); return e ? e.scrollTop : 0; }), wy = scrollY;
   document.querySelector('main.content').innerHTML = PAGES[PAGE]();
@@ -2752,7 +2771,6 @@ document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 
 document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-rename],[data-dlprev],.wt-r'); if (!t) return;
   const ds = t.dataset;
-  if (ds.stypic !== undefined) { const st = STY(); st.wPic = ds.stypic === '1'; st.ok = 0; save(); render(); return; }
   if (ds.stym) { const [k, v] = ds.stym.split('|'), st = STY(), j = a => a.length ? a.join(',') : '-';
     if (k === 'cat') { const a = dvMapCats(), n = a.includes(v) ? a.filter(x => x !== v) : ['tema', 'materia', 'gesto', 'contesto'].filter(x => x === v || a.includes(x)); S.mapCat = n.length === 4 ? '' : j(n); }
     else { const a = dvMapTypes(), n = a.includes(v) ? a.filter(x => x !== v) : ['affinity', 'contrast'].filter(x => x === v || a.includes(x)); S.mapType = j(n); }

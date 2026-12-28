@@ -3746,7 +3746,8 @@ body[data-page="style"] .sty-prev .dv-screen{border:0!important;box-shadow:none!
 .vb .vp-note{margin:14px 2px 0;font-size:13px;line-height:1.35;color:var(--muted)}
 .vb .vx-c.here .vx-n{color:var(--ink)!important}
 /* Continue locked until the step is complete */
-.stepnav .next.off,.stepnav .next.off:hover,.stepnav .next.off:focus-visible{background:color-mix(in srgb,var(--ink) 22%,var(--paper));color:var(--paper);cursor:not-allowed}
+/* Continue keeps its look: tapped before the step is complete, it only says what is missing */
+.stepnav .next.off{cursor:pointer}
 /* texts under the drop area centred on it */
 .drop-name{text-align:center;max-width:none}
 /* one text size for every option in Style, typefaces included */
@@ -3769,3 +3770,48 @@ body[data-page="style"] .sty-ff.ff-mono{font-size:12.5px}
 .va.vb.tab-scan{background:var(--ink)!important}
 .tab-scan .vb-bar.v2,.vb.tab-scan .vb-bar.v2{background:var(--ink)!important;color:var(--paper);border-color:#555!important}
 .tab-scan .vb-bar.v2 .ic,.vb.tab-scan .vb-bar.v2 .ic{color:var(--paper)}
+/* more air between the work card, its dots and the capsule bar */
+.vb > .vb-wsh,.vb-wpanel{bottom:calc(var(--vb-barh,68px) + 50px)!important}
+.vb > .vb-wsh .vb-wdots{top:calc(100% + 15px)!important}
+/* the capsule: icons centred, one orange pill that slides under the open tab */
+.vb .vb-bar.v2{position:relative;padding:6px!important;align-items:center}
+.vb .vb-bar.v2 > button{position:relative;z-index:1;min-height:52px;height:52px;display:flex;align-items:center;justify-content:center;align-self:center;margin:0!important}
+.vb .vb-bar.v2 .ic,.vb .vb-bar.v2 .vb-home .ic,.vb .vb-bar.v2 button.on .ic,.vb .vb-bar.v2 .vb-home.on .ic{background:transparent!important;display:grid;place-items:center;margin:0}
+.vb .vb-bar.v2 .ic svg{display:block;margin:auto}
+.vb .vb-ind{position:absolute;left:0;top:50%;width:64px;height:48px;margin-top:-24px;border-radius:999px;background:var(--accent);z-index:0;transition:transform .34s cubic-bezier(.3,.8,.25,1),opacity .2s;pointer-events:none}
+/* Share in the diary: larger, like the other buttons */
+.vb .vd-share .vb-svp{height:48px;padding:0 22px 0 18px;gap:10px;font-size:16px}
+.vb .vd-share .vb-svp svg{width:20px;height:20px}
+/* the map stays in its own area, never under the column of filters */
+body[data-page="map"] .mcanvas .mapsvg{margin-left:214px!important;width:calc(100% - 214px)!important;overflow:hidden!important}
+/* the Works button already closes the panel: no second × */
+body[data-page="map"] .mpanel-x{display:none!important}
+body[data-page="map"] .mwrap.pon .mcanvas .mapsvg{width:calc(100% - 214px - 380px)!important}
+body[data-page="map"] .mcanvas .mapsvg{height:100%!important;max-height:none!important}
+body[data-page="map"] .mcanvas{min-height:max(420px,calc(100vh - var(--head,56px) - 240px))}
+/* date fields: the calendar icon in ink, never white */
+input[type=date]::-webkit-calendar-picker-indicator,input[type=datetime-local]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator{filter:brightness(0);opacity:1;cursor:pointer}
+input[type=date],input[type=datetime-local],input[type=month]{color-scheme:light}
+.pb-url{border-bottom:0!important}
+/* 08 Publish, narrow screens: title above, a clear gap, then the choice; even rows */
+@media (max-width:900px){
+  body[data-page="publish"] .pb-solo .pb-ctl>.dl-g:not(.pb-go){padding:22px 0 24px!important;row-gap:14px}
+  .pb-solo .pb-ctl>.dl-g:not(.pb-go)>.sty-h{padding-top:0}
+}
+/* the address reads as one line: the slug only as wide as its text, /sala-2 right after it */
+.pb-url{justify-content:flex-start}
+.pb-url input{flex:0 1 auto;field-sizing:content;min-width:4ch;max-width:100%}
+.pb-url input:focus{background:transparent;text-decoration:underline;text-underline-offset:4px}
+/* dates in the same type as the rest, icon in ink */
+.pb-dates{gap:32px}
+.pb-dates label{gap:8px;font-size:var(--fs-label,12px);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pb-dates input{font-family:inherit!important;font-size:var(--fs-body)!important;letter-spacing:0;text-transform:none;color:var(--ink);border-bottom:1px solid var(--ink)!important;padding:6px 0!important;min-width:150px}
+/* Fit: underlined text, centred at the bottom of the visible map */
+.vb .vb-fit{left:50%!important;right:auto!important;transform:translateX(-50%);height:auto!important;padding:6px 8px!important;border:0!important;border-radius:0!important;background:transparent!important;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;letter-spacing:.04em}
+.vb .vb-fit{background:var(--paper)!important;padding:4px 10px!important}
+/* Exhibitions in the app: description and Place filter as on the desktop page */
+.vb .vx-sub{color:var(--ink)!important}
+.vb .vx-fd{display:flex;flex-direction:column;gap:6px;margin:4px 0 24px}
+.vb .vx-fd>span{font-size:13px;text-transform:uppercase;letter-spacing:.02em;color:var(--muted)}
+.vb .vx-fd input{all:unset;box-sizing:border-box;height:48px;padding:0 16px;border:1px solid var(--ink);border-radius:12px;font-size:16px;background:var(--paper);color:var(--ink);width:100%}
+.vb .vx-fd input::placeholder{color:var(--muted)}
