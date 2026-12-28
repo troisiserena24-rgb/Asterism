@@ -3723,3 +3723,25 @@ body[data-page="style"] .sty-prev .dv-screen{border:0!important;box-shadow:none!
 .vb svg.vb-vias{width:56px!important;height:16px!important;max-width:56px;display:block}
 .top .ticker .ast-sep{display:inline-flex!important;align-items:center;justify-content:center;width:12px!important;height:12px!important;font-size:0!important;line-height:0!important;transform:none!important;align-self:center}
 .top .ticker .ast-sep svg{width:12px;height:12px;display:block}.top .ticker .ast-sep svg path{fill:var(--accent);stroke:none}
+/* other exhibitions, in the app: the website's cards in one column */
+.vb .vy-oth{margin:6px 0 22px!important}
+.vb .vx .vb-sub{margin-bottom:14px}
+.vb .vx-q input{all:unset;box-sizing:border-box;width:100%;height:46px;padding:0 14px;border:1px solid var(--ink);border-radius:12px;font-size:16px;background:var(--paper)}
+.vb .vx-q input::placeholder{color:var(--muted)}
+.vb .vx-g{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.vb .vx-c{border:1px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--paper)}
+.vb .vx-c.here{cursor:pointer;border-color:var(--accent)}
+.vb .vx-fig{aspect-ratio:16/9;border-bottom:1px solid var(--ink)}
+.vb .vx-fig svg{width:100%;height:100%;display:block}
+.vb .vx-fig g.dim line,.vb .vx-fig g.dim circle,.vb .vx-fig g.dim path{stroke:color-mix(in srgb,var(--ink) 38%,var(--bg))}
+.vb .vx-fig .nms text{fill:var(--ink);font-size:4.6px!important;letter-spacing:.03em}
+.vb .vx-fig .f-s .nms text{font-family:"Sentinel",Georgia,serif!important}
+.vb .vx-fig .f-m .nms text{font-family:"ABC Diatype Semi-Mono",ui-monospace,monospace!important}
+.vb .vx-tx{padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px}
+.vb .vx-st{margin:0 0 4px;display:flex;justify-content:space-between;gap:10px;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.vb .vx-c h2{margin:2px 0 4px;font-weight:400;font-size:20px;line-height:1.02;text-transform:uppercase}
+.vb .vx-pl,.vb .vx-by,.vb .vx-n{margin:0;font-size:14px;line-height:1.3}
+.vb .vx-by,.vb .vx-n{color:var(--muted)}
+.vb .vx-c.here .vx-n{color:var(--accent)}
+.vb .vp-note{margin:14px 2px 0;font-size:13px;line-height:1.35;color:var(--muted)}
+.vb .vx-c.here .vx-n{color:var(--ink)!important}
