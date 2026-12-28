@@ -363,3 +363,27 @@ a.ex-go{text-decoration:none}
 .ex-cmo{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .ex-cmo button{text-transform:uppercase;font-size:13px;letter-spacing:.02em}
 .ex-cmo button.op::after{content:'';position:absolute;top:5px;right:8px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+/* "See all" as an ordinary underlined link, close to the grid; less air before the footer */
+.ex-more{margin-top:22px!important}
+.ex-more button{border:0!important;border-radius:0!important;min-height:0!important;padding:4px 0!important;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;font-size:15px!important}
+.ex-wrap .foot{margin-top:56px!important}
+.ex{padding-bottom:0!important}
+.ex-more em{display:inline-block;text-decoration:none}
+/* the month in the calendar header is a plain label that opens the quick choice, not one of the round arrows */
+.ex-cm button.ex-cmy{width:auto!important;height:auto!important;border:0!important;border-radius:999px!important;padding:6px 10px!important;white-space:nowrap;font-size:15px!important;gap:6px}
+.ex-cm button.ex-cmy svg{flex:none}
+/* calendar: no dots; years read as a line of tabs, months as a grid of plain cells */
+.ex-cd button.op::after,.ex-cmo button.op::after{display:none!important}
+.ex-cl{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.ex-cy{gap:0 16px!important;margin-bottom:16px!important;padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.ex-cy button{border:0!important;border-radius:0!important;height:auto!important;padding:4px 0!important;font-size:16px!important;color:var(--muted)}
+.ex-cy button.on{background:none!important;color:var(--ink)!important;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.ex-cmo{gap:4px!important}
+.ex-cmo button{border:0!important;border-radius:8px!important;height:38px!important}
+.ex-cmo button.on{background:var(--ink)!important;color:var(--paper)!important}
+.ex-more{display:flex!important;justify-content:center!important;width:100%;text-align:center}
+/* the ticker's asterisk, as in the app: the platform's own asterisk, filled orange, on the middle of the capitals */
+.ast-sep{display:inline-flex!important;align-items:center;justify-content:center;width:12px;height:12px;transform:none!important;font-size:0!important;line-height:0!important;flex:none}
+.ast-sep svg{width:12px;height:12px;display:block}
+.ast-sep svg path{fill:var(--accent);stroke:none}
+.seq{align-items:center}

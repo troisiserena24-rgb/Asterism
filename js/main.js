@@ -1,7 +1,7 @@
 const track=document.getElementById('track');
 // the claim, then the questions a curator asks about their own exhibition, separated by asterisks
 const acts=['Every exhibition is held together by links no one sees','How do I make the links between the works visible?','Will visitors understand why I put them side by side?','How do I tell the thread I followed?','Which routes will visitors choose?'];
-const seq=`<span class="seq">${acts.map(a=>`<span>${a}</span><span class="ast-sep">*</span>`).join('')}</span>`;
+const seq=`<span class="seq">${acts.map(a=>`<span>${a}</span><span class="ast-sep"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 1 11 1 11 8.27 17.29 4.63 18.29 6.37 12 10 18.29 13.63 17.29 15.37 11 11.73 11 19 9 19 9 11.73 2.71 15.37 1.71 13.63 8 10 1.71 6.37 2.71 4.63 9 8.27z"/></svg></span>`).join('')}</span>`;
 track.innerHTML=seq.repeat(2);
 // the big asterisk: opens regular (rays out to the edges, across the title), then keeps re-drawing itself
 // like the fireworks poster: lines through the centre at irregular angles, uneven lengths on each side

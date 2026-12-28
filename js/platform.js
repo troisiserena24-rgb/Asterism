@@ -142,7 +142,7 @@ function chrome() {
       <a class="mark" href="index.html" aria-label="Asterism home"><svg id="spin" viewBox="0 0 60 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"><path class="ring"/><path class="arms"/></svg></a>
       <span class="right">${PAGE !== 'account' && PAGE !== 'login' && PAGE !== 'visit' ? '<span class="sn-saved" aria-live="polite"></span>' : ''}<a class="acc ${PAGE === 'account' || PAGE === 'login' ? 'cur' : ''}" href="${ACC && ACC.on ? 'account.html' : 'login.html'}">${ACC && ACC.on ? esc((ACC.name || 'Account').split(' ')[0]) : X('Log in', 'Accedi')}</a>${window.ASTI18N ? ASTI18N.sw() : ''}</span>
     </div>
-    ${PAGE === 'account' || PAGE === 'login' ? `<div class="ticker" aria-hidden="true"><div class="track">${(() => { const q = [X('Every exhibition is held together by links no one sees', 'Ogni mostra si regge su legami che nessuno vede'), X('How do I make the links between the works visible?', 'Come rendo visibili i legami tra le opere?'), X('Will visitors understand why I put them side by side?', 'Chi visita capirà perché le ho messe vicine?'), X('How do I tell the thread I followed?', 'Come racconto il filo che ho seguito?'), X('Which routes will visitors choose?', 'Quali percorsi sceglieranno i visitatori?')]; const seq = `<span class="seq">${q.map(a => `<span>${a}</span><span class="ast-sep">*</span>`).join('')}</span>`; return seq + seq; })()}</div></div>` : `<nav class="steps" aria-label="Steps">${steps}</nav>`}`;
+    ${PAGE === 'account' || PAGE === 'login' ? `<div class="ticker" aria-hidden="true"><div class="track">${(() => { const q = [X('Every exhibition is held together by links no one sees', 'Ogni mostra si regge su legami che nessuno vede'), X('How do I make the links between the works visible?', 'Come rendo visibili i legami tra le opere?'), X('Will visitors understand why I put them side by side?', 'Chi visita capirà perché le ho messe vicine?'), X('How do I tell the thread I followed?', 'Come racconto il filo che ho seguito?'), X('Which routes will visitors choose?', 'Quali percorsi sceglieranno i visitatori?')]; const seq = `<span class="seq">${q.map(a => `<span>${a}</span><span class="ast-sep"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 1 11 1 11 8.27 17.29 4.63 18.29 6.37 12 10 18.29 13.63 17.29 15.37 11 11.73 11 19 9 19 9 11.73 2.71 15.37 1.71 13.63 8 10 1.71 6.37 2.71 4.63 9 8.27z"/></svg></span>`).join('')}</span>`; return seq + seq; })()}</div></div>` : `<nav class="steps" aria-label="Steps">${steps}</nav>`}`;
   spin();
 }
 
@@ -1703,12 +1703,21 @@ function vbOut() { const O = VS.out || {}, p = D.plans.arsenale, ST = window.AST
     <div class="vo-box">${svg}</div>
     <p class="vb-tx">${room ? X(`Room ${room}, ${room > here ? 'further along' : 'back towards the entrance'}: follow the Corderie ${room > here ? 'towards the exit' : 'back'}. When you get there, scan its QR.`, `Sala ${room}, ${room > here ? 'più avanti' : 'verso l’ingresso'}: segui le Corderie ${room > here ? 'verso l’uscita' : 'all’indietro'}. Quando arrivi, scansiona il suo QR.`) : ''}</p>
   </div>${vbBar()}`; }
+// arriving at a stop: what ties it to the one before, drawn with the map's own sign (the pattern of the shared category, the ring of an affinity or the bars of a contrast)
+function vbVia(prev, cur) { if (!prev) return ''; const l = vbLink(prev, cur), c4 = (l && l.c4) || 'tema', ty = l && l.type === 'contrast' ? 'contrast' : 'affinity', tie = vbTie(prev, cur);
+  // the line as on the map: theme plain, material double, gesture waved, context dashed; a ring for an affinity, two bars for a contrast
+  const wave = Array.from({ length: 41 }, (_, i) => `${i ? 'L' : 'M'}${(2 + i * 1.4).toFixed(1)},${(Math.sin(i / 40 * Math.PI * 6) * 2.2 * Math.min(1, i / 5, (40 - i) / 5)).toFixed(2)}`).join('');
+  const body = c4 === 'materia' ? '<path d="M2,-1.6H58M2,1.6H58"/>' : c4 === 'gesto' ? `<path d="${wave}"/>` : `<path d="M2,0H58"${c4 === 'contesto' ? ' stroke-dasharray="4 2.5"' : ''}/>`;
+  const mark = ty === 'contrast' ? '<path d="M28,-5V5M32,-5V5"/>' : '<circle cx="30" cy="0" r="3.6"/>';
+  const sign = `<svg class="vb-vias" viewBox="0 -8 60 16" width="56" height="16" aria-hidden="true" fill="none" stroke-width="1.4" stroke-linecap="round">${body}${mark}</svg>`;
+  const cw = (CATW[c4] || CATW.tema), tw = ty === 'contrast' ? X('Contrast', 'Contrasto') : X('Affinity', 'Affinità');
+  return `<div class="vb-via" key="${esc(prev + cur)}"><p class="vb-lab">${X('From', 'Da')} ${esc(prev)}</p><div class="vb-viar">${sign}<span><b>${tw} · ${X(cw[0], cw[1])}</b>${tie ? `<em>${esc(tie)}</em>` : ''}</span></div></div>`; }
 function vbActive() { if (!VS.ract.i) VI_CAM = null; const R = VS.ract, n = R.list.length, cur = R.list[R.i], nxt = R.list[R.i + 1];
   VS.route = true; VS.rlist = R.list; VS.view = 'plan'; VS.space = 'room'; VS.sel = cur;
   return `${vbHead(X('Route', 'Percorso'))}<div class="vb-strip"><span>${esc(R.lab)}</span><button data-vrexit>${X('Exit', 'Esci')}</button></div>
     <div class="vb-ahead"><div class="vb-prog">${R.list.map((_, k) => `<i class="${k < R.i ? 'done' : k === R.i ? 'cur' : ''}"></i>`).join('')}</div><p class="vb-place">${X('Stop', 'Tappa')} ${R.i + 1} ${X('of', 'di')} ${n}</p></div>
     ${vbStage('vb-cam')}
-    <div class="vb-foot"><p class="vb-lab">${X('You are here', 'Sei qui')}</p>${vbNameCard(cur)}
+    <div class="vb-foot">${vbVia(R.list[R.i - 1], cur)}<p class="vb-lab">${X('You are here', 'Sei qui')}</p>${vbNameCard(cur)}
       ${nxt ? (() => { const w = vbW(nxt); return `<button class="vb-go" data-vrnext>${w && w.img ? `<img class="th" src="${esc(w.img)}" alt="">` : '<span class="th"></span>'}<span class="l">${X('Next stop', 'Prossima tappa')} ${R.i + 2}/${n}</span><span class="nm"><b>${esc(nxt)}</b></span>${vbTie(cur, nxt) ? `<span class="tie"><i class="vb-rdot"></i>${esc(vbTie(cur, nxt))}</span>` : ''}<span class="ar" aria-hidden="true">${VB_ARR}</span></button>`; })() : `<button class="vb-btn" data-vrnext>${X('End of the route', 'Fine del percorso')}</button>`}</div>${vbBar()}${VS.pop ? vbPop() : ''}`; }
 
 function vbEnd() { const E = VS.rend || { lab: '', list: [] }, inRoom = new Set(viLive().map(w => w.artist)), seen = new Set(), out = [], A = vbAcct();

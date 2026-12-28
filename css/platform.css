@@ -3710,3 +3710,16 @@ body[data-page="style"] .sty-prev .dv-screen{border:0!important;box-shadow:none!
 /* the dots of the works sit outside the card, in the gap between the card and the bar below */
 .vb > .vb-wsh{overflow:visible!important;padding-bottom:12px!important}
 .vb > .vb-wsh .vb-wdots{position:absolute!important;left:0;right:0;top:calc(100% + 9px);margin:0!important;display:flex;justify-content:center}
+/* the tie between the stop you left and the one you reached: arrives with the stop, in the route's colour */
+.vb .vb-via{margin:0 0 12px;padding:10px 12px;border:1px solid var(--accent);border-radius:12px;animation:vbRise .45s cubic-bezier(.22,1,.36,1) both}
+.vb .vb-via .vb-lab{margin:0 0 6px}
+.vb .vb-viar{display:flex;align-items:center;gap:12px}
+.vb .vb-vias{flex:none}
+.vb .vb-vias path,.vb .vb-vias line,.vb .vb-vias circle{stroke:var(--accent)!important}
+.vb .vb-vias circle{fill:var(--paper)!important}
+.vb .vb-viar span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vb .vb-viar b{font-size:13px;text-transform:uppercase;letter-spacing:.03em}
+.vb .vb-viar em{font-style:normal;font-size:15px;line-height:1.25}
+.vb svg.vb-vias{width:56px!important;height:16px!important;max-width:56px;display:block}
+.top .ticker .ast-sep{display:inline-flex!important;align-items:center;justify-content:center;width:12px!important;height:12px!important;font-size:0!important;line-height:0!important;transform:none!important;align-self:center}
+.top .ticker .ast-sep svg{width:12px;height:12px;display:block}.top .ticker .ast-sep svg path{fill:var(--accent);stroke:none}

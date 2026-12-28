@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Asterism · Exhibitions</title>
 <link rel="icon" href="assets/img/asterism-mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=z1551h">
+<link rel="stylesheet" href="css/style.css?v=z1632x">
 </head>
 <body class="exp">
 
@@ -85,9 +85,9 @@
     // the month and year in the header open a quicker choice: every year with exhibitions, then the twelve months
     if (CV === 'm') { const YS = [...new Set(EX.flatMap(e => [+e.a.slice(0, 4), +e.z.slice(0, 4)]))].sort();
       const mon = ML.map((L2, k) => { const ym = `${y}-${String(k + 1).padStart(2, '0')}`, open = EX.some(e => e.a.slice(0, 7) <= ym && e.z.slice(0, 7) >= ym); return `<button type="button" data-pickm="${k}" class="${k === mo ? 'on' : ''}${open ? ' op' : ''}">${X(L2[0].slice(0, 3), L2[1].slice(0, 3))}</button>`; }).join('');
-      return `<div class="ex-cal" role="dialog" aria-label="${X('Calendar', 'Calendario')}"><div class="ex-cy">${YS.map(Y => `<button type="button" data-picky="${Y}" class="${Y === y ? 'on' : ''}">${Y}</button>`).join('')}</div><div class="ex-cmo">${mon}</div><p class="ex-cn"><i></i>${X('At least one exhibition open', 'Almeno una mostra aperta')}</p></div>`; }
+      return `<div class="ex-cal" role="dialog" aria-label="${X('Calendar', 'Calendario')}"><p class="ex-cl">${X('Year', 'Anno')}</p><div class="ex-cy">${YS.map(Y => `<button type="button" data-picky="${Y}" class="${Y === y ? 'on' : ''}">${Y}</button>`).join('')}</div><p class="ex-cl">${X('Month', 'Mese')}</p><div class="ex-cmo">${mon}</div></div>`; }
     return `<div class="ex-cal" role="dialog" aria-label="${X('Calendar', 'Calendario')}"><div class="ex-cm"><button type="button" data-mon="-1" aria-label="${X('Previous month', 'Mese precedente')}">‹</button><button type="button" class="ex-cmy" data-cview>${X(...ML[mo])} ${y}<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button><button type="button" data-mon="1" aria-label="${X('Next month', 'Mese successivo')}">›</button></div>
-      <div class="ex-cw">${WD.map(w => `<span>${w}</span>`).join('')}</div><div class="ex-cd">${cells}</div><p class="ex-cn"><i></i>${X('At least one exhibition open', 'Almeno una mostra aperta')}</p></div>`; };
+      <div class="ex-cw">${WD.map(w => `<span>${w}</span>`).join('')}</div><div class="ex-cd">${cells}</div></div>`; };
   // the map of each exhibition, drawn with the platform's own signs (stars by number of links, threads by type and by what the works share) in that exhibition's style
   // the map of each exhibition drawn as the platform draws it: straight lines between the works, a small ring on an affinity, two bars on a contrast,
   // each work an asterisk with one arm per connection and its name beside it; the curators' route in the accent colour
@@ -123,7 +123,7 @@
       <div class="ex-fs"><label class="ex-fd"><span>${X('Place', 'Luogo')}</span><input type="text" data-fp value="${esc(FP)}" placeholder="${X('A city or a venue', 'Una città o un luogo')}" autocomplete="off"><ul class="ex-sg" hidden>${cities.map(c => `<li><button type="button" data-city="${esc(X(...c))}">${esc(X(...c))}</button></li>`).join('')}</ul></label>
         <div class="ex-fd"><span>${X('Date', 'Data')}</span><button type="button" class="ex-dt${FD ? ' on' : ''}" data-cal aria-expanded="${CAL}">${FD ? fd(FD) : X('Choose a date', 'Scegli una data')}<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="3.5" width="12" height="10.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2 7h12M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.2"/></svg></button>${CAL ? calendar() : ''}</div>
         ${FP || FD ? `<button class="ex-clr" data-clr>${X('Clear', 'Azzera')}</button>` : ''}</div></section>
-      <section class="ex-g">${L.length ? L.slice(0, MORE ? L.length : FIRST()).map(card).join('') : `<p class="ex-none">${X('No exhibition with these filters.', 'Nessuna mostra con questi filtri.')}</p>`}</section>${L.length > FIRST() && !MORE ? `<div class="ex-more"><button data-more>${X('See all', 'Vedi tutte')} <em>${L.length}</em></button></div>` : ''}<div class="ex-toast" role="status" hidden></div>`; };
+      <section class="ex-g">${L.length ? L.slice(0, MORE ? L.length : FIRST()).map(card).join('') : `<p class="ex-none">${X('No exhibition with these filters.', 'Nessuna mostra con questi filtri.')}</p>`}</section>${L.length > FIRST() && !MORE ? `<div class="ex-more"><button data-more>${X('See all', 'Vedi tutte')}</button></div>` : ''}<div class="ex-toast" role="status" hidden></div>`; };
   let TT = 0; const toast = t => { const el = document.querySelector('.ex-toast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(TT); TT = setTimeout(() => { el.hidden = true; }, 2600); };
   document.addEventListener('click', e => { if (e.target.closest('[data-more]')) { MORE = true; render(); return; }
     if (e.target.closest('[data-cal]')) { CAL = !CAL; CM = null; CV = 'd'; render(); return; }
@@ -145,7 +145,7 @@
   document.addEventListener('focusin', e => { if (e.target.matches('[data-fp]')) sug(e.target); });
   document.addEventListener('focusout', e => { if (e.target.matches('[data-fp]')) setTimeout(() => { const u = document.querySelector('.ex-sg'); if (u && !u.contains(document.activeElement) && !document.activeElement.matches('[data-fp]')) u.hidden = true; }, 150); });
   const tick = () => { const q = [X('Every exhibition is held together by links no one sees', 'Ogni mostra si regge su legami che nessuno vede'), X('Which exhibition do I explore today?', 'Quale mostra esploro oggi?'), X('Why are these works side by side?', 'Perché queste opere stanno vicine?')];
-    const seq = `<span class="seq">${q.map(a => `<span>${a}</span><span class="ast-sep">*</span>`).join('')}</span>`; document.getElementById('track').innerHTML = seq.repeat(4); };
+    const seq = `<span class="seq">${q.map(a => `<span>${a}</span><span class="ast-sep"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 1 11 1 11 8.27 17.29 4.63 18.29 6.37 12 10 18.29 13.63 17.29 15.37 11 11.73 11 19 9 19 9 11.73 2.71 15.37 1.71 13.63 8 10 1.71 6.37 2.71 4.63 9 8.27z"/></svg></span>`).join('')}</span>`; document.getElementById('track').innerHTML = seq.repeat(4); };
   render(); tick();
 })();
 /* the centre mark turns slowly, as on the other pages */
