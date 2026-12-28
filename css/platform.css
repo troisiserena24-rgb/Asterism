@@ -3745,3 +3745,27 @@ body[data-page="style"] .sty-prev .dv-screen{border:0!important;box-shadow:none!
 .vb .vx-c.here .vx-n{color:var(--accent)}
 .vb .vp-note{margin:14px 2px 0;font-size:13px;line-height:1.35;color:var(--muted)}
 .vb .vx-c.here .vx-n{color:var(--ink)!important}
+/* Continue locked until the step is complete */
+.stepnav .next.off,.stepnav .next.off:hover,.stepnav .next.off:focus-visible{background:color-mix(in srgb,var(--ink) 22%,var(--paper));color:var(--paper);cursor:not-allowed}
+/* texts under the drop area centred on it */
+.drop-name{text-align:center;max-width:none}
+/* one text size for every option in Style, typefaces included */
+body[data-page="style"] .sty-opt,body[data-page="style"] .sty-opt.tile,body[data-page="style"] .sty-ff,body[data-page="style"] .sty-ff.ff-serif,body[data-page="style"] .sty-ff.ff-mono{font-size:13px}
+body[data-page="style"] .sty-ff{top:0;letter-spacing:0}
+body[data-page="style"] .sty-ff.ff-serif{font-size:14.5px}
+body[data-page="style"] .sty-ff.ff-mono{font-size:12.5px}
+.mapsvg .wpic image{opacity:1}
+.mapsvg .wpic .wpc{fill-opacity:1!important}
+.dv-screen .mapsvg .wpic image,.mapsvg .wpic image{opacity:1!important}
+/* Fit, shown only after zooming the map by hand */
+.vb .vb-fit{position:absolute;right:20px;top:84px;z-index:6;height:32px;padding:0 14px;border:1px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px;letter-spacing:.04em;text-transform:uppercase;line-height:1;display:none;align-items:center;cursor:pointer}
+.vb .vb-fit.on{display:inline-flex}
+/* bottom bar as a floating capsule, like Instagram: no full-width rule, the active tab is a pill inside it */
+.vb .vb-bar.v2{border:1px solid var(--ink)!important;border-radius:999px;margin:0 16px calc(10px + env(safe-area-inset-bottom,0px));padding:6px!important;background:var(--paper);align-items:center}
+.vb .vb-bar.v2 > button{min-height:52px}
+.vb .vb-bar.v2 .ic,.vb .vb-bar.v2 .vb-home .ic{width:64px!important;height:48px!important;border-radius:999px!important;background:transparent;color:var(--ink);box-shadow:none}
+.vb .vb-bar.v2 .vb-home .ic svg{width:34px}
+.vb .vb-bar.v2 button.on .ic,.vb .vb-bar.v2 .vb-home.on .ic{background:var(--accent);color:var(--ink)}
+.va.vb.tab-scan{background:var(--ink)!important}
+.tab-scan .vb-bar.v2,.vb.tab-scan .vb-bar.v2{background:var(--ink)!important;color:var(--paper);border-color:#555!important}
+.tab-scan .vb-bar.v2 .ic,.vb.tab-scan .vb-bar.v2 .ic{color:var(--paper)}

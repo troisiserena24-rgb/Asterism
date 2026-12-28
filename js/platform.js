@@ -568,6 +568,8 @@ const STY = () => { if (!S.style || S.style.v !== 2) S.style = { v: 2 };
   if (S.style && S.style.fdef !== 2) { S.style.fdef = 2; S.style.fcat = []; }
   return Object.assign(S.style, Object.assign({ title: 'linked', star: 'ast', mark: 'star', qty: 'arms', wt: 'same', fcat: [], ftype: [], out: 'room', color: 'ink', bwV: 2, view: 'constellation', accent: '', bg: 'light', stroke: 'm', plan: 'light', labels: 'full', font: 'grotesk', work: null, wNum: false, wName: true, wTitle: false, wCore: true, wcol: {} }, S.style)); };
 // the filters of the style: which connections the map shows (none chosen = all)
+// the photo of each work in place of its asterisk, when chosen in 06 Style
+const dvPic = () => STY().wPic ? n => { const w = S.wo.works.find(x => x.artist === n && !x.removed); return w && w.img || null; } : null;
 const dvMapCats = () => { const c = typeof S.mapCat === 'string' ? S.mapCat : 'tema'; return c === '' ? ['tema', 'materia', 'gesto', 'contesto'] : c === '-' ? [] : c.split(','); };
 const dvPass = l => { if (!dvMapCats().includes(l.c4)) return false; const st = STY(); if (st.ftype.includes('sequence')) st.ftype = st.ftype.filter(t => t !== 'sequence'); return (!st.fcat.length || st.fcat.includes(l.c4)); };
 const dvKey = l => (l.rel || 2) >= 3;
@@ -723,7 +725,7 @@ function dvMapOpts(over = {}) {
   const node = st.color === 'accent' ? n => n === sel ? acc : null : st.color === 'work' ? n => S.wo.works.some(w => w.artist === n && !w.removed) ? dvWCol(n) : null : null;
   const F = dvFam(), star = F.star === 'ast' ? null : (p, n, R, sw, a0) => dvStar(p[0], p[1], R, { n, sw, seed: a0 }, F);
   return { view: vw, scope: sp === 'room' ? 'room' : 'corderie', sel: sel || null, cat: j(dvMapCats(), 4), type: j(dvMapTypes(), 2), out: 'out' in over ? (over.out ? 1 : 0) : st.out === 'out' ? 1 : 0, rot: [over.rot0 ? 0 : DV_R3[0], 0],
-    num: st.wNum !== false, style: { line, node, sw: DV_W[st.stroke] || 1, star } };
+    num: st.wNum !== false, style: { line, node, sw: DV_W[st.stroke] || 1, star, pic: dvPic(), bw: (st.img || 'bw') === 'bw' } };
 }
 function dvPreview0() { const st = STY();
   const svg = window.ASTMAP && ASTMAP.render ? ASTMAP.render(viApi(), window.__DVO = dvMapOpts()) : '';
@@ -1066,14 +1068,18 @@ function viMapSvg() { viApply(); const v = viView(), sel = VS.sel, j = a => a.le
   // the curator's own drawing (05 Map), so the phone shows the same map: same asterisks, same lines, same layout
   if (window.ASTMAP && ASTMAP.render) { const api = viApi();
     const all = VS.space === 'all' || (sel && !viInRoom(sel)), L = [...(S.links || []), ...(S.xlinks || [])], hl = VS.hl && L.find(l => l.status !== 'rejected' && ((l.a === sel && l.b === VS.hl) || (l.b === sel && l.a === VS.hl)));
-    return ASTMAP.render(api, { view: PAGE === 'visit' && v === 'constellation' ? '3d' : v, scope: all ? 'corderie' : 'room', sel, link: hl && hl.id, cat: j(VS.cats), type: VS.types.length === 3 ? '' : VS.types.length ? VS.types.join(',') : '-', out: 1, rot: VS.r3, route: VS.route && !all, rlist: VS.route && VS.rlist ? VS.rlist : null, ri: VS.ract && VS.route ? VS.ract.i : null, titles: viTitles(), num: STY().wNum !== false && !VS.route, rover: !VS.route && v === 'plan' && (VS.tab === 'map' || VS.tab === 'work') && VS.rover ? VS.rover : null }); }
+    return ASTMAP.render(api, { view: PAGE === 'visit' && v === 'constellation' ? '3d' : v, scope: all ? 'corderie' : 'room', sel, link: hl && hl.id, cat: j(VS.cats), type: VS.types.length === 3 ? '' : VS.types.length ? VS.types.join(',') : '-', out: 1, rot: VS.r3, route: VS.route && !all, rlist: VS.route && VS.rlist ? VS.rlist : null, ri: VS.ract && VS.route ? VS.ract.i : null, titles: viTitles(), num: STY().wNum !== false && !VS.route, rover: !VS.route && v === 'plan' && (VS.tab === 'map' || VS.tab === 'work') && VS.rover ? VS.rover : null, style: dvPic() ? { pic: dvPic(), bw: (STY().img || 'bw') === 'bw' } : null }); }
   if (v === '3d') return vi3d();
   if (v === 'plan') return VS.space === 'all' ? dvMapSpace('all', 'plan', { sel, phone: true }) : dvMap({ sel, phone: true });
   return dvMapSpace(VS.space === 'all' ? 'all' : 'room', 'constellation', { sel, phone: true }); }
 
 /* move and zoom the map: one finger moves (or turns the 3D), two fingers zoom */
 const PZ = { x: 0, y: 0, s: 1 }, PT = new Map(); let PDRAG = null, PMOVED = 0;
-const pzApply = () => { const e = [...document.querySelectorAll('.va-pz')].find(x => !x.closest('.vb-pl')); /* the small plans (diary, end of route) never take the map's pan */ if (e) e.style.transform = `translate(${PZ.x.toFixed(1)}px,${PZ.y.toFixed(1)}px) scale(${PZ.s.toFixed(3)})`; vbMiniR(); };
+const pzApply = () => { const e = [...document.querySelectorAll('.va-pz')].find(x => !x.closest('.vb-pl')); /* the small plans (diary, end of route) never take the map's pan */ if (e) e.style.transform = `translate(${PZ.x.toFixed(1)}px,${PZ.y.toFixed(1)}px) scale(${PZ.s.toFixed(3)})`; vbMiniR();
+  // after a zoom by hand a small Fit brings the map back to how it opened
+  if (PAGE === 'visit' && e) { const st = e.closest('.va-stage'); let f = st && st.querySelector(':scope > .vb-fit'); const z = Math.abs(PZ.s - 1) > .01;
+    if (st && !f) { f = document.createElement('button'); f.type = 'button'; f.className = 'vb-fit'; f.setAttribute('data-vfit', ''); f.textContent = X('Fit', 'Adatta'); st.appendChild(f); }
+    if (f) f.classList.toggle('on', z); } };
 const pzZoom = (f, cx, cy) => { const st = document.querySelector('.va-stage'); if (!st) return; const r = st.getBoundingClientRect(); if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
   const s2 = Math.max(.6, Math.min(6, PZ.s * f)); PZ.x = cx - (cx - PZ.x) * s2 / PZ.s; PZ.y = cy - (cy - PZ.y) * s2 / PZ.s; PZ.s = s2; pzApply(); };
 // the drawing is framed on what it shows, so on a phone it is as large as the screen allows (the 3D keeps the frame it opened with, or it would jump while turning)
@@ -1157,6 +1163,7 @@ function vbMiniR() { const mm = document.querySelector('.vb-ov:not(.thumb)'), s 
   const f = (a, o, l) => Math.max(0, Math.min(100, (a - o) / l * 100));
   const L = f(x1, VBFULL[0], VBFULL[2]), R = f(x2, VBFULL[0], VBFULL[2]), T = f(y1, VBFULL[1], VBFULL[3]), B = f(y2, VBFULL[1], VBFULL[3]);
   Object.assign(r.style, { left: L + '%', width: Math.max(3, R - L) + '%', top: T + '%', height: Math.max(8, B - T) + '%' }); }
+document.addEventListener('click', e => { const f = PAGE === 'visit' && e.target.closest && e.target.closest('[data-vfit]'); if (!f) return; e.stopPropagation(); e.preventDefault(); PZ.x = PZ.y = 0; PZ.s = 1; pzApply(); viFit(true); }, true);
 document.addEventListener('click', e => { const b = PAGE === 'visit' && e.target.closest && e.target.closest('[data-vpall]'); if (!b) return; e.stopPropagation(); e.preventDefault(); VS.pfull = !VS.pfull; VBCX = null; PZ.x = PZ.y = 0; PZ.s = 1; pzApply(); viFit(true); }, true);
 document.addEventListener('click', e => { const mm = PAGE === 'visit' && e.target.closest && e.target.closest('.vb-ov:not(.thumb)'); if (!mm || !VBFULL) return; e.stopPropagation(); e.preventDefault();
   const b = mm.getBoundingClientRect(); VBCX = VBFULL[0] + (e.clientX - b.left) / b.width * VBFULL[2]; PZ.x = PZ.y = 0; PZ.s = 1; pzApply(); viFit(true); }, true);
@@ -1173,10 +1180,11 @@ document.addEventListener('pointerdown', e => { if (PAGE !== 'visit') return; co
   PDRAG = PT.size === 1 ? { x: e.clientX, y: e.clientY, px: PZ.x, py: PZ.y, r3: VS.r3.slice(), vb: vbNow() } : (() => { const [a, b] = [...PT.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: PZ.s, mx: (a[0] + b[0]) / 2 - r.left, my: (a[1] + b[1]) / 2 - r.top, px: PZ.x, py: PZ.y }; })(); });
 document.addEventListener('pointermove', e => { if (!PT.has(e.pointerId) || !PDRAG) return; PT.set(e.pointerId, [e.clientX, e.clientY]);
   if (PT.size === 1 && PDRAG.x != null) { const dx = e.clientX - PDRAG.x, dy = e.clientY - PDRAG.y; if (Math.hypot(dx, dy) > 6) PMOVED = 1; if (!PMOVED) return;
-    if (viView() === '3d' || (PAGE === 'visit' && viView() === 'constellation' && !PDRAG.vb)) { VS.r3 = [PDRAG.r3[0] + dx * .006, Math.max(-1.2, Math.min(1.2, PDRAG.r3[1] - dy * .006))]; VS.t3 = Date.now(); if (!R3F) R3F = requestAnimationFrame(() => { R3F = 0; viStage(); }); } // one redraw per screen frame, never two
+    if (PAGE === 'visit' && PZ.s > 1.01) { PZ.x = PDRAG.px + dx; PZ.y = PDRAG.py + dy; pzApply(); } // zoomed in: one finger moves the map
+    else if (viView() === '3d' || (PAGE === 'visit' && viView() === 'constellation' && !PDRAG.vb)) { VS.r3 = [PDRAG.r3[0] + dx * .006, Math.max(-1.2, Math.min(1.2, PDRAG.r3[1] - dy * .006))]; VS.t3 = Date.now(); if (!R3F) R3F = requestAnimationFrame(() => { R3F = 0; viStage(); }); } // one redraw per screen frame, never two
     else if (PDRAG.vb) vbPan(PDRAG.vb, dx, viView() === 'plan' ? 0 : dy); // the plan slides sideways only
     else { PZ.x = PDRAG.px + dx; PZ.y = PDRAG.py + dy; pzApply(); } }
-  else if (PT.size === 2 && PDRAG.d) { PMOVED = 1; if (PAGE === 'visit' && viView() === 'plan') return; // the plan is not zoomed by hand const [a, b] = [...PT.values()], s2 = Math.max(.6, Math.min(6, PDRAG.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / PDRAG.d));
+  else if (PT.size === 2 && PDRAG.d) { PMOVED = 1; const [a, b] = [...PT.values()], s2 = Math.max(.6, Math.min(6, PDRAG.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / PDRAG.d));
     PZ.x = PDRAG.mx - (PDRAG.mx - PDRAG.px) * s2 / PDRAG.s; PZ.y = PDRAG.my - (PDRAG.my - PDRAG.py) * s2 / PDRAG.s; PZ.s = s2; pzApply(); } });
 const pUp = e => { if (!PT.has(e.pointerId)) return; PT.delete(e.pointerId); if (PT.size === 1) { const [p] = [...PT.values()]; PDRAG = { x: p[0], y: p[1], px: PZ.x, py: PZ.y, r3: VS.r3.slice(), vb: vbNow() }; } else if (!PT.size) PDRAG = null; };
 document.addEventListener('pointerup', pUp); document.addEventListener('pointercancel', pUp);
@@ -2176,6 +2184,8 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
     // the filters: multi-choice chips, none on = all; each shows how many threads it keeps
     const ALL = dvLinks(), TYW = { affinity: ['Affinity', 'Affinità'], contrast: ['Contrast', 'Contrasto'], proximity: ['Proximity', 'Vicinanza'], sequence: ['Sequence', 'Sequenza'] };
     const tsmp = t => `<svg class="dvHs" viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><style>${V.CSS}</style>${V.thread([2, 6], [28, 6], { type: t }, { bend: 0, ra: .01, rb: .01, w: 1.3, contrast: 'bars' })}</svg>`;
+    // the same choice as in 05 Map: every category and both relations can be switched on from here too
+    const mchip = (k, v, label, n, pre = '') => { const a = (k === 'cat' ? dvMapCats() : dvMapTypes()).includes(v); return `<button type="button" class="sty-opt ${a ? 'on' : ''}" data-stym="${k}|${v}" aria-pressed="${a}">${pre}${label}<span class="c">${n}</span></button>`; };
     const fchip = (k, v, label, n, pre = '') => { const a = !st[k].length || st[k].includes(v); return `<button type="button" class="sty-opt ${a ? 'on' : ''}" data-styf="${k}|${v}" aria-pressed="${a}">${pre}${label}<span class="c">${n}</span></button>`; };
     const shown = ALL.filter(dvPass).length;
     // ready-made combinations of background, colour, asterisk, line and typeface: a start, then every choice below can still be changed
@@ -2200,8 +2210,8 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
     window.__STY_TPL = TPL;
     const controls = `<div class="sty-ctl">${tpl}
       ${grp('01', X('What the map shows', 'Che cosa mostra la mappa'), X('Nothing chosen: all of them.', 'Se non scegli nulla, ci sono tutte.'),
-        `${sub(X('What they share · chosen in 05 Map', 'Che cosa le unisce · scelte in 05 Mappa'))}<div class="sty-row">${dvMapCats().length ? '' : `<p class="t-body sty-cn">${X('None ticked in the map.', 'Nessuna spuntata nella mappa.')} <a class="sty-go" href="map.html">${X('Go to the map', 'Vai alla mappa')}</a></p>`}${dvMapCats().map(c => fchip('fcat', c, X(...CATW[c]).replace(/^./, m => m.toUpperCase()), ALL.filter(l => l.c4 === c).length)).join('')}</div>
-        ${sub(X('Type of relation · ticked in 05 Map', 'Tipo di rapporto · spuntati in 05 Mappa'))}${dvMapTypes().length ? `<div class="sty-row">${dvMapTypes().map(t => fchip('ftype', t, X(...TYW[t]), ALL.filter(dvPass).filter(l => l.type === t).length, tsmp(t))).join('')}</div>` : `<p class="t-body sty-cn">${X('None ticked in the map.', 'Nessuno spuntato nella mappa.')} <a class="sty-go" href="map.html">${X('Go to the map', 'Vai alla mappa')}</a></p>`}
+        `${sub(X('What they share', 'Che cosa le unisce'))}<div class="sty-row">${['tema', 'materia', 'gesto', 'contesto'].map(c => mchip('cat', c, X(...CATW[c]).replace(/^./, m => m.toUpperCase()), ALL.filter(l => l.c4 === c).length)).join('')}</div>
+        ${sub(X('Type of relation', 'Tipo di rapporto'))}<div class="sty-row">${['affinity', 'contrast'].map(t => mchip('type', t, X(...TYW[t]), ALL.filter(l => dvMapCats().includes(l.c4) && l.type === t).length, tsmp(t))).join('')}</div>
         ${sub(X('The other rooms', 'Le altre sale'))}<div class="sty-row">${opt('out', 'room', X('Only this room', 'Solo questa sala'))}${opt('out', 'out', X('With the links out (+n)', 'Con i rimandi (+n)'))}</div>
 `, BV.filter)}
       ${grp('02', X('Colour', 'Colore'), X('When a work is chosen, it and its connections can stand out in a colour.', 'Quando scegli un’opera, lei e le sue connessioni possono risaltare in un colore.'),
@@ -2222,8 +2232,9 @@ const pal = cs => `<span class="sty-pal" aria-hidden="true">${cs.map(c => `<i st
         `${sub(X('Next to each work', 'Accanto a ogni opera'))}<div class="sty-row">${[['wName', 'Name and surname', 'Nome e cognome'], ['wTitle', 'Title of the work', 'Titolo dell’opera'], ['wNum', 'Number of the work', 'Numero dell’opera']].map(([k2, en, it]) => `<button type="button" class="sty-opt ${st[k2] ? 'on' : ''}" data-stytog="${k2}" aria-pressed="${!!st[k2]}">${X(en, it)}</button>`).join('')}</div>
         ${sub(X('On the connections', 'Sulle connessioni'))}<div class="sty-row"><button type="button" class="sty-opt ${st.wCore !== false ? 'on' : ''}" data-stytog="wCore" aria-pressed="${st.wCore !== false}">${X('Their curatorial core', 'Il loro nucleo curatoriale')}</button></div>
         ${sub(X('Typeface', 'Carattere'))}<div class="sty-row">${Object.entries(DV_FONT).map(([v, f]) => opt('font', v, `<span class="sty-ff ff-${v}" style="font-family:${f[2]}">${X(f[0], f[1])}</span>`, 'ff')).join('')}</div>`, BV.text)}
-      ${grp('07', X('Images', 'Immagini'), X('How the photos of the works appear in the app.', 'Come appaiono le foto delle opere nell’app.'),
-        `<div class="sty-row">${[['bw', 'Black and white', 'Bianco e nero'], ['color', 'Colour', 'Colore']].map(([v, en, it]) => `<button type="button" class="sty-opt ${(st.img || 'bw') === v ? 'on' : ''}" data-sty="img|${v}" aria-pressed="${(st.img || 'bw') === v}">${X(en, it)}</button>`).join('')}</div>`, BV.text)}
+      ${grp('07', X('Images', 'Immagini'), X('Whether the map shows the photo of each work, and how the photos appear.', 'Se la mappa mostra la foto di ogni opera, e come appaiono le foto.'),
+        `${sub(X('On the map', 'Sulla mappa'))}<div class="sty-row">${[[0, 'The asterisk', 'L’asterisco'], [1, 'The image of the work', 'L’immagine dell’opera']].map(([v, en, it]) => `<button type="button" class="sty-opt ${!!st.wPic === !!v ? 'on' : ''}" data-stypic="${v}" aria-pressed="${!!st.wPic === !!v}">${X(en, it)}</button>`).join('')}</div>
+        ${sub(X('Colour of the photos', 'Colore delle foto'))}<div class="sty-row">${[['bw', 'Black and white', 'Bianco e nero'], ['color', 'Colour', 'Colore']].map(([v, en, it]) => `<button type="button" class="sty-opt ${(st.img || 'bw') === v ? 'on' : ''}" data-sty="img|${v}" aria-pressed="${(st.img || 'bw') === v}">${X(en, it)}</button>`).join('')}</div>`, BV.text)}
       </div>`;
     const cur = st.work == null ? '__most' : st.work;
     const sp = st.space || 'room', vw = st.view || 'constellation';
@@ -2680,6 +2691,10 @@ function render() {
   // the style counts as confirmed when you move on: no separate button
   if (PAGE === 'style') { const nx = document.querySelector('.stepnav .next'); if (nx) nx.addEventListener('click', () => { STY().ok = 1; save(); }); }
   if (nb && PAGE === 'check') nb.onclick = () => { S.checked = true; save(); location.href = 'map.html'; };
+  // the first three steps open the next one only when their files are uploaded, the data extracted and every section complete
+  if (!FROMCHECK && !(S.pub && S.pub.at) && ['exhibition', 'spaces', 'works'].includes(PAGE)) { const nx = document.querySelector('.stepnav .next'), fl = { exhibition: S.ex, spaces: S.sp, works: S.wo }[PAGE].files;
+    const why = !fl.length ? X('Upload the files first', 'Carica prima i file') : S.pend && S.pend[PAGE] ? X('Extract the data first', 'Estrai prima i dati') : !done[PAGE]().every(Boolean) ? X('Complete every section first', 'Completa prima tutte le sezioni') : '';
+    if (nx && why) { const b = document.createElement('button'); b.type = 'button'; b.className = 'next off'; b.setAttribute('aria-disabled', 'true'); b.innerHTML = nx.innerHTML; b.onclick = e => { e.preventDefault(); toast(why); }; nx.replaceWith(b); } }
 
 }
 function toast(t, undo) { const el = document.querySelector('.toast'); el.innerHTML = `<span>${esc(t)}</span>` + (undo ? `<button type="button">${X('Undo', 'Annulla')}</button>` : '');
@@ -2737,6 +2752,11 @@ document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 
 document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-rename],[data-dlprev],.wt-r'); if (!t) return;
   const ds = t.dataset;
+  if (ds.stypic !== undefined) { const st = STY(); st.wPic = ds.stypic === '1'; st.ok = 0; save(); render(); return; }
+  if (ds.stym) { const [k, v] = ds.stym.split('|'), st = STY(), j = a => a.length ? a.join(',') : '-';
+    if (k === 'cat') { const a = dvMapCats(), n = a.includes(v) ? a.filter(x => x !== v) : ['tema', 'materia', 'gesto', 'contesto'].filter(x => x === v || a.includes(x)); S.mapCat = n.length === 4 ? '' : j(n); }
+    else { const a = dvMapTypes(), n = a.includes(v) ? a.filter(x => x !== v) : ['affinity', 'contrast'].filter(x => x === v || a.includes(x)); S.mapType = j(n); }
+    st.fcat = []; st.ftype = []; st.ok = 0; save(); render(); return; }
   if (ds.styf) { const [k, v] = ds.styf.split('|'), st = STY(); if (!st[k].length) { st[k] = (k === 'fcat' ? dvMapCats() : dvMapTypes()).filter(c => c !== v); if (!st[k].length) st[k] = ['-']; st.ok = 0; save(); render(); return; } st[k] = st[k].filter(c => c !== '-'); st[k] = st[k].includes(v) ? st[k].filter(x => x !== v) : [...st[k], v]; st.ok = 0; save(); render(); return; }
   if (ds.styfreset !== undefined) { const st = STY(); st.fcat = []; st.ftype = []; st.ok = 0; save(); render(); return; }
   if (ds.stytog) { const st = STY(); st[ds.stytog] = !st[ds.stytog]; st.ok = 0; save(); render(); return; }
