@@ -103,7 +103,7 @@ window.AST_DATA = {
   plans: {
     // Sala 2 (Arsenale · Corderie, Room 2): the curator's layout. The numbers go on from Room 1, which has two works (Issa Samb, Khaled Sabsabi, from the guide), so Room 2 starts at 3.
     // Sala 2: entrance from Room 1 on the left, exit to Room 3 on the right. Not to scale.
-    'sala-2': { src: 'assets/img/sala2-plan.png', line: 'assets/img/sala2-plan-line.png', w: 2000, h: 907, room: ['Arsenale · Corderie', 2],
+    'sala-2': { src: 'assets/img/sala2-plan.png', line: 'assets/img/sala2-plan-line.svg', w: 2000, h: 907, room: ['Arsenale · Corderie', 2],
       spots: { 3: [294, 247], 4: [235, 717], 5: [641, 143], 6: [567, 717], 7: [581, 454], 8: [877, 452], 9: [1049, 235], 10: [1231, 454], 11: [1504, 225], 12: [1695, 235], 13: [1752, 539] } },
     'central-pavilion': { src: 'assets/img/plan-central-pavilion.svg', w: 305, h: 335, ox: 140, oy: 118,
       rooms: { 1: [273.3, 442.1], 2: [273.3, 415], 3: [273.3, 371.4], 4: [273.3, 316.5], 5: [273.3, 264.2], 6: [367.4, 186.8], 7: [273.3, 220.3], 8: [240.9, 194.5], 9: [229.7, 229.8], 10: [229.7, 258.3], 11: [229.7, 301.7], 12: [177.6, 285.1], 13: [229.7, 332.9], 14: [227.3, 372.7], 15: [334.7, 384.6], 16: [334.7, 360.7], 17: [334.7, 328], 18: [334.7, 295.3], 19: [334.7, 252.2], 20: [382.9, 290], 21: [380.5, 325.1], 22: [372.3, 367.9], 23: [397.3, 413.2] } },

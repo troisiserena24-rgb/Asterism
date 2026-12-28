@@ -100,7 +100,7 @@ window.ASTMAP = (() => {
   const simX = () => (window.AST_SIM_LINKS ? window.AST_SIM_LINKS() : []).map(([a, b, cat, type, rel, en, it], i) => ({ id: 's' + i, a, b, cat, type, rel, content: en, content_it: it, status: 'suggested', from: 'sim' }));
   const allXAll = () => { if (!A.S.xlinks) { A.S.xlinks = (window.AST_TREE_LINKS || []).map(([a, b, cat, type, rel, r], i) => ({ id: 'x' + i, a, b, cat, type: type === 'contrast' ? 'contrast' : 'affinity', rel, content: r, content_it: r, status: 'suggested', from: 'tree' })); A.save(); }
     // simulated connections between works of other rooms (js/sim-texts.js), added once to older projects too
-    if (!A.S.xlinks.some(l => l.from === 'sim')) { A.S.xlinks.push(...simX()); A.save(); }
+    if (!A.S.xlinks.some(l => l.from === 'sim' && l.v === 2)) { A.S.xlinks = A.S.xlinks.filter(l => l.from !== 'sim'); A.S.xlinks.push(...simX().map(l => Object.assign(l, { v: 2 }))); A.save(); } // v2: the whole Corderie connected
     return A.S.xlinks; };
   // one venue at a time: the connections that leave Arsenale · Corderie (towards the Giardini or the Artiglierie) are not drawn
   const corOf = n => byArtist(n) || /Corderie/.test(window.AST_SIM_ROOM ? window.AST_SIM_ROOM(n) : '');
@@ -172,7 +172,7 @@ window.ASTMAP = (() => {
   const D3 = 1800; // the eye's distance in the 3D view: closer than before, so the depth reads
   let DZ = null;
   // while the 3D turns, the names and the theme words keep the place they had in the flat map (otherwise they jump from side to side)
-  const LABC = {}, THC = {}; const FROZEN = () => !!DZ && Math.abs(Math.sin(ROT3)) > 1e-4; // in 3D, how far each work is (as an opacity): the far ones step back
+  const LABC = {}, THC = {}; let LABK = ''; const FROZEN = () => !!DZ && Math.abs(Math.sin(ROT3)) > 1e-4; // in 3D, how far each work is (as an opacity): the far ones step back
   let P3OVR = null; // the turned positions of the 3D view: the room is then drawn exactly as the flat constellation
   function positions() {
     if (P3OVR) return P3OVR;
@@ -184,7 +184,7 @@ window.ASTMAP = (() => {
      a visiting order, separate from the numbers of the works. Asterism proposes it from the plan
      (from the entrance side to the nearest work, then the nearest to that one…); the curator can reorder it */
   let ROVER = null; // a route drawn in orange over the plan, on the visitor's phone
-  let ROUTE = false, NUM = false, RLIST = null, RI = null, TITLES = null, ELB = null, LBL = null;
+  let RBARE = false, ROUTE = false, NUM = false, RLIST = null, RI = null, TITLES = null, ELB = null, LBL = null;
   function proposeRoute() { const pl = Object.values(A.D.plans || {}).find(q => q.spots), ws = works().filter(w => w.pos && pl && pl.spots[w.pos]);
     if (!ws.length) return works().slice().sort((a, b) => (a.pos || 99) - (b.pos || 99)).map(w => w.artist);
     const P = w => pl.spots[w.pos], left = ws.slice().sort((a, b) => P(a)[0] - P(b)[0] || P(a)[1] - P(b)[1]), out = [left[0]], rest = new Set(ws.slice(1).length ? ws.filter(w => w !== left[0]) : []);
@@ -197,14 +197,14 @@ window.ASTMAP = (() => {
     // during a visit (RI = the stop you are at): what you saw is solid, the way to the next stop is orange, the rest is faint;
     // the stop you are at is a full orange disc with "you are here", the next one an orange ring with "next"
     if (RI != null) { const i0 = Math.min(RI, R.length - 1), seg = (a, b) => R.slice(a, b + 1).map((n, i) => (i ? 'L' : 'M') + f1(P[n][0]) + ',' + f1(P[n][1])).join(' ');
-      const line = (i0 > 0 ? `<path class="rt-l rt-done" d="${seg(0, i0)}" stroke-width="${f1(1.6 * k)}"/>` : '') + (i0 < R.length - 1 ? `<path class="rt-l rt-nx" d="${seg(i0, i0 + 1)}" stroke-width="${f1(2.6 * k)}" stroke-dasharray="${f1(7 * k)} ${f1(5 * k)}"/>` : '') + (i0 < R.length - 2 ? `<path class="rt-l rt-fut" d="${seg(i0 + 1, R.length - 1)}" stroke-width="${f1(1.3 * k)}" stroke-dasharray="${f1(4 * k)} ${f1(6 * k)}"/>` : '');
+      const line = (i0 > 0 ? `<path class="rt-l rt-done" d="${seg(0, i0)}" stroke-width="${f1(2.2 * k)}"/>` : '') + (i0 < R.length - 1 ? `<path class="rt-l rt-nx" d="${seg(i0, i0 + 1)}" stroke-width="${f1(2.6 * k)}" stroke-dasharray="${f1(7 * k)} ${f1(5 * k)}"/>` : '') + (i0 < R.length - 2 ? `<path class="rt-l rt-fut" d="${seg(i0 + 1, R.length - 1)}" stroke-width="${f1(1.3 * k)}" stroke-dasharray="${f1(4 * k)} ${f1(6 * k)}"/>` : '');
       const tag = (x, y, t, cls) => `<g class="rt-tag ${cls}"><text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" style="font-size:${f1(13 * k)}px">${t}</text></g>`;
       const marks = R.map((n, i) => { const [x, y] = P[n], st = i < i0 ? 'done' : i === i0 ? 'cur' : i === i0 + 1 ? 'nx' : 'fut', cx = x - 24 * k, cy = y + 24 * k;
         const halo = st === 'cur' ? `<circle class="rt-halo" cx="${f1(x)}" cy="${f1(y)}" r="${f1(30 * k)}"/>` : st === 'nx' ? `<circle class="rt-halo nx" cx="${f1(x)}" cy="${f1(y)}" r="${f1(30 * k)}" stroke-width="${f1(2 * k)}"/>` : '';
         const lab = st === 'cur' ? tag(x, y - 38 * k, X('YOU ARE HERE', 'SEI QUI'), 'cur') : st === 'nx' ? tag(x, y - 38 * k, X('NEXT', 'PROSSIMA'), 'nx') : '';
         return `<g class="rt-m ${st}">${halo}<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1((st === 'cur' || st === 'nx' ? 13 : 11) * k)}"/><text x="${f1(cx)}" y="${f1(cy + 4.2 * k)}" text-anchor="middle" style="font-size:${f1(12 * k)}px">${st === 'done' ? '✓' : i + 1}</text></g>${lab}`; }).join('');
       return { line, marks }; }
-    const line = `<path class="rt-l" d="${R.map((n, i) => (i ? 'L' : 'M') + f1(P[n][0]) + ',' + f1(P[n][1])).join(' ')}" stroke-width="${f1(1.6 * k)}" stroke-dasharray="${f1(6 * k)} ${f1(6 * k)}"/>`;
+    const line = `<path class="rt-l" d="${R.map((n, i) => (i ? 'L' : 'M') + f1(P[n][0]) + ',' + f1(P[n][1])).join(' ')}" stroke-width="${f1(2.6 * k)}" stroke-dasharray="${f1(7 * k)} ${f1(5 * k)}"/>`;
     const marks = R.map((n, i) => { const [x, y] = P[n], cx = x - 24 * k, cy = y + 24 * k; return `<g class="rt-m"><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(11 * k)}"/><text x="${f1(cx)}" y="${f1(cy + 4.2 * k)}" text-anchor="middle" style="font-size:${f1(12 * k)}px">${i + 1}</text></g>`; }).join('');
     return { line, marks }; }
   function routePanel() { const R = route(), edited = A.S.route && A.S.route.length && R.join() !== proposeRoute().join();
@@ -249,7 +249,7 @@ window.ASTMAP = (() => {
       const a1 = [p[0], lane], b1 = [q[0], lane], solo = Object.assign({}, l, { __s: 1, type: 'line', content: '', content_it: '', sample: 0 }), mid = Object.assign({}, l, { __s: 1 });
       if (Math.abs(p[0] - q[0]) < 4 * k) return line(p, q, mid, k, forward, cls, ends);
       return line(p, a1, solo, k, forward, cls, [ends[0], 0]) + line(a1, b1, mid, k, forward, cls, [0, 0]) + line(b1, q, solo, k, forward, cls, [0, ends[1]]); }
-    const w = 1.6 * k * (STY3 && STY3.sw || 1), ang = Math.atan2(q[1] - p[1], q[0] - p[0]), dx = Math.cos(ang), dy = Math.sin(ang), len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const w = 1.6 * k * (STY3 && STY3.sw || 1) * (window.AST_PHONE ? (k > 1.5 ? .6 : k < 1 ? 2.6 : 1.8) : 1), ang = Math.atan2(q[1] - p[1], q[0] - p[0]), dx = Math.cos(ang), dy = Math.sin(ang), len = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (ELB && ELB.curve && !l.__s) { const pts = curvePts(p, q, l), n = pts.length - 1, cat = l.type === 'proximity' ? '' : (l.cat ? c4(l) : l.c4 || ''), cc = cat ? ' c-' + cat : '';
       if (THS && THS.dry) { THS.segs.push({ id: l.id, p: [...p], q: [...q] }); return ''; }
       const nrm = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / dl, (b[0] - a[0]) / dl]; };
@@ -308,7 +308,7 @@ window.ASTMAP = (() => {
       // the first spot with no clash; failing that, the one with the fewest
       let pick = FROZEN() && THC[l.id] ? THC[l.id] : null, best = null;
       if (!pick) for (const o2 of tries) { const hw = o2.tx.length * o2.fs * .26; for (const tt of [.5, .42, .58, .34, .66, .27, .73, .2, .8].filter(tt => Math.min(tt, 1 - tt) * len > hw + 14 * k)) { const h = hits(sample(o2, tt), o2.fs) + (o2.tx !== th ? 1.5 : 0); if (h < 6 && o2.tx === th || !h) { pick = { ...o2, t: tt }; break; } if (!best || h < best.h) best = { ...o2, t: tt, h }; } if (pick) break; }
-      if (!pick) pick = best || { ...tries[tries.length - 2], t: .5 }; if (!FROZEN()) THC[l.id] = pick;
+      if (!pick) pick = best || { ...tries[tries.length - 2], t: .5 }; if (!FROZEN() || !THC[l.id]) THC[l.id] = pick;
       R.pts.push(...sample(pick, pick.t)); const mx = p[0] + (q[0] - p[0]) * pick.t, my = p[1] + (q[1] - p[1]) * pick.t, dyy = pick.side > 0 ? -9 * k : 9 * k + pick.fs * .72;
       o += `<text class="th-w ${cls}" style="font-size:${f1(pick.fs)}px" transform="translate(${f1(mx)},${f1(my)}) rotate(${f1(deg)})" text-anchor="middle" dy="${f1(dyy)}"><title>${esc(th)}</title>${esc(pick.tx)}</text>`; }
     return o;
@@ -375,21 +375,23 @@ window.ASTMAP = (() => {
       const B3 = t => { const u = 1 - t; return [u * u * u * p[0] + 3 * u * u * t * p[0] + 3 * u * t * t * q[0] + t * t * t * q[0], u * u * u * e0 + 3 * u * u * t * ctl + 3 * u * t * t * ctl + t * t * t * e0]; };
       const stub = (a, b) => { const m = Math.max(2, Math.round(Math.abs(b[1] - a[1]) / (3 * sc))); return Array.from({ length: m }, (_, i) => [a[0], a[1] + (b[1] - a[1]) * i / m]); };
       const na = Math.max(24, Math.round(dx / (3 * sc))), arc = Array.from({ length: na + 1 }, (_, i) => B3(i / na));
-      const pts = [...stub([p[0], p[1] + Math.sign(e0 - p[1]) * 9 * ss], [p[0], e0]), ...arc, ...stub([q[0], e0], [q[0], q[1] + Math.sign(e0 - q[1]) * 9 * ss]).slice(1), [q[0], q[1] + Math.sign(e0 - q[1]) * 9 * ss]], n = pts.length - 1, cat = l.cat ? c4(l) : l.c4 || '';
+      // on the phone the connections run straight from work to work, as in the constellation
+      const LIN = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], dd = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, cut = Math.min(.45, 9 * ss / dd);
+      const NS = Math.max(8, Math.round(dd / (3 * sc))), pts = o.straight ? Array.from({ length: NS + 1 }, (_, i) => LIN(cut + (1 - 2 * cut) * i / NS)) : [...stub([p[0], p[1] + Math.sign(e0 - p[1]) * 9 * ss], [p[0], e0]), ...arc, ...stub([q[0], e0], [q[0], q[1] + Math.sign(e0 - q[1]) * 9 * ss]).slice(1), [q[0], q[1] + Math.sign(e0 - q[1]) * 9 * ss]], n = pts.length - 1, cat = l.cat ? c4(l) : l.c4 || '';
       const nrm = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / dl, (b[0] - a[0]) / dl]; };
       const pl = off => pts.map((pt, i) => { const [nx, ny] = nrm(i), o = off(i); return (i ? 'L' : 'M') + f1(pt[0] + nx * o) + ',' + f1(pt[1] + ny * o); }).join(' ');
       let len = 0; const cum = pts.map((pt, i) => (len += i ? Math.hypot(pt[0] - pts[i - 1][0], pt[1] - pts[i - 1][1]) : 0));
       const d = cat === 'materia' ? pl(() => 1.1 * ls) + ' ' + pl(() => -1.1 * ls) : cat === 'gesto' ? pl(i => Math.sin(cum[i] / (5 * sc) * Math.PI * 2) * 1.3 * sc * Math.min(1, cum[i] / (6 * sc), (len - cum[i]) / (6 * sc))) : pl(() => 0);
-      maxArc = Math.max(maxArc, Math.abs(ctl - e0) * .75 + 10 * sc);
-      const [mx, my] = B3(.5), sgn = l.type === 'contrast' ? [-1.4, 1.4].map(o => `<path class="ln" stroke-width="${f1(.8 * ss * swk)}" d="M${f1(mx + o * ss)},${f1(my - 3.4 * ss)} L${f1(mx + o * ss)},${f1(my + 3.4 * ss)}"/>`).join('') : `<circle class="ln ring" cx="${f1(mx)}" cy="${f1(my)}" r="${f1(2.6 * ss)}" stroke-width="${f1(.8 * ss * swk)}"/>`;
+      if (!o.straight) maxArc = Math.max(maxArc, Math.abs(ctl - e0) * .75 + 10 * sc);
+      const [mx, my] = o.straight ? LIN(.5) : B3(.5), sgn = l.type === 'contrast' ? [-1.4, 1.4].map(o => `<path class="ln" stroke-width="${f1(.8 * ss * swk)}" d="M${f1(mx + o * ss)},${f1(my - 3.4 * ss)} L${f1(mx + o * ss)},${f1(my + 3.4 * ss)}"/>`).join('') : `<circle class="ln ring" cx="${f1(mx)}" cy="${f1(my)}" r="${f1(2.6 * ss)}" stroke-width="${f1(.8 * ss * swk)}"/>`;
       const r2 = !!(byArtist(l.a) && byArtist(l.b)), on = lit(l), dim = (focus || fl) && !on, tip = `<title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title>`;
-      arcs += `<g class="hk${on ? ' on' : ''}${dim ? ' dim' : ''}"${LC(l)}><path class="ln main${cat ? ' c-' + cat : ''}" stroke-width="${f1(1.1 * ls * swk)}" d="${d}"/>${sgn}<path class="hit" data-link="${l.id}" d="${pl(() => 0)}" fill="none" stroke-width="${f1(9 * ss)}">${tip}</path></g>`; });
+      arcs += `<g class="hk${on ? ' on' : ''}${focus && (l.a === focus || l.b === focus) ? ' mine' : ''}${dim ? ' dim' : ''}"${LC(l)}><path class="ln main${cat ? ' c-' + cat : ''}" stroke-width="${f1(1.1 * ls * swk)}" d="${d}"/>${o.straight ? '' : sgn}<path class="hit" data-link="${l.id}" d="${pl(() => 0)}" fill="none" stroke-width="${f1(9 * ss)}">${tip}</path></g>`; });
     minY = Math.min(minY, ELB.y0 - maxArc);
     names.forEach(n => { const [x, y] = P[n], inR = !!byArtist(n), on = focus === n, mine = L.some(l => (l.a === n || l.b === n) && lit(l)), dim = (focus || fl) && !on && !mine;
       // the work as in the room's plan: an asterisk with one ray for each of its connections, its number beside it, towards the middle of the hall
       const k = L.filter(l => l.a === n || l.b === n).length, rays = Math.max(k, 0), RR = 7.5 * ss, ty = y < ELB.y ? y + RR + 8.5 * ss : y - RR - 3 * ss;
       const arms = rays ? ast([x, y], rays, RR, 1.3 * ss, n) : `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(1.8 * ss)}"/>`; // the same asterisk as everywhere, so the star chosen in 06 Style shows here too
-      dots += `<g class="hn${on ? ' on' : ''}${dim && !(o.route && o.route.includes(n)) ? ' dim' : ''}" style="${NC(n)}" ${inR ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`} tabindex="0" role="button" aria-label="${NO[n]} ${esc(n)}"><circle class="hub" cx="${f1(x)}" cy="${f1(y)}" r="${f1(RR + 2 * ss)}"/><g class="xa">${arms}</g><text x="${f1(x)}" y="${f1(ty)}" text-anchor="middle" style="font-size:${f1(7.5 * ss)}px;stroke-width:${f1(2 * ss)}px">${NO[n]}</text><title>${NO[n]} · ${esc(n)} · ${esc(fullRoom(n))}</title></g>`; });
+      dots += `<g class="hn${on ? ' on' : ''}${focus && !on && mine ? ' nb' : ''}${dim && !(o.route && o.route.includes(n)) ? ' dim' : ''}" style="${NC(n)}" ${inR ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`} tabindex="0" role="button" aria-label="${NO[n]} ${esc(n)}"><circle class="hub" cx="${f1(x)}" cy="${f1(y)}" r="${f1(RR + 2 * ss)}"/><g class="xa">${arms}</g><text x="${f1(x)}" y="${f1(ty)}" text-anchor="middle" style="font-size:${f1((o.straight ? 5.5 : 7.5) * ss)}px;stroke-width:${f1(2 * ss)}px">${o.straight ? (on ? esc(n.toUpperCase()) : '') : NO[n]}</text><title>${NO[n]} · ${esc(n)} · ${esc(fullRoom(n))}</title></g>`; });
     // the index: one column per room, in the order of the hall
     const PX0 = o.x0 || 0, PXW = o.w || 1400, FS = 14 * si, LH = 19 * si, groups = o.cols ? (() => { const per = Math.ceil(names.length / o.cols), srt = names.slice().sort((a, b) => +NO[a] - +NO[b]); return Array.from({ length: o.cols }, (_, i) => [i ? '' : o.head || '', srt.slice(i * per, i * per + per)]).filter(g => g[1].length); })()
       : [...new Set(names.map(roomNo))].map(r => [`${X('Room', 'Sala')} ${r}`, names.filter(n => roomNo(n) === r).sort((a, b) => +NO[a] - +NO[b])]);
@@ -402,7 +404,7 @@ window.ASTMAP = (() => {
         idx += `<g class="hx${on ? ' on' : ''}${dim ? ' dim' : ''}" ${byArtist(n) ? `data-node="${esc(n)}"` : `data-onode="${esc(n)}"`}><text x="${f1(x)}" y="${f1(y)}"${si !== 1 ? ` style="font-size:${f1(FS)}px"` : ''}><tspan class="hx-n">${NO[n]}</tspan>${rows.map((t, i) => i ? `<tspan x="${f1(x + 22 * si)}" dy="${f1(LH)}">${esc(t)}</tspan>` : `<tspan x="${f1(x + 22 * si)}">${esc(t)}</tspan>`).join('')}</text></g>`; }); });
     // a route over the plan: one orange line from stop to stop
     let rv = ''; if (o.route && o.route.length > 1) { const pts = o.route.filter(n => P[n]).map(n => P[n]);
-      rv = `<g class="hrv"><path d="${pts.map((q, i2) => (i2 ? 'L' : 'M') + f1(q[0]) + ',' + f1(q[1])).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="${f1(2.6 * ss)}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${f1(pts[0][0])}" cy="${f1(pts[0][1])}" r="${f1(5.5 * ss)}" fill="var(--accent)"/></g>`; }
+      rv = `<g class="hrv"><path d="${pts.map((q, i2) => (i2 ? 'L' : 'M') + f1(q[0]) + ',' + f1(q[1])).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="${f1((o.rw || 2.6) * ss)}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${f1(pts[0][0])}" cy="${f1(pts[0][1])}" r="${f1(5.5 * ss)}" fill="var(--accent)"/></g>`; }
     if (o.noIdx) { idx = ''; maxY = ELB.y1 + 10 * sc; minY = top - 4 * sc; } // on the phone's route the plan alone, as large as the screen allows: the connections are in the constellation
     const vx0 = PX0 - 10 * sc, vw2 = PXW + 20 * sc, vy0 = minY - 10 * sc, vh2 = maxY + 20 * sc - vy0;
     const clip = `<defs><clipPath id="hallclip"><rect x="${f1(vx0)}" y="${f1(ELB.y0 - 20 * sc)}" width="${f1(vw2)}" height="${f1(ELB.y1 - ELB.y0 + 44 * sc)}"/></clipPath></defs><g class="hall" clip-path="url(#hallclip)">${bg}</g>`;
@@ -435,11 +437,11 @@ window.ASTMAP = (() => {
     THS = { stars: Object.values(P).flatMap(([x, y]) => [[x, y], [x, y - 26 * K0()], [x - 34 * K0(), y - 26 * K0()], [x + 34 * K0(), y - 26 * K0()], [x, y + 30 * K0()], [x - 34 * K0(), y + 30 * K0()], [x + 34 * K0(), y + 30 * K0()]]), pts: [] };
     const focus = sel && (sel.kind === 'node' ? sel.id : sel.kind === 'onode' ? sel.id : null), fl = sel && sel.kind === 'link' ? sel.id : null;
     let lines = '', dots = '', labs = '', LB = [];
-    if (ELB) return svgHall(T, P, L, bg, focus, fl);
+    if (ELB) return svgHall(T, P, L, bg, focus, fl, ROVER ? { route: ROVER, noIdx: true, ss: .9, ls: .9, rw: 2 } : (document.body.classList.contains('vb-app') || location.pathname.includes('visita') || window.AST_PHONE) ? { noIdx: true } : {}); // on the phone: the whole Corderie with the route, no index under it
     // on the whole exhibition the theme names appear only on the lines of the work (or the connection) you pick: otherwise they would cover everything
     THS.only = l => !!(focus || fl) && (l.id === fl || l.a === focus || l.b === focus);
     [...L].sort((x, y) => ((fl === y.id || (focus && (y.a === focus || y.b === focus))) ? 1 : 0) - ((fl === x.id || (focus && (x.a === focus || x.b === focus))) ? 1 : 0)).forEach(l => { const on = fl === l.id || (focus && (l.a === focus || l.b === focus)), dim = (focus || fl) && !on;
-      lines += `<g class="lk${dim ? ' dim' : ''}${on ? ' on' : ''}"${LC(l)}>${line(P[l.a], P[l.b], l, k, true, '', [14, 14])}<path class="hit" data-link="${l.id}" d="${ELB ? (() => { const h = [...String(l.id || l.a + l.b)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), ln = ELB.y + ((h % 9) - 4) * 7 * k; return `M${f1(P[l.a][0])},${f1(P[l.a][1])} L${f1(P[l.a][0])},${f1(ln)} L${f1(P[l.b][0])},${f1(ln)} L${f1(P[l.b][0])},${f1(P[l.b][1])}`; })() : `M${f1(P[l.a][0])},${f1(P[l.a][1])} L${f1(P[l.b][0])},${f1(P[l.b][1])}`}" fill="none" stroke-width="12"><title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title></path></g>`; });
+      lines += `<g class="lk${dim ? ' dim' : ''}${on ? ' on' : ''}${focus && on && fl !== l.id ? ' mine' : ''}"${LC(l)}>${line(P[l.a], P[l.b], l, k, true, '', [14, 14])}<path class="hit" data-link="${l.id}" d="${ELB ? (() => { const h = [...String(l.id || l.a + l.b)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), ln = ELB.y + ((h % 9) - 4) * 7 * k; return `M${f1(P[l.a][0])},${f1(P[l.a][1])} L${f1(P[l.a][0])},${f1(ln)} L${f1(P[l.b][0])},${f1(ln)} L${f1(P[l.b][0])},${f1(P[l.b][1])}`; })() : `M${f1(P[l.a][0])},${f1(P[l.a][1])} L${f1(P[l.b][0])},${f1(P[l.b][1])}`}" fill="none" stroke-width="12"><title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title></path></g>`; });
     // every work is the same small asterisk (six arms); its connections are the lines that leave its centre. Room 2 in black, the others in grey
     T.works.forEach(w => { const p = P[w.a]; if (!p) return; const inR = !!byArtist(w.a), mine = L.filter(l => l.a === w.a || l.b === w.a), d = mine.length;
       const on = focus === w.a || mine.some(l => l.a === focus || l.b === focus || l.id === fl), dim = (focus || fl) && !on;
@@ -465,7 +467,7 @@ window.ASTMAP = (() => {
       const cand = [[x, y - o.R - 4, 'middle'], [x, y + o.R + FS + 2, 'middle'], [x + o.R + 4, y + FS * .35, 'start'], [x - o.R - 4, y + FS * .35, 'end']];
       const rect = ([cx, cy, an]) => { const x0 = an === 'middle' ? cx - w / 2 : an === 'start' ? cx : cx - w; return [x0, cy - FS, x0 + w, cy - FS + h]; };
       const free = r => box.every(b => r[2] < b[0] || r[0] > b[2] || r[3] < b[1] || r[1] > b[3]) && stars.every(s => s.n === o.n || s.q[0] < r[0] - 5 || s.q[0] > r[2] + 5 || s.q[1] < r[1] - 5 || s.q[1] > r[3] + 5);
-      let c; if (FROZEN() && o.n in LABC) c = LABC[o.n] < 0 ? null : cand[LABC[o.n]]; else { c = cand.find(c => free(rect(c))); if (!c && o.pr >= 2) c = cand[0]; if (!FROZEN()) LABC[o.n] = c ? cand.indexOf(c) : -1; }
+      let c; if (FROZEN() && o.n in LABC) c = LABC[o.n] < 0 ? null : cand[LABC[o.n]]; else { c = cand.find(c => free(rect(c))); if (!c && o.pr >= 2) c = cand[0]; if (!FROZEN() || !(o.n in LABC)) LABC[o.n] = c ? cand.indexOf(c) : -1; }
       if (!c) return; box.push(rect(c));
       labs += `<text class="al${o.dim ? ' dim' : ''}${o.pr >= 2 ? ' hl' : ''}" x="${f1(c[0])}" y="${f1(c[1])}" text-anchor="${c[2]}">${esc(o.n)}</text>`; });
     const vx0 = ELB ? ELB.x0 - 40 : 0, vw2 = ELB ? ELB.x1 - ELB.x0 + 80 : W2;
@@ -507,13 +509,13 @@ window.ASTMAP = (() => {
     const big = scope === 'room', items = [];
     // the lines, each at the depth of its middle, so the near ones pass over the far ones
     L.forEach(l => { const p = Q[l.a], q = Q[l.b], kk = (p.k + q.k) / 2 * (big ? 1 : .62), op = fade((p.z + q.z) / 2);
-      items.push([(p.z + q.z) / 2, `<g class="lk ${l.status}${lit(l) ? '' : ' dim'}${fl === l.id ? ' on' : ''}" opacity="${op.toFixed(2)}">${line([p.x, p.y], [q.x, q.y], l, kk, true, '', [null, null])}<path class="hit" data-link="${l.id}" d="M${f1(p.x)},${f1(p.y)} L${f1(q.x)},${f1(q.y)}" stroke-width="14"><title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title></path></g>`]); });
+      items.push([(p.z + q.z) / 2, `<g class="lk ${l.status}${focus && (l.a === focus || l.b === focus) ? ' mine' : ''}${lit(l) ? '' : ' dim'}${fl === l.id ? ' on' : ''}" opacity="${op.toFixed(2)}">${line([p.x, p.y], [q.x, q.y], l, kk, true, '', [null, null])}<path class="hit" data-link="${l.id}" d="M${f1(p.x)},${f1(p.y)} L${f1(q.x)},${f1(q.y)}" stroke-width="14"><title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title></path></g>`]); });
     // the works: an asterisk with one arm towards each connection, smaller and paler when far
     Object.entries(Q).forEach(([n, q]) => { const mine = L.filter(l => l.a === n || l.b === n), on = focus === n, dim = (focus || fl) && !on && !mine.some(lit), k = q.k * (big ? 1 : .7), op = fade(q.z);
       // the same nucleus as the other views: one ray for each connection (towards the other rooms too)
       const xo = scope === 'room' ? ext().filter(visibleExt).filter(l => l.a === n || l.b === n).length : 0, arms = ast([q.x, q.y], mine.length + xo, 15 * k, 1.8 * k, n);
       const w = byArtist(n), lab = true; // every name is always shown, as in the other views
-      items.push([q.z + .01, `<g class="node${on ? ' on' : ''}${dim ? ' dim' : ''}" style="--k:${f1(k)}" opacity="${op.toFixed(2)}" data-${w ? 'node' : 'onode'}="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}"><g class="xa">${arms}</g><circle class="hub" cx="${f1(q.x)}" cy="${f1(q.y)}" r="${f1(18 * k)}"/><text class="nl${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y - 22 * k)}" text-anchor="middle" style="font-size:${big ? 16 : 10}px">${esc(n)}</text>${w && w.pos && big && NUM ? `<text class="nn${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y - 22 * k - 16 * Math.min(1.25, q.k))}" text-anchor="middle" style="font-size:${f1(13 * Math.min(1.25, q.k))}px">${w.pos}</text>` : ''}<title>${esc(n)}</title></g>`]); });
+      items.push([q.z + .01, `<g class="node${on ? ' on' : ''}${dim ? ' dim' : ''}${focus && !on && mine.some(l => l.a === focus || l.b === focus) ? ' nb' : ''}" style="--k:${f1(k)}" opacity="${op.toFixed(2)}" data-${w ? 'node' : 'onode'}="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}"><g class="xa">${arms}</g><circle class="hub" cx="${f1(q.x)}" cy="${f1(q.y)}" r="${f1(18 * k)}"/><text class="nl${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y - 22 * k)}" text-anchor="middle" style="font-size:${big ? 16 : 10}px">${esc(n)}</text>${w && w.pos && big && NUM ? `<text class="nn${lab ? '' : ' far'}" x="${f1(q.x)}" y="${f1(q.y - 22 * k - 16 * Math.min(1.25, q.k))}" text-anchor="middle" style="font-size:${f1(13 * Math.min(1.25, q.k))}px">${w.pos}</text>` : ''}<title>${esc(n)}</title></g>`]); });
     // lines first, then the works on top (so a work is always clickable), each group from far to near
     CL.forEach((cl, j) => { const v = CP['\u0000core' + j]; if (!v) return; const [x, y, z] = v, x2 = x * c + z * s, z2 = -x * s + z * c, y3 = y * cX - z2 * sX, z3 = y * sX + z2 * cX, k = D / (D - z3);
       items.push([-1e6, `<text class="acore" x="${f1(cx + x2 * k)}" y="${f1(cy + y3 * k)}" text-anchor="${cl.an}" opacity="${fade(z3).toFixed(2)}">${esc(cl.t)}</text>`]); });
@@ -541,7 +543,7 @@ window.ASTMAP = (() => {
     // the room's plan speaks the language of the whole hall: numbered stars on the plan, the connections as arcs over and under it, the names in an index below
     if (view === 'plan' && !ROUTE && !OUT2) { const p = Object.values(A.D.plans).find(q => q.spots), bgi = `<image href="${p.line || p.src}" x="0" y="0" width="${p.w}" height="${p.h}"/>`;
       ELB = { x0: 0, x1: p.w, y0: 0, y1: p.h, y: p.axis || p.h / 2 }; LBL = null; const Pr = {}; Object.entries(P0).forEach(([n, q]) => { Pr[n] = q; });
-      return svgHall(window.AST_TREE || { works: [], cores: [] }, Pr, L.filter(l => Pr[l.a] && Pr[l.b]), bgi, focus, fl, { sc: 2.2, ss: 4.2, si: 2.8, ls: 3.6, x0: 0, w: p.w, cols: 4, head: `${X('Room', 'Sala')} 2`, room: 1, route: ROVER, noIdx: !!ROVER }); }
+      return svgHall(window.AST_TREE || { works: [], cores: [] }, Pr, L.filter(l => Pr[l.a] && Pr[l.b]), bgi, focus, fl, { sc: 2.2, ss: 4.2, si: 2.8, ls: 3.6, x0: 0, w: p.w, cols: 4, head: `${X('Room', 'Sala')} 2`, room: 1, route: ROVER, rw: 1.2, noIdx: !!ROVER || location.pathname.includes('visita') || !!window.AST_PHONE, straight: false }); }
     let g = ''; THS = { stars: Object.values(P).flatMap(([x, y]) => [[x, y], [x, y - 26 * K0()], [x - 34 * K0(), y - 26 * K0()], [x + 34 * K0(), y - 26 * K0()], [x, y + 30 * K0()], [x - 34 * K0(), y + 30 * K0()], [x + 34 * K0(), y + 30 * K0()]]), pts: [] };
     // the room as a line drawing: walls and works traced in thin ink on the paper, no grey fill
     ELB = null; LBL = null;
@@ -573,7 +575,7 @@ window.ASTMAP = (() => {
     const litL = l => lit(l) && !nOff(l.a) && !nOff(l.b);
     [...L].sort((x, y) => (litL(y) ? 1 : 0) - (litL(x) ? 1 : 0)).forEach(l => { const p = P[l.a], q = P[l.b]; if (!p || !q) return;
       const tip = `<title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title>`;
-      lines += `<g class="lk ${l.status}${litL(l) ? '' : ' dim'}${fl === l.id ? ' on' : ''}"${LC(l)}>${line(p, q, l, k)}<path class="hit" data-link="${l.id}" d="${ELB && ELB.curve ? curveD(curvePts(p, q, l)) : ELB && ELB.lanes && ELB.lanes[l.id] ? (N => `M${f1(p[0] + N.dp)},${f1(p[1])} L${f1(p[0] + N.dp)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(q[1])}`)(ELB.lanes[l.id]) : `M${f1(p[0])},${f1(p[1])} L${f1(q[0])},${f1(q[1])}`}" fill="none" stroke-width="${10 * k}">${tip}</path></g>`; });
+      lines += `<g class="lk ${l.status}${focus && (l.a === focus || l.b === focus) ? ' mine' : ''}${litL(l) ? '' : ' dim'}${fl === l.id ? ' on' : ''}"${LC(l)}>${line(p, q, l, k)}<path class="hit" data-link="${l.id}" d="${ELB && ELB.curve ? curveD(curvePts(p, q, l)) : ELB && ELB.lanes && ELB.lanes[l.id] ? (N => `M${f1(p[0] + N.dp)},${f1(p[1])} L${f1(p[0] + N.dp)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(N.y)} L${f1(q[0] + N.dq)},${f1(q[1])}`)(ELB.lanes[l.id]) : `M${f1(p[0])},${f1(p[1])} L${f1(q[0])},${f1(q[1])}`}" fill="none" stroke-width="${10 * k}">${tip}</path></g>`; });
     // the stars
     let stars = '';
     works().forEach(w => { const p = P[w.artist]; if (!p) return;
@@ -592,7 +594,7 @@ window.ASTMAP = (() => {
       // the nucleus: one ray for each connection, in the room and towards the other rooms
       const armsSvg = ast(p, mine.length + away.length, 19 * k, 2 * k, w.artist), bare = '';
       const yName = p[1] - 26 * k, tt = TITLES && TITLES[w.artist], LB = LBL && LBL[w.artist], lab = LB ? `<path class="lead" d="M${f1(p[0])},${f1(p[1] + (LB.r === 't' ? -22 : 22) * k)} L${f1(p[0])},${f1(LB.r === 't' ? ELB.y0 - 8 * k : ELB.y1 + 8 * k)} L${f1(LB.x)},${f1(LB.r === 't' ? LB.y + 8 * k : LB.y - 18 * k)}" stroke-width="${f1(.8 * k)}"/><text class="nl out" x="${f1(LB.x)}" y="${f1(LB.y)}" text-anchor="middle" style="font-size:${f1(12 * k)}px">${w.pos ? `<tspan class="nlno">${String(w.pos).padStart(2, '0')}</tspan> ` : ''}${esc(w.artist)}</text>` : `<text class="nl" x="${f1(p[0])}" y="${f1(yName)}" text-anchor="middle">${esc(w.artist)}</text>${tt ? `<text class="ntt" x="${f1(p[0])}" y="${f1(p[1] + 42 * k)}" text-anchor="middle" style="font-size:${f1(15 * k)}px">${esc(tt.length > 34 ? tt.slice(0, 32) + '…' : tt)}</text>` : ''}`;
-      stars += `<g class="node${on ? ' on' : ''}${off ? ' dim' : ''}" style="--k:${f1(k)};${NC(w.artist)}" data-node="${esc(w.artist)}" tabindex="0" role="button" aria-label="${w.pos || ''} ${esc(w.artist)}">
+      stars += `<g class="node${on ? ' on' : ''}${off ? ' dim' : ''}${focus && !on && mine.some(l => l.a === focus || l.b === focus) ? ' nb' : ''}" style="--k:${f1(k)};${NC(w.artist)}" data-node="${esc(w.artist)}" tabindex="0" role="button" aria-label="${w.pos || ''} ${esc(w.artist)}">
         <g class="xa"${mine.length + away.length ? '' : ' opacity=".4"'}>${armsSvg}</g><circle class="hub" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${20 * k}"/>${on ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${16 * k}" fill="none" stroke="var(--ink)" stroke-width="${1.2 * k}"/>` : ''}
         ${NUM ? `<text class="nn" x="${f1(p[0])}" y="${f1(yName - 19 * k)}" text-anchor="middle" style="font-size:${16 * k}px">${w.pos || ''}</text>` : ''}${LB && w.pos ? `<text class="pnum" x="${f1(p[0] + 15 * k)}" y="${f1(p[1] + (LB.r === 't' ? 24 : -14) * k)}" style="font-size:${f1(11 * k)}px">${String(w.pos).padStart(2, '0')}</text>` : ''}${lab}<title>${esc(w.artist)}</title></g>`; });
     // level 3: a thin line to each work of another room, and the work as a small named point
@@ -610,8 +612,8 @@ window.ASTMAP = (() => {
         outs += `<g class="onode${dim ? ' dim' : ''}${ofocus === n ? ' on' : ''}" data-onode="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(fs * .28)}"/><rect class="hub" x="${f1(L ? x - fs * 12 : x - fs)}" y="${f1(y - fs * parts.length * .7)}" width="${f1(fs * 13)}" height="${f1(fs * parts.length * 1.4)}"/>
           <text class="ol" x="${f1(tx)}" y="${f1(y)}" style="font-size:${f1(fs)}px" text-anchor="${L ? 'end' : 'start'}">${tsp}</text><title>${esc(n)}${treeCore(n) ? ' · ' + esc(treeCore(n)) : ''}</title></g>`; });
     }
-    const RT = ROUTE ? routeSvg(P, k) : { line: '', marks: '' };
-    return `<svg class="mapsvg ${view} out${outM}${ROUTE ? ' route' : ''}" viewBox="${-40 * k} ${-50 * k} ${vw + 80 * k} ${vh + 90 * k}" role="img" aria-label="${X('Map of the connections', 'Mappa delle connessioni')}">${g}${RT.line}${outs}${lines}${stars}${RT.marks}</svg>`;
+    const RT = ROUTE && !RBARE ? routeSvg(P, k) : { line: '', marks: '' };
+    return `<svg class="mapsvg ${view} out${outM}${ROUTE && !RBARE ? ' route' : ''}${RBARE && ROUTE ? ' bare' : ''}" viewBox="${-40 * k} ${-50 * k} ${vw + 80 * k} ${vh + 90 * k}" role="img" aria-label="${X('Map of the connections', 'Mappa delle connessioni')}">${g}${RT.line}${outs}${lines}${stars}${RT.marks}</svg>`;
   }
 
   /* ---------- side panel ---------- */
@@ -1046,10 +1048,11 @@ window.ASTMAP = (() => {
   /* the same drawing for the visitor's phone: the map exactly as the curator sees it in 05, for one work, the room or the whole exhibition */
   function render(api, o = {}) { if (!A) A = api;
     // the connections are read the first time the map is drawn, also when the map is first seen from another step (06 Style)
-    if (!A.S.links || (!A.S.links.length && works().length)) { A.S.links = generate(); A.S.linksV = 2; } const keep = [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST, RI, TITLES]; ROUTE = !!o.route; ROVER = o.rover || null; NUM = !!o.num; RLIST = o.rlist || null; RI = o.ri == null ? null : o.ri; TITLES = o.titles || null;
+    if (!A.S.links || (!A.S.links.length && works().length)) { A.S.links = generate(); A.S.linksV = 2; } const keep = [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST, RI, TITLES]; ROUTE = !!o.route; RBARE = !!o.bare; ROVER = o.rover || null; NUM = !!o.num; RLIST = o.rlist || null; RI = o.ri == null ? null : o.ri; TITLES = o.titles || null;
     view = o.view || 'constellation'; scope = o.scope === 'all' ? 'corderie' : o.scope || 'room'; outM = o.out == null ? 1 : o.out; F.cat = o.cat == null ? 'tema' : o.cat; F.type = o.type == null ? '-' : o.type;
+    { const lk = [o.scope, o.view, o.cat, o.type, o.sel || ''].join('|'); if (lk !== LABK) { LABK = lk; for (const k in LABC) delete LABC[k]; for (const k in THC) delete THC[k]; } }
     sel = o.link ? { kind: 'link', id: o.link } : o.sel ? { kind: byArtist(o.sel) ? 'node' : 'onode', id: o.sel } : null; if (o.rot) [ROT3, ROTX] = o.rot; STY3 = o.style || null;
-    let s = ''; try { s = svg(); } finally { STY3 = null; ROVER = null; [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST, RI, TITLES] = keep; } return s; }
+    let s = ''; try { s = svg(); } finally { STY3 = null; ROVER = null; RBARE = false; [view, scope, sel, F.cat, F.type, outM, ROT3, ROTX, ROUTE, NUM, RLIST, RI, TITLES] = keep; } return s; }
   const routeOf = api => { if (!A) A = api; return route(); };
   // a route chosen by the visitor: these works, from the one in front of them, each time to the nearest on the plan
   const order = (api, names, start) => { if (!A) A = api; const pl = Object.values(A.D.plans || {}).find(q => q.spots), W = n => byArtist(n), P = n => { const w = W(n); return w && w.pos && pl && pl.spots[w.pos]; };

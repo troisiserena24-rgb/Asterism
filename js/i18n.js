@@ -154,7 +154,7 @@ ASTI18N.start();
     while ((n = tw.nextNode())) if (n.nodeValue.trim()) ts.push(n);
     if (!ts.length) return;
     // short words (1-2 letters, and a few articles of 3) never stay at the end of a line: they go with the next word
-    ts.forEach(t => { let v = t.nodeValue, p; do { p = v; v = v.replace(/(^|[\s\u00A0(«“"])([\p{L}’'.]{1,2}|[Tt]he|[Ii]ts|[Aa]nd|[Uu]na|[Gg]li|[Dd]el|[Dd]ei) (?=\S)/gu, '$1$2\u00A0'); } while (v !== p); if (v !== t.nodeValue) t.nodeValue = v; });
+    if (!el.closest('.vb')) ts.forEach(t => { let v = t.nodeValue, p; do { p = v; v = v.replace(/(^|[\s\u00A0(«“"])([\p{L}’'.]{1,2}|[Tt]he|[Ii]ts|[Aa]nd|[Uu]na|[Gg]li|[Dd]el|[Dd]ei) (?=\S)/gu, '$1$2\u00A0'); } while (v !== p); if (v !== t.nodeValue) t.nodeValue = v; });
     const all = ts.map(t => t.nodeValue).join('');
     if (all.trim().split(/\s+/).length < 4) return;
     // the last regular space before the last word

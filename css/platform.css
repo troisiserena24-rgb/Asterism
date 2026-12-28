@@ -1,6 +1,6 @@
 /* the alternative typefaces of 06 Style */
-@font-face{font-family:'Sentinel';src:url('../assets/fonts/Sentinel-Book-Pro.otf') format('opentype');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'ABC Diatype Semi-Mono';src:url('../assets/fonts/ABCDiatypeSemi-MonoVariable.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Sentinel";src:url("../assets/fonts/Sentinel-Book-Pro.otf") format("opentype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"ABC Diatype Semi-Mono";src:url("../assets/fonts/ABCDiatypeSemi-MonoVariable.ttf") format("truetype");font-weight:100 900;font-style:normal;font-display:swap}
 /* Asterism — platform pages (Exhibition, Spaces, Works, Check).
    Only the five text styles of tokens.css are used: Display, Heading, Body L, Body, Label. */
 *{box-sizing:border-box}
@@ -381,7 +381,7 @@ textarea.pn-in{border:1px solid var(--rule);padding:8px 10px;font-size:var(--fs-
 .mpanel .segs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
 .mpanel .segs button{flex-direction:column;height:auto;padding:10px 6px 8px;gap:6px;font-size:12px;border-top:0}
 .mpanel .segs button+button{border-left:1px solid var(--rule)}
-.mpanel .segs[aria-label="cat"] button:nth-child(n+4){border-top:1px solid var(--rule)}
+.mpanel .segs[aria-label="cat"] button:nth-child(n/**/+4){border-top:1px solid var(--rule)}
 .mpanel .segs[aria-label="cat"] button:nth-child(4){border-left:0}
 .pn-ev{margin:0;padding:0 0 0 18px;display:grid;gap:6px}
 .pn-act{display:flex;gap:10px;justify-content:flex-end;padding:18px 0 8px}
@@ -422,7 +422,7 @@ textarea.pn-in{border:1px solid var(--rule);padding:8px 10px;font-size:var(--fs-
 .pn-list.ro button{grid-template-columns:48px 1fr}
 .pn-hint{margin:8px 0 0}
 .mpanel .segs[aria-label="cat"]{grid-template-columns:repeat(4,1fr)}
-.mpanel .segs[aria-label="cat"] button:nth-child(n+4){border-top:0}
+.mpanel .segs[aria-label="cat"] button:nth-child(n/**/+4){border-top:0}
 .mpanel .segs[aria-label="cat"] button:nth-child(4){border-left:1px solid var(--rule)}
 .mpanel .segs[aria-label="rel"]{grid-template-columns:repeat(2,1fr)}
 .mpanel .segs button .smp{width:56px;height:16px}
@@ -538,7 +538,7 @@ body[data-page="map"] .mpanel{position:relative;top:0;height:100%;max-height:non
 .sty-opt{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 16px 0 10px;border:1px solid var(--line);font-size:var(--fs-body);position:relative}
 .sty-opt:hover{border-color:var(--ink)}
 .sty-opt.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.sty-opt:focus-visible,.sty-opt:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.sty-opt:focus-visible,.sty-opt:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
 .sty-opt .sw{width:24px;height:24px;border:1px solid var(--line);display:block}
 .sty-opt input[type=color]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .sty-aa{font-size:22px;width:30px;text-align:center}
@@ -1137,8 +1137,8 @@ body[data-page="map"] .mtool.rv{grid-template-columns:max-content 1fr}
 .wk-head .h{margin:4px 0 0;font-size:13px}
 .wk-g{border-top:1px solid var(--rule)}
 .wk-gh{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;cursor:pointer;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
-.wk-gh::before{content:'+';width:14px;flex:none}
-.wk-g.open .wk-gh::before{content:'−'}
+.wk-gh::before{content:"+";width:14px;flex:none}
+.wk-g.open .wk-gh::before{content:"−"}
 .wk-gh span:first-of-type{flex:1}
 .wk-gh .wk-gc{color:var(--muted);text-transform:none;letter-spacing:0}
 .wk-list{list-style:none;margin:0 0 8px;padding:0}
@@ -1152,8 +1152,8 @@ body[data-page="map"] .mtool.rv{grid-template-columns:max-content 1fr}
 .wk-leg{border-top:1px solid var(--rule);margin-top:8px}
 .wk-leg>summary{cursor:pointer;padding:12px 0;font-size:13px;letter-spacing:.04em;text-transform:uppercase;list-style:none}
 .wk-leg>summary::-webkit-details-marker{display:none}
-.wk-leg>summary::before{content:'+ '}
-.wk-leg[open]>summary::before{content:'− '}
+.wk-leg>summary::before{content:"+ "}
+.wk-leg[open]>summary::before{content:"− "}
 .rv-more{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 
 /* legend in a column on the left of the map, always visible */
@@ -1327,7 +1327,7 @@ body[data-page="map"] .mtool1 .mg1 .lab{margin:0 0 4px;font-size:11px}
 body[data-page="map"] .mtool1 .mg1 .dd{width:100%}
 body[data-page="map"] .mtool1 .mg1:nth-child(1){flex:0 1 150px}
 body[data-page="map"] .mtool1 .mg1:nth-child(2){flex:0 1 190px}
-body[data-page="map"] .mtool1 .mg1:nth-child(n+3){flex:0 1 170px}
+body[data-page="map"] .mtool1 .mg1:nth-child(n/**/+3){flex:0 1 170px}
 .wk-new{margin:0 0 16px}
 .wk-head .wk-new+.lab{margin-top:4px}
 body[data-page="map"] .mtool1 .mg1 .dd{flex:none}
@@ -1335,7 +1335,7 @@ body[data-page="map"] .mtool1 .mspacer{flex:1}
 body[data-page="map"] .mtool1 .mreset{align-self:flex-end;margin-bottom:8px;white-space:nowrap;color:var(--muted)}
 /* map: view top-left, legend bottom-left, zoom bottom-right */
 body[data-page="map"] .mtool1 .mg1:nth-child(1){flex:0 1 190px}
-body[data-page="map"] .mtool1 .mg1:nth-child(n+2){flex:0 1 170px}
+body[data-page="map"] .mtool1 .mg1:nth-child(n/**/+2){flex:0 1 170px}
 .mviewbox{position:absolute;left:0;top:20px;width:190px;display:flex;flex-direction:column;z-index:3}
 .mviewbox .lab{margin:0 0 4px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .mviewbox .dd{width:100%}
@@ -2079,7 +2079,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;out
 .vb-th{margin:0;font-size:16px;line-height:1.4}
 .vb-txt p{margin:0 0 10px;font-size:15px;line-height:1.45}
 .vb-ul{all:unset;cursor:pointer;font-size:13px;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
-.vb-ul:hover{background:var(--accent)}
+
 .vb-lk{margin-top:12px}
 .vb-tot{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .vb-tot b{font-weight:400;font-size:44px;line-height:1}
@@ -2090,25 +2090,25 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;out
 .vb-cta{display:flex;flex-direction:column;gap:8px;margin-top:28px}
 .vb-btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:50px;padding:0 18px;border-radius:999px;background:var(--ink);color:var(--paper)!important;text-transform:uppercase;font-size:13px;letter-spacing:.03em;text-align:center}
 .vb-btn.ghost{background:none;color:var(--ink)!important;border:1px solid var(--ink)}
-.vb-btn:hover,.vb-btn.ghost:hover{background:var(--accent);color:var(--ink)!important}
+
 /* bottom bar: icon + name, the chosen one on orange */
 .vb-bar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px));background:var(--paper)}
 .vb-bar button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;letter-spacing:.05em;text-transform:uppercase}
 .vb-bar .ic{display:grid;place-items:center;width:58px;height:32px;border-radius:16px}
 .vb-bar button.on .ic{background:var(--accent)}
-.vb-bar button:hover .ic{background:var(--soft)}
-.vb-bar button.on:hover .ic{background:var(--accent)}
+
+
 /* map */
 .vb-ctl{position:relative;display:flex;justify-content:space-between;gap:6px;padding:0 16px 8px;flex:none}
 .vb-seg{display:inline-flex;gap:4px}
 .vb-seg button{all:unset;cursor:pointer;border:1px solid var(--ink);border-radius:999px;padding:6px 11px;font-size:11px;letter-spacing:.03em;text-transform:uppercase}
 .vb-seg button.on{background:var(--ink);color:var(--paper)}
-.vb-seg button:not(.on):hover{background:var(--accent)}
+
 .vb-seg.sm button{padding:4px 9px;font-size:10px}
 .vb-menu{position:absolute;right:16px;top:34px;z-index:5;background:var(--paper);border:1px solid var(--ink);border-radius:14px;padding:6px 0;min-width:220px}
 .vb-menu button{all:unset;cursor:pointer;display:block;padding:10px 14px;font-size:14px}
-.vb-menu button.on::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:10px;vertical-align:middle}
-.vb-menu button:hover{background:var(--soft)}
+.vb-menu button.on::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:10px;vertical-align:middle}
+
 .vb .vb-stage{flex:1;min-height:0}
 .vb .vb-stage .va-pz{inset:0}
 .vb-stage.vb-in{min-height:340px;margin:8px -16px 0;position:relative}
@@ -2117,13 +2117,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;out
 .vb-name{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;gap:12px}
 .vb-name span{font-size:30px;line-height:1;text-transform:uppercase;letter-spacing:-.01em}
 .vb-name i{font-style:normal;flex:none;width:38px;height:38px;border:1px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-size:16px}
-.vb-name:hover i{background:var(--accent)}
+
 .vb-name0{margin:0;font-size:15px}
 .vb-next{margin:6px 0 0;color:var(--muted);font-size:13px}
 /* routes */
 .vb-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .vb-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;border:1px solid var(--ink);border-radius:16px;padding:11px 14px 13px}
-.vb-card:hover{background:var(--accent)}
+
 .vb-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .vb-card em{font-style:normal;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .vb-card b{font-weight:400;font-size:19px}
@@ -2140,7 +2140,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;out
 .vb-stop em{font-style:normal;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .vb-stop b{font-weight:400;font-size:16px}
 .vb-stop i{font-style:normal;font-size:12px;color:var(--muted);line-height:1.3}
-.vb-stop:hover b{background:var(--accent)}
+
 /* active route */
 .vb-strip{flex:none;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--ink);color:var(--paper);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
 .vb-strip button{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -2149,14 +2149,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;out
 .vb-prog i.done{background:var(--ink)}
 .vb-prog i.cur{background:var(--accent)}
 .vb-prog+.vb-place{padding-top:6px}
-.tab-route .vb-foot .vb-name span{font-size:26px}
+.vb-foot .vb-name span{font-size:26px}
 /* diary */
 .vb-const{margin:6px 0 4px}
 .vb-const svg{display:block}
 .vb-dl{border-bottom:1px solid var(--soft)}
 .vb-dl button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;width:100%;padding:9px 0;border-top:1px solid var(--soft);font-size:15px}
 .vb-dl em{font-style:normal;font-size:12px;color:var(--muted)}
-.vb-dl button:hover span{background:var(--accent)}
+
 .vb-empty{color:var(--muted);font-size:15px;line-height:1.4}
 .vb-form{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .vb-form input{box-sizing:border-box;border:1px solid var(--ink);border-radius:12px;padding:14px;font:inherit;font-size:15px;background:none}
@@ -2170,7 +2170,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;out
 .vb-sn{align-self:stretch;margin:0 0 8px;font-size:12px;color:#bdb9b0}
 .vb-sl{align-self:stretch;display:flex;flex-direction:column}
 .vb-sl button{all:unset;cursor:pointer;padding:9px 0;border-top:1px solid #333;font-size:14px}
-.vb-sl button:hover{color:var(--accent)}
+
 .tab-scan .vb-bar{background:var(--ink);color:var(--paper);border-color:#333}
 /* off-route popup and about */
 .vb-pop h2{margin:0 0 8px;font-weight:400;font-size:28px;line-height:.98;text-transform:uppercase}
@@ -2240,24 +2240,24 @@ body[data-page="map"] .mtool1 .mpanel-btn.madd.on{background:var(--ink);color:va
 .vb-q input::placeholder{color:var(--muted)}
 .vb-q:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .vb-q button{all:unset;cursor:pointer;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--paper);font-size:16px}
-.vb-q button:hover{background:var(--accent);color:var(--ink)}
+
 .vb-qk{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .vb-qk button{all:unset;cursor:pointer;display:inline-flex;align-items:center;box-sizing:border-box;height:26px;line-height:1;padding:2px 10px 1px;border:1px solid var(--ink);border-radius:999px;font-size:12px}
 .vb-qk button.on{background:var(--ink);color:var(--paper)}
-.vb-qk button:not(.on):hover{background:var(--accent)}
+
 .vb-seg button{white-space:nowrap}
 /* visitor: language in the header, readable "Done" in the filters */
 .vb-lang{justify-self:end;display:inline-flex;gap:10px}
 .vb-lang button{all:unset;cursor:pointer;font-size:13px;letter-spacing:.03em;color:var(--muted)}
 .vb-lang button.on{color:inherit;text-decoration:underline;text-underline-offset:3px}
-.vb-lang button:not(.on):hover{background:var(--accent);color:var(--ink)}
+
 .vb-top.dark .vb-lang button.on{color:var(--paper)}
 .vb .va-fh button{color:var(--paper);background:var(--ink)}
-.vb .va-fh button:hover{background:var(--accent);color:var(--ink)}
+
 /* ---------- welcome, third pass: one card, three slides scrolling sideways ---------- */
 .vi-card.vi-car{position:relative;height:auto;max-width:370px;padding:16px 0 14px;animation:none;text-transform:uppercase;letter-spacing:.02em}
 .vi-x{all:unset;cursor:pointer;position:absolute;top:12px;right:16px;z-index:2;font-size:11px;letter-spacing:.05em;color:var(--muted)}
-.vi-x:hover{color:var(--ink);background:var(--accent)}
+
 .vi-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .vi-track::-webkit-scrollbar{display:none}
 .vi-slide{flex:0 0 100%;scroll-snap-align:start;box-sizing:border-box;padding:18px 20px 0}
@@ -2272,7 +2272,7 @@ body[data-page="map"] .mtool1 .mpanel-btn.madd.on{background:var(--ink);color:va
 .vi-car .vi-iact button{flex:1;margin:0;min-height:44px;font-size:12px}
 .vi-car .vi-filt{all:unset;box-sizing:border-box;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--ink);border-radius:999px;font-size:12px}
 .vi-car .vi-filt[hidden]{display:none}
-.vi-car .vi-filt:hover{background:var(--accent)}
+
 /* ---------- about, redrawn: what it is, how it works, the grammar, the exhibition ---------- */
 .ab-hero{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:26px 0 18px;border-bottom:1px solid var(--rule)}
 .ab-hero .vi-mark{width:64px;height:32px}
@@ -2312,8 +2312,8 @@ body[data-page="map"] .mtool1 .mpanel-btn.madd.on{background:var(--ink);color:va
 .ab-y .ab-s{flex:none;width:64px;display:flex;justify-content:center}
 .ab .vb-cta{margin-top:34px}
 /* routes: on orange, every word in black */
-.vb-card:hover em,.vb-card:hover .vb-d,.vb-card:hover i{color:var(--ink)}
-.vb-qk button:hover{color:var(--ink)}
+
+
 /* the route as a small constellation */
 .vb-rart{margin:4px 0 6px}
 .vb-rart svg{display:block}
@@ -2328,14 +2328,14 @@ body[data-page="map"] .mtool1 .mpanel-btn.madd.on{background:var(--ink);color:va
 .vb-acc .vb-btn{margin-top:12px}
 .vb-sw{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 0;font-size:16px}
 .vb-sw i{width:40px;height:22px;border-radius:11px;border:1px solid var(--ink);position:relative;flex:none}
-.vb-sw i::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:left .2s}
+.vb-sw i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:left .2s}
 .vb-sw.on i{background:var(--accent)}
 .vb-sw.on i::after{left:21px}
 .vb-acn{margin:0;font-size:13px;color:var(--muted);line-height:1.35}
 .vb-or{display:flex;align-items:center;gap:10px;margin:14px 0 4px;color:var(--muted);font-size:12px}
-.vb-or::before,.vb-or::after{content:'';flex:1;height:1px;background:var(--soft)}
+.vb-or::before,.vb-or::after{content:"";flex:1;height:1px;background:var(--soft)}
 /* anything that turns orange under the finger keeps its words black */
-.vb-dl button:hover em,.vb-dl button:hover b,.vb-stop:hover em,.vb-stop:hover i,.vb-stop:hover .x i{color:var(--ink)}
+
 /* labels in the pills centred on their capitals, whatever font the phone has: the box is trimmed to the cap height and the padding is even */
 @supports (text-box: trim-both cap alphabetic) {
   .vb-btn,.vi-more,.vi-room,.vi-car .vi-filt,.vi-ghost,.vb-seg button,.vb-qk button,.vb-kw span{text-box:trim-both cap alphabetic;text-indent:.03em;line-height:1.1!important;min-height:0!important;height:auto!important;text-align:center}
@@ -2378,8 +2378,8 @@ body[data-page="map"] .mtool1 .mpanel-btn.madd.on{background:var(--ink);color:va
 .vb-out{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--rule)}
 .vb-out b{font-weight:400;font-size:17px}
 .vb-out em{font-style:normal;font-size:12px;color:var(--muted)}
-.vb-out:hover{background:var(--accent)}
-.vb-out:hover em{color:var(--ink)}
+
+
 /* a route being walked: seen, here, next, still to see */
 .mapsvg .rt-l.rt-done{stroke:var(--ink);opacity:.9}
 .mapsvg .rt-l.rt-nx{stroke:var(--accent);opacity:1;animation:rtDash 1.2s linear infinite}
@@ -2406,18 +2406,18 @@ body[data-page="map"] .mtool1 .mpanel-btn.madd.on{background:var(--ink);color:va
 .vb-ncard .nm{font-size:20px;line-height:1.05;text-transform:uppercase}
 .vb-ncard em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vb-ncard u{font-size:12px;text-underline-offset:3px;margin-top:2px}
-.vb-ncard:hover{background:var(--accent)}
-.vb-ncard:hover em{color:var(--ink)}
-.tab-route .vb-foot .vb-ncard .nm,.vb-foot .vb-ncard .nm{font-size:20px}
+
+
+.vb-foot .vb-ncard .nm{font-size:20px}
 /* next stop: the button itself says where you go */
 .vb-go{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;margin-top:10px;padding:12px 18px;border-radius:26px;background:var(--ink);color:var(--paper);text-align:center}
 .vb-go .l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .vb-go .nm{font-size:18px;text-transform:uppercase;letter-spacing:.02em}
 .vb-go .pl{font-size:11px;opacity:.7}
-.vb-go:hover{background:var(--accent);color:var(--ink)}
-.vb-go:hover .l{color:var(--ink)}
+
+
 .vb-foot .vb-go .nm,.vb-foot .vb-go .pl{color:var(--paper)}
-.vb-foot .vb-go:hover .nm,.vb-foot .vb-go:hover .pl{color:var(--ink)}
+
 .vb-ncard em{text-transform:none;letter-spacing:0}
 .vb-ncard u{text-transform:none}
 /* end of a route: two figures, the plan, the list */
@@ -2460,21 +2460,21 @@ body[data-page="map"] .mtool1 .mpanel-btn.madd.on{background:var(--ink);color:va
 /* work page: "read more" and the outside link as two quiet pills on one line */
 .vb-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .vb-pill{all:unset;cursor:pointer;box-sizing:border-box;display:inline-block;padding:8px 14px;border:1px solid var(--ink);border-radius:999px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);text-decoration:none;line-height:1.1}
-.vb-pill:hover{background:var(--ink);color:var(--paper)}
+
 @supports (text-box: trim-both cap alphabetic){.vb-pill{text-box:trim-both cap alphabetic;padding:10px 14px}}
 .vb-pills .vb-pill,.vb-pills button.vb-pill{font-size:12px;letter-spacing:.04em;font-weight:400;padding:10px 14px}
 /* work page: "read more" continues the text, the outside link is a quiet line after it */
 .vb-more{all:unset;cursor:pointer;display:inline-block;margin-top:10px;font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-.vb-more:hover{color:var(--accent)}
+
 .vb-ext{margin-top:18px;padding-top:10px;border-top:1px solid var(--rule)}
 .vb-ext a{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-decoration:none}
-.vb-ext a:hover{color:var(--ink)}
+
 /* suggestions under the search field, only while typing */
 .vb-sug{display:flex;flex-direction:column;margin:-6px 0 12px;border:1px solid var(--ink);border-radius:14px;overflow:hidden}
 .vb-sug[hidden]{display:none}
 .vb-sug button{all:unset;cursor:pointer;padding:10px 16px;font-size:15px;border-bottom:1px solid var(--rule)}
 .vb-sug button:last-child{border-bottom:0}
-.vb-sug button:hover{background:var(--accent)}
+
 .vb-stage.vb-pl{aspect-ratio:1.95/1;margin:4px -8px}
 /* work titles on the map, under the asterisk */
 .mapsvg .ntt{font-family:var(--sans);fill:var(--muted);font-style:normal;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
@@ -2576,7 +2576,7 @@ body[data-page="map"] .mwrap.pedit .mnew,body[data-page="map"] .mwrap.pedit .mzo
 @media (max-width:760px){.top .right .sn-saved{display:none}}
 .mapsvg.allx .lead{stroke-width:.6px;vector-effect:non-scaling-stroke}.mapsvg.allx .lead.dim{opacity:.06}
 /* room plan: the walls step back, so the connections (in ink) read on top of them */
-.mapsvg.plan:not(.route) .pl-line{opacity:.3}
+.mapsvg.plan:not(.route):not(.bare) .pl-line{opacity:.3}
 /* Arsenale · Corderie: numbers on the plan, arcs over the hall, the index of names under it */
 .mapsvg.hallx .hall image{opacity:.55}
 .mapsvg.hallx .hk .ln{stroke:var(--ink);opacity:.8}
@@ -2739,7 +2739,7 @@ input[type=checkbox]{border-radius:4px}
 /* ---------- the visitor's app, v2: no header; the QR in the top left corner; in the bar the logo is the map ---------- */
 .vb-qr{all:unset;cursor:pointer;position:absolute;z-index:8;top:calc(12px + env(safe-area-inset-top,0px));left:14px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--paper);border:1px solid var(--ink);color:var(--ink);font-size:26px;line-height:1}
 .vb-qr.dark{background:var(--ink);color:var(--paper);border-color:#3a3a3a}
-.vb-qr:hover{background:var(--accent);border-color:var(--accent)}
+
 .vb .vb-page{padding-top:calc(68px + env(safe-area-inset-top,0px))}
 .vb-scan{padding-top:calc(72px + env(safe-area-inset-top,0px))}
 .vb-bar.v2{grid-template-columns:repeat(5,1fr);align-items:end}
@@ -2747,7 +2747,7 @@ input[type=checkbox]{border-radius:4px}
 .vb-bar.v2 .vb-home .ic{width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--paper);box-shadow:0 0 0 4px var(--paper)}
 .vb-bar.v2 .vb-home .ic svg{width:46px;height:auto}
 .vb-bar.v2 .vb-home.on .ic{background:var(--accent);color:var(--ink)}
-.vb-bar.v2 .vb-home:hover .ic{background:var(--accent)}
+
 .vb-bar.v2 .ic{width:48px}
 /* the map page: the view at the top right, the route in use under it, the map, the works of the route over it */
 .vb-mtop{position:absolute;z-index:7;top:calc(20px + env(safe-area-inset-top,0px));right:14px}
@@ -2757,7 +2757,7 @@ input[type=checkbox]{border-radius:4px}
 .vb-rov b{font-weight:400;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vb-rov em{font-style:normal;font-size:12px;color:var(--muted)}
 .vb-rch{all:unset;cursor:pointer;flex:none;border:1px solid var(--ink);border-radius:999px;padding:7px 13px;font-size:11px;letter-spacing:.03em;text-transform:uppercase}
-.vb-rch:hover{background:var(--accent);border-color:var(--accent)}
+
 .vb .vb-stage.v2{flex:1;min-height:0}
 .vb-hint{flex:none;margin:0;padding:8px 16px 10px;font-size:13px;color:var(--muted);text-align:center}
 .vb-wsh{flex:none;margin:0 0 6px;padding:10px 0 4px;border-top:1px solid var(--rule);background:var(--paper);border-radius:20px 20px 0 0;box-shadow:0 -8px 24px rgba(11,11,11,.06)}
@@ -2770,7 +2770,8 @@ input[type=checkbox]{border-radius:4px}
 .vb-wc:last-child{margin-right:14px}
 .vb-wc img,.vb-wc .ph{width:92px;height:112px;object-fit:cover;border-radius:12px;background:var(--soft);display:block}
 .vb-wc .tx{display:flex;flex-direction:column;min-width:0}
-.vb-wc .no{margin:0;font-size:12px;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
+.vb-wc .no{margin:0;display:flex;align-items:center;gap:8px;min-height:22px;font-size:12px;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+.vb-wc .no .here{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:var(--accent);color:var(--ink);font-size:11px;letter-spacing:.04em}
 .vb-wc h3{margin:2px 0 0;font-weight:400;font-size:19px;line-height:1.1;text-transform:uppercase}
 .vb-wc .wt{margin:3px 0 0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vb-wc .ac{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:8px}
@@ -2808,8 +2809,8 @@ input[type=checkbox]{border-radius:4px}
 .sty-tp .sw i{width:12px;height:12px}
 .sty-tpl-r{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)} /* the row fades at the right: there are more */
 /* the rooms of the works list open with a chevron, not a "+": the orange "+" means "added by you" */
-.wk-gh::before{content:'';width:7px;height:7px;flex:none;align-self:center;margin:0 5px 0 1px;border-right:1.3px solid currentColor;border-bottom:1.3px solid currentColor;transform:rotate(-45deg);transition:transform .15s ease}
-.wk-g.open .wk-gh::before{content:'';transform:rotate(45deg)}
+.wk-gh::before{content:"";width:7px;height:7px;flex:none;align-self:center;margin:0 5px 0 1px;border-right:1.3px solid currentColor;border-bottom:1.3px solid currentColor;transform:rotate(-45deg);transition:transform .15s ease}
+.wk-g.open .wk-gh::before{content:"";transform:rotate(45deg)}
 
 /* the labels of the Back / Continue bar sat a little high: down to the optical centre */
 .stepnav a,.stepnav button{padding-top:2.5px}
@@ -2830,3 +2831,882 @@ body[data-page="style"] .sty-opt.ff{white-space:nowrap;justify-content:center;al
 .steps .cur,.steps a.cur,.steps .cur.done,.steps a.cur.done,.steps a.cur:hover,.steps a.cur.done:hover{background:var(--ink);color:var(--accent)}
 /* 06 Style: the map sits on the page, without the thin frame around it */
 body[data-page="style"] .sty-prev .dv-screen{border:0!important;box-shadow:none!important}
+
+/* visitor app: every control big enough for a finger (at least 40–44px), labels at least 12–13px */
+.vb-mtop{top:calc(14px + env(safe-area-inset-top,0px))}
+.vb-mtop .ga-tabs{padding:0;gap:6px}
+.vb-mtop .ga-tabs button,.vb-mtop .ga-tabs button:first-child{font-size:12px!important;height:40px;padding:0 15px!important;display:inline-flex;align-items:center;box-sizing:border-box}
+.vb-rch{font-size:12px;padding:0 16px;height:40px;display:inline-flex;align-items:center;box-sizing:border-box}
+.vb-x{width:40px;height:40px}
+.vb-sv{width:44px;height:44px}
+.vb-btn.sm{font-size:13px}
+@supports (text-box: trim-both cap alphabetic) { .vb-btn.sm{padding:16px!important} }
+.vi-x{top:4px;right:6px;font-size:13px;padding:14px}
+.vi-room,.vi-more{font-size:14px}
+.vb-mtop .vb-seg button{font-size:12px}
+@supports (text-box: trim-both cap alphabetic) { .vb-mtop .vb-seg button{padding:15px 14px} }
+/* the whole plan in small, in the corner of the zoomed map */
+.vb-stage.v2{position:relative}
+.vb-ov{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;z-index:6;left:14px;bottom:12px;width:150px;background:var(--paper);border:1px solid var(--ink);border-radius:10px;overflow:hidden;padding:0}
+.vb-ov svg{display:block;width:100%;height:100%;pointer-events:none}
+.vb-ov-r{position:absolute;border:1.5px solid var(--accent);border-radius:3px;background:rgba(255,72,0,.08);pointer-events:none;box-sizing:border-box}
+/* you are here: a thin ring close to the asterisk, no pulse spilling over the plan */
+.va-pz .vi-here{stroke-width:1.4}
+/* the route card: one action, start */
+.vb-rgo{all:unset;cursor:pointer;flex:none;box-sizing:border-box;height:40px;padding:0 18px;display:inline-flex;align-items:center;border-radius:999px;background:var(--ink);color:var(--paper);font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+
+@supports (text-box: trim-both cap alphabetic) { .vb-rgo{text-box:trim-both cap alphabetic;height:auto;display:block;padding:14px 18px} }
+.vb-rov .vb-rgo{color:var(--paper)!important}
+
+/* during a route the QR button sits in the top left: the strip with the route's name starts after it */
+.vb-strip{padding-left:72px!important;min-height:44px;box-sizing:border-box;margin-top:calc(12px + env(safe-area-inset-top,0px))}
+/* the filters on the map page: a round button next to the view */
+.vb-mtop{display:flex;align-items:center;gap:8px}
+.vb-fb{all:unset;box-sizing:border-box;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--ink);background:var(--paper);color:var(--ink);position:relative}
+
+/* the card's number and "you are here": plain text in one line, no tag */
+.vb-wc .no{color:var(--ink);gap:0}
+.vb-wc .no .here{all:unset;color:var(--accent)}
+.vb-wc .no .here::before{content:"·";margin:0 .45em;color:var(--muted)}
+/* the works sheet floats over the map, see-through, and can be closed; the map runs under it to the bar */
+.vb > .vb-wsh{position:absolute;left:0;right:0;bottom:var(--vb-barh,68px);z-index:7;margin:0;background:rgba(243,241,236,.78);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);border-top:1px solid var(--ink);box-shadow:none}
+.vb:has(> .vb-wsh) .va-stage{margin-bottom:0}
+.vb-stage.v2 .vb-ov{top:12px;bottom:auto}
+.vb-wsh-h{padding-right:8px}
+.vb-wx{all:unset;cursor:pointer;flex:none;width:40px;height:40px;margin:-10px 0 -10px;display:grid;place-items:center;border-radius:50%;color:var(--ink)}
+
+.vb > .vb-hint{position:absolute;left:0;right:0;bottom:var(--vb-barh,68px);z-index:7}
+/* plan view: until the first drag, a quiet line says the plan goes on */
+.vb-drag{position:absolute;left:50%;transform:translateX(-50%);z-index:5;margin:0;display:flex;align-items:center;gap:8px;white-space:nowrap;padding:9px 14px;border-radius:999px;background:rgba(243,241,236,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-size:12px;color:var(--ink);pointer-events:none;animation:vbNudge 2.4s ease-in-out infinite}
+@keyframes vbNudge{0%,100%{transform:translateX(-50%)}50%{transform:translateX(calc(-50% + 6px))}}
+@media (prefers-reduced-motion:reduce){.vb-drag{animation:none}}
+.vb-ov.thumb.constellation{background:var(--paper)}
+/* plan view: switch between where you are and the whole route */
+.vb-pall{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;z-index:6;top:12px;right:14px;height:40px;padding:0 15px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid var(--ink);background:var(--paper);font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+
+/* thumbnails smaller: they point to the other view, they are not a second map */
+.vb-ov.thumb{width:96px;border-radius:8px}
+.vb-ov.thumb.constellation{width:64px}
+/* the works sheet keeps clear of the bar and of the raised map button */
+.vb > .vb-wsh{padding-bottom:38px}
+.vb-wsh .vb-wc{padding-bottom:0}
+.vb > .vb-hint{padding-bottom:40px}
+/* one switch only: the thumbnail, with its name under it */
+.vb-mtop .vb-fb{margin-left:auto}
+.vb-ov.thumb{display:flex;flex-direction:column;overflow:hidden}
+.vb-ov.thumb .vb-ov-i{display:block;width:100%}
+.vb-ov.thumb .vb-ov-i svg{display:block;width:100%;height:100%}
+.vb-ov.thumb .vb-ov-l{display:block;padding:5px 7px 6px;border-top:1px solid var(--ink);font-size:10px;letter-spacing:.04em;text-transform:uppercase;line-height:1;white-space:nowrap}
+.vb-ov.thumb.constellation{width:84px}
+.vb-ov.thumb.constellation .vb-ov-i{height:58px}
+.vi-filt[hidden]{display:none!important}
+/* the work: a window over the map, about two thirds of the screen, scrolls inside, closed with the × */
+.vb-wpanel{position:absolute;left:0;right:0;bottom:var(--vb-barh,68px);height:64%;z-index:9;display:flex;flex-direction:column;background:var(--paper);border-top:1px solid var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(11,11,11,.08)}
+.vb-wp-h{flex:none;position:relative;height:40px;display:flex;align-items:center;justify-content:center}
+.vb-wp-h .vb-grab{width:36px;height:4px;border-radius:2px;background:var(--rule)}
+.vb-wp-h .vb-wx{position:absolute;right:8px;top:2px;margin:0}
+.vb-wpanel .vb-main.vb-page{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:0;padding-bottom:44px}
+.vb:has(.vb-wpanel) > .vb-wsh,.vb:has(.vb-wpanel) > .vb-hint{display:none}
+.vb-wpanel{height:60%}
+.vb-wp-h{height:44px}
+.vb-wpanel .vb-ph img{max-height:190px;width:100%;object-fit:cover}
+.vb-wpanel{height:55%}
+/* the works sheet and the work's window: floating cards, narrower than the screen, lifted off the bar */
+.vb > .vb-wsh,.vb-wpanel{left:10px;right:10px;bottom:calc(var(--vb-barh,68px) + 34px);border:1px solid var(--ink);border-radius:20px;overflow:hidden}
+.vb > .vb-wsh{padding-bottom:12px}
+.vb-wpanel{height:52%}
+.vb > .vb-wsh .vb-wc{flex-basis:calc(100% - 28px)}
+/* the filters button matches the QR one: same size, same line */
+.vb-fb{width:46px;height:46px}
+.vb-fb svg{width:22px;height:22px}
+.vb-mtop{top:calc(12px + env(safe-area-inset-top,0px))}
+/* both thumbnails: the same frame, the drawing fitted inside */
+.vb-ov.thumb,.vb-ov.thumb.constellation{width:96px;height:62px}
+.vb-ov.thumb .vb-ov-i,.vb-ov.thumb.constellation .vb-ov-i{height:100%!important;aspect-ratio:auto!important;padding:3px;box-sizing:border-box}
+/* you are here: the thin ring, and a second one that breathes out from it and fades (as on the desktop), never far from the asterisk */
+.va-pz .vi-here.p{animation:viHereS 2.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes viHereS{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+.vb-drag{gap:0;padding:8px 12px}.vb-drag svg{width:40px;height:12px}
+.vb-wpanel{height:68%}
+/* you are already on the curators' route: the card says where you are on it, changing it is the quiet option */
+.vb-rch2{all:unset;cursor:pointer;flex:none;box-sizing:border-box;height:44px;padding:0 18px 0 calc(18px + .03em);display:inline-flex;align-items:center;justify-content:center;line-height:1;border-radius:999px;border:1px solid var(--ink);font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+
+/* the connections in the work's window: one row per work it speaks with */
+.vb-cns{margin-top:14px;border-top:1px solid var(--rule)}
+.vb-cn{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.vb-cn svg{flex:none}
+.vb-cn span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vb-cn b{font-weight:400;font-size:14px;text-transform:uppercase;letter-spacing:.01em}
+.vb-cn em{font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* the × of the work's window keeps its distance from the edge */
+.vb-wp-h{height:52px}
+.vb-wp-h .vb-wx{right:14px;top:8px}
+/* Skip in the intro: label on the button's middle */
+.vi-x{padding:15px 14px 13px}
+/* scan: a line runs through the frame, then the framed work appears under it */
+.vb-frame{position:relative;overflow:hidden}
+.vb-scanl{position:absolute;left:8%;right:8%;top:10%;height:2px;background:var(--accent);box-shadow:0 0 12px var(--accent);animation:vbScanL 1.4s ease-in-out 1 forwards}
+@keyframes vbScanL{0%{top:10%;opacity:1}85%{top:88%;opacity:1}100%{top:88%;opacity:0}}
+.vb-found{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;margin-top:18px;padding:10px;border:1px solid var(--ink);border-radius:16px;background:var(--paper);opacity:0;transform:translateY(8px);animation:vbFound .45s ease-out 1.4s forwards}
+@keyframes vbFound{to{opacity:1;transform:none}}
+.vb-found img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}
+.vb-found span{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.vb-found em{font-style:normal;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.vb-found b{font-weight:400;font-size:16px;text-transform:uppercase}
+.vb-found small{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb-found-go{font-style:normal;flex:none;height:40px;padding:0 16px;display:inline-flex;align-items:center;border-radius:999px;background:var(--ink);color:var(--paper);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+@media (prefers-reduced-motion:reduce){.vb-scanl{display:none}.vb-found{animation:none;opacity:1;transform:none}}
+.vb-found b{color:var(--ink)}.vb-found{color:var(--ink)}
+/* the framed work on the scan page: black like the page, a thin light line around it */
+.vb-found{background:var(--ink);color:var(--paper);border-color:rgba(243,241,236,.45)}
+.vb-found b{color:var(--paper)}
+.vb-found em,.vb-found small{color:rgba(243,241,236,.6)}
+.vb-found-go{background:var(--paper);color:var(--ink)}
+/* the framed work: Open answers the pointer like every button (orange on hover, a press on tap) */
+.vb-found-go{transition:background-color .15s,color .15s,transform .1s}
+
+.vb-found:active .vb-found-go{transform:scale(.96)}
+
+/* the map button sits inside the bar, no longer rising out of it */
+.vb-bar.v2 .vb-home{margin-top:0;align-self:center}
+.vb-bar.v2 .vb-home .ic{width:48px;height:48px;box-shadow:none}
+.vb-bar.v2 .vb-home .ic svg{width:34px}
+.vb > .vb-wsh,.vb-wpanel{bottom:calc(var(--vb-barh,68px) + 12px)}
+.vb > .vb-wsh{padding-bottom:12px}
+/* the work's window: the × shares the first line with the place, no empty band above */
+.vb-wp-h{height:0;position:relative;z-index:2}
+.vb-wp-h .vb-wx{position:absolute;right:12px;top:10px}
+.vb-wpanel .vb-main.vb-page > .vb-place:first-child,.vb-wpanel .vb-place{margin-top:22px;padding-right:48px}
+.vb-wpanel .vb-main.vb-page{padding-top:0!important}
+.vb-wpanel .vb-place{margin-top:18px!important}
+.vb-wp-h .vb-wx{top:6px}
+/* the bar: icons only, all on the logo's middle line */
+.vb-bar.v2{align-items:center}
+.vb-bar.v2 > button{display:flex;align-items:center;justify-content:center;align-self:stretch;min-height:56px}
+.vb-bar.v2 > button .lb{display:none}
+/* labels centred on the capital letters, whatever metrics the browser reads from the font (Safari and Chrome differ) */
+@supports (text-box: trim-both cap alphabetic) {
+}
+/* the work's window grows out of the card it was opened from: from the card's height up to its own, the content arriving just after */
+.vb-wpanel.grow{animation:vbGrow .42s cubic-bezier(.2,.8,.2,1) both}
+.vb-wpanel.grow .vb-main,.vb-wpanel.grow .vb-wp-h{animation:vbGrowIn .3s ease-out .18s both}
+@keyframes vbGrow{from{height:178px}}
+@keyframes vbGrowIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.vb-wpanel.grow,.vb-wpanel.grow .vb-main,.vb-wpanel.grow .vb-wp-h{animation:none}}
+.vb-dact{display:flex;flex-direction:column;gap:10px}
+.vb-next{margin:22px 0 26px;display:flex;flex-direction:column;gap:14px}
+.vb-next .vb-h2{margin:0;font-size:22px;line-height:1.15;text-transform:uppercase;font-weight:400;color:var(--ink,#111)}
+.vb-close{margin-top:28px;display:flex;flex-direction:column;gap:10px}
+.vb-close .vb-cta{margin:0;display:flex;flex-direction:column;gap:10px}
+.vb-close .vb-dact{display:flex;flex-direction:column;gap:10px}
+.vb-next .vb-btn{cursor:default;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.va-row.off{cursor:default;color:var(--muted);opacity:.45;pointer-events:none}
+.vb-rch2>span{display:block;line-height:1}
+/* profile: who you are and your visit, then the app's settings */
+.vp-me{display:flex;align-items:center;gap:14px;margin:6px 0 18px}
+.vp-av{flex:none;width:58px;height:58px;border-radius:50%;border:1px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:24px}
+.vp-av svg{width:28px;height:28px}
+.vp-id{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vp-id b{font-weight:400;font-size:20px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vp-id em{font-style:normal;font-size:13px;color:var(--muted)}
+.vp>.vb-btn{width:100%;margin-bottom:18px}
+.vp-sts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:26px}
+.vp-st{all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:14px 12px;border:1px solid var(--ink);border-radius:16px}
+.vp-st b{font-weight:400;font-size:30px;line-height:1}
+.vp-st span{font-size:12px;color:var(--muted)}
+
+
+.vp-lab{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.vp-grp{border-top:1px solid var(--ink);margin-bottom:26px}
+.vp-row{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:0;border-bottom:1px solid var(--soft);font-size:16px}
+.vp-row.st{cursor:default}
+.vp-row em{font-style:normal;color:var(--muted);font-size:14px;text-align:right}
+
+.vp .vb-cta{margin-top:0}
+.vb-ask{margin-top:28px;padding-top:22px;border-top:1px solid var(--ink);display:flex;flex-direction:column;gap:10px}
+.vb-ask .vb-h2{margin:0;font-size:22px;line-height:1.15;text-transform:uppercase;font-weight:400}
+.vb-ask .vb-acn{margin:0 0 6px}
+.vb-rch2.go{background:var(--ink);color:var(--paper)}
+
+/* the photos in black and white (a curator's choice in Style), with the work's details written over the picture */
+.vb-bw img:not(.keep){filter:grayscale(1) contrast(1.06)}
+.vb-ph{position:relative}
+.vb-phx{position:absolute;inset:0;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;padding:10px 12px;color:#fff;mix-blend-mode:difference;font-size:12px;line-height:1.2;letter-spacing:.02em;text-transform:uppercase;pointer-events:none}
+.vb-phx span:nth-child(2){text-align:right}
+.vb-phx .b{grid-column:1/-1;grid-row:3;align-self:end;font-size:15px;text-transform:none;letter-spacing:0}
+.vb-sum{margin-top:14px}
+.vb-page>.vb-btn[data-vsave]{width:100%}
+/* ── airier: fewer boxes. Things sit on the paper, separated by space and a few hairlines, not by frames ── */
+.vb-rov{border:0;background:transparent;padding:0 2px;border-radius:0}
+
+.vb-ov{border:0!important;box-shadow:none}
+.vb-qr:not(.dark),.vb-fb{border-color:transparent!important;background:transparent}
+.vb > .vb-wsh,.vb-wpanel{border:0!important;box-shadow:0 12px 40px rgba(11,11,11,.09),0 1px 0 rgba(11,11,11,.04)}
+.vb-card{border:0!important;border-top:1px solid var(--soft)!important;border-radius:0!important;padding-left:0!important;padding-right:0!important;background:transparent!important}
+.vb-kw{gap:2px 0!important}
+.vb-kw span{border:0!important;padding:0!important;border-radius:0!important;color:var(--muted);font-size:14px}
+.vb-kw span:not(:last-child)::after{content:", "}
+.vp-sts{gap:0;border-top:1px solid var(--soft);border-bottom:1px solid var(--soft);padding:14px 0}
+.vp-st{border:0;border-radius:0;padding:0}
+
+
+.vp-grp{border-top-color:var(--soft)}
+.vb-sv{border-color:transparent!important}
+.vb-kw{margin:8px 0 4px!important;line-height:1.35}
+.vb-kw span{line-height:1.35!important;height:auto!important;min-height:0!important}
+/* orange only for buttons and the route: never for text or for marks inside a work */
+.vb-why{box-shadow:inset 1px 0 0 var(--ink)!important}
+.vb-why .vb-lab{color:var(--muted)!important}
+.vb-wc .no .here{color:var(--muted)!important}
+.vb-go .l{color:var(--muted)!important}
+.vi-chip{color:var(--ink)!important}
+
+.vb-sv.on{color:var(--ink)!important;border-color:transparent!important}
+/* the photo sits below the ×, not against the window's top; its text runs on one line across the middle, from margin to margin */
+.vb-wpanel .vb-ph{margin-top:40px}
+.vb-phx{grid-template-columns:1fr 1fr!important;grid-template-rows:1fr!important;align-items:center;padding:0 12px!important;font-size:13px!important;text-transform:none!important;letter-spacing:0!important}
+.vb-phx span{grid-row:1!important;grid-column:auto!important;align-self:center!important;font-size:13px!important}
+.vb-phx span:nth-child(2){text-align:right}
+.vb-kw{display:block!important;line-height:1.4!important}
+.vb-kw span{display:inline!important}
+/* what can be touched over the map sits on a lighter paper, like the work's card, with a soft shadow instead of a frame */
+.vb{--surf:#FAF9F6}
+.vb > .vb-wsh,.vb-wpanel,.vb-rov,.vb-ov,.vb-qr:not(.dark),.vb-fb{background:var(--surf)!important;box-shadow:0 6px 24px rgba(11,11,11,.08),0 1px 0 rgba(11,11,11,.04)!important}
+.vb-rov{padding:10px 10px 10px 14px!important;border-radius:16px!important}
+.vb-ov{border-radius:12px!important;overflow:hidden}
+
+/* closer to the site: square surfaces and images, hairlines, no soft blobs; the text on the photo is white on a darkened picture */
+.vb > .vb-wsh,.vb-wpanel,.vb-rov,.vb-ov,.vb-qr:not(.dark),.vb-fb,.vb-found{border-radius:2px!important}
+.vb > .vb-wsh,.vb-wpanel,.vb-rov,.vb-ov{box-shadow:0 1px 0 rgba(11,11,11,.06),0 8px 28px rgba(11,11,11,.07)!important}
+.vb-ph img,.vb-wc img,.vb-wc .ph,.vb-found img,.vb-ncard img{border-radius:0!important}
+.vb-ph::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.28);pointer-events:none}
+.vb-phx{mix-blend-mode:normal!important;color:#fff!important;z-index:1;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+/* in between: a small rounding, less than before, more than square */
+.vb > .vb-wsh,.vb-wpanel,.vb-rov,.vb-ov,.vb-found{border-radius:10px!important}
+.vb-qr:not(.dark),.vb-fb{border-radius:10px!important}
+.vb-ph img,.vb-wc img,.vb-wc .ph,.vb-found img,.vb-ncard img,.vb-ph::after{border-radius:4px!important}
+.vb-ph{border-radius:4px;overflow:hidden}
+/* no text on the photos: the photos themselves are black and white, with more contrast and a little grain */
+.vb-ph::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")!important;opacity:.22;mix-blend-mode:overlay}
+.vb-bw img:not(.keep){filter:grayscale(1) contrast(1.35) brightness(1.03)!important}
+.vb-wpanel .vb-place{margin-top:14px}
+/* the two icons at the top: just the sign, no tile behind */
+.vb-qr:not(.dark),.vb-fb{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+
+.vb-wpanel .vb-ph{margin-top:56px!important}
+.vb-wp-h .vb-wx{right:16px!important}
+/* Your visit: what you have seen (the route as it went) and what you chose to keep (the photos) */
+.vb-dtabs{display:flex;gap:22px;margin:4px 0 18px;border-bottom:1px solid var(--soft)}
+.vb-dtabs button{all:unset;cursor:pointer;padding:0 0 10px;font-size:15px;color:var(--muted);border-bottom:1px solid transparent;margin-bottom:-1px;display:flex;gap:6px;align-items:baseline}
+.vb-dtabs button em{font-style:normal;font-size:12px}
+.vb-dtabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.vb-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px}
+.vb-gi{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0}
+.vb-gi img,.vb-gi .ph{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:4px;background:var(--soft);margin-bottom:6px;display:block}
+.vb-gi b{font-weight:400;font-size:15px;line-height:1.2}
+.vb-gi em{font-style:normal;font-size:13px;color:var(--muted);line-height:1.25}
+
+/* notes and feedback: plain fields on the paper, a hairline under, no boxes */
+.vb-note textarea,.vb-fb2 textarea{all:unset;box-sizing:border-box;display:block;width:100%;min-height:72px;padding:8px 0;border-bottom:1px solid var(--soft);font-size:15px;line-height:1.4;white-space:pre-wrap}
+.vb-note textarea:focus,.vb-fb2 textarea:focus{border-bottom-color:var(--ink)}
+.vb-note textarea::placeholder,.vb-fb2 textarea::placeholder{color:var(--muted)}
+.vb-dnote{display:block;font-style:italic;font-size:13px;color:var(--ink);margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vb-fb2{margin-top:28px;display:flex;flex-direction:column;gap:12px}
+.vb-fbr{display:flex;flex-wrap:wrap;gap:8px}
+.vb-fbr button{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;border:1px solid var(--ink);font-size:14px}
+.vb-fbr button.on{background:var(--ink);color:var(--paper)}
+
+.vb-fb2 .vb-btn[disabled]{opacity:.35;pointer-events:none}
+.vb-fbok{margin-top:28px;font-size:15px;color:var(--muted)}
+.vb-gi em{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vb-note textarea:focus,.vb-fb2 textarea:focus{border-bottom-color:var(--ink)!important;outline:none!important;box-shadow:none!important}
+/* intro cards: capitals only for the title (and the buttons), the text in normal case */
+.vi-card.vi-fix,.vi-card.vi-car{text-transform:none!important;letter-spacing:0!important}
+.vi-card h2,.vi-card .vb-btn,.vi-card [data-vinext],.vi-card .vi-skip,.vi-card .vi-filt{text-transform:uppercase}
+.vi-card .vi-itx{font-size:15px;line-height:1.35}
+.vi-back{all:unset;cursor:pointer;font-size:14px;color:var(--muted);padding:0 6px;text-decoration:underline;text-underline-offset:3px;flex:none}
+
+.vi-back[hidden]{display:none}
+.vi-dots i{cursor:pointer}
+.vi-track{cursor:grab}
+.vi-iact{margin-top:8px}
+.vi-iact .vi-room{margin-top:0!important}
+/* more disturbance: a coarser, stronger grain and a touch more contrast */
+.vb-ph::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.6' intercept='-.3'/%3E%3CfeFuncG type='linear' slope='1.6' intercept='-.3'/%3E%3CfeFuncB type='linear' slope='1.6' intercept='-.3'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")!important;background-size:220px 220px!important;opacity:.5!important;mix-blend-mode:overlay}
+.vb-bw img:not(.keep){filter:grayscale(1) contrast(1.5) brightness(1.04)!important}
+.vb-bar.v2{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:1fr}
+/* the exhibition page */
+.vx .vp-grp{margin-bottom:26px}
+.vx .vp-row em{max-width:62%}
+.vx-txt p{font-size:16px;line-height:1.45;margin:0 0 10px}
+.vx .vb-more{margin:-2px 0 26px}
+.vx-room{display:flex;flex-direction:column;gap:4px;padding:12px 0 16px;border-top:1px solid var(--soft);margin-bottom:26px}
+.vx-room b{font-weight:400;font-size:18px}
+.vx-room span{font-size:14px;color:var(--muted)}
+.vx-room em{font-style:normal;font-size:14px;line-height:1.4;margin-top:6px}
+.vx .vp-row.here span{color:var(--ink)}
+.vx .vp-row.st:not(.here) span{color:var(--muted)}
+.vx .vp-grp:first-of-type .vp-row span{color:var(--muted)}
+.vx .vp-grp:first-of-type .vp-row em{color:var(--ink)}
+/* ══ brutalist pass, after the references: flat paper, full-width ink hairlines, square blocks, mono labels.
+      No shadows, no floating cards, no soft greys for structure. Same type and colours as the site. ══ */
+.vb{--surf:var(--paper);--mono:"ABC Diatype Semi-Mono",ui-monospace,Menlo,monospace}
+/* labels, counters, small data: mono capitals like the site's step bar */
+.vb .vb-lab,.vb .vp-lab,.vb .vb-place,.vb .vb-info,.vb [data-vwcount],.vb .vb-swipe,.vb .vb-wc .no,.vb .vb-rov em,.vb .vb-dl b,.vb .vb-dtabs em{font-family:var(--mono)!important;font-size:11px!important;letter-spacing:.04em!important;text-transform:uppercase}
+/* surfaces: flat, square, a hairline instead of a shadow */
+.vb > .vb-wsh,.vb-wpanel,.vb-rov,.vb-ov,.vb-found{box-shadow:none!important;border-radius:0!important}
+.vb > .vb-wsh,.vb-wpanel{left:0!important;right:0!important;bottom:var(--vb-barh,68px)!important;border-top:1px solid var(--ink)!important;background:var(--paper)!important}
+.vb-rov{margin-left:0!important;margin-right:0!important;padding:10px 14px!important;border-top:1px solid var(--ink)!important;border-bottom:1px solid var(--ink)!important;background:var(--paper)!important}
+.vb-ov{border:1px solid var(--ink)!important;background:var(--paper)!important}
+.vb-ph,.vb-ph img,.vb-ph::after,.vb-wc img,.vb-wc .ph,.vb-gi img,.vb-gi .ph,.vb-found img,.vb-ncard img{border-radius:0!important}
+/* buttons: square black blocks like the site's Continue bar; the small ones stay a tight pill like a tag */
+.vb .vb-btn{border-radius:0!important;min-height:48px}
+.vb .vb-btn.ghost{border:1px solid var(--ink)!important}
+
+.vb .vb-rch2.go{background:var(--ink)!important}
+/* lists: rules in ink, full width of the page */
+.vb .vb-dl,.vb .vb-dl button,.vb .vp-grp,.vb .vp-row,.vb .vb-card,.vb .vx-room,.vb .vb-dtabs,.vb .vp-sts{border-color:var(--ink)!important}
+.vb .vb-dl button,.vb .vp-row{border-bottom-width:0}
+/* headlines larger and tighter */
+.vb .vb-h1.xl{font-size:44px!important;line-height:.92!important;letter-spacing:-.02em!important}
+.vb .vb-h1{letter-spacing:-.015em}
+/* the bar: a ruled strip; the map sign is no longer a disc but the black square of the active tab */
+.vb .vb-bar{border-top:1px solid var(--ink)!important}
+/* tabs inside Your visit: words, the chosen one in ink, the other grey, like Grid, List */
+.vb .vb-dtabs{border-bottom:0!important;gap:0!important}
+.vb .vb-dtabs button{font-size:22px!important;border:0!important;padding:0!important;margin:0!important}
+.vb .vb-dtabs button:not(:last-child)::after{content:", ";color:var(--muted)}
+.vb .vb-dtabs button em{display:none}
+/* the profile numbers, the keyword list: plain */
+.vb .vp-av{border-radius:0!important}
+.vb .vb-dtabs button{display:inline-flex!important;gap:0!important}
+.vi-card.vi-car{border-radius:0!important}
+.vi-card .vi-room{border-radius:0!important}
+.vb .vb-q{border-radius:0!important;border-color:var(--ink)!important}
+.vb .vb-q button{border-radius:0!important}
+.vb .vb-card{border-radius:0!important}
+.vb .vb-fbr button{border-radius:0!important}
+/* in between: keep the flat paper, the ink rules and the mono labels; give back the soft corners */
+.vb .vb-btn{border-radius:999px!important}
+.vb > .vb-wsh,.vb-wpanel{border-radius:16px 16px 0 0!important;border:1px solid var(--ink)!important;border-bottom:0!important;left:6px!important;right:6px!important}
+.vb-rov{border:1px solid var(--ink)!important;border-radius:12px!important;margin-left:14px!important;margin-right:14px!important}
+.vb-ov{border-radius:8px!important}
+.vb-ph,.vb-ph img,.vb-ph::after,.vb-wc img,.vb-wc .ph,.vb-gi img,.vb-gi .ph,.vb-found img,.vb-ncard img{border-radius:6px!important}
+.vb-found{border-radius:12px!important}
+.vb .vb-bar.v2 .vb-home .ic{border-radius:50%!important;width:56px!important;height:56px!important}
+.vb .vb-bar button.on .ic{border-radius:999px!important}
+.vi-card.vi-car{border-radius:18px!important}
+.vi-card .vi-room{border-radius:999px!important}
+.vb .vb-q,.vb .vb-q button{border-radius:999px!important}
+.vb .vb-fbr button{border-radius:999px!important}
+.vb .vp-av{border-radius:50%!important}
+.vb .vb-card{border-radius:0!important}
+/* the exhibition page, editorial: a big title in normal case, the curator's voice in the serif */
+.vx-title{margin:6px 0 10px;font-weight:400;font-size:54px;line-height:.92;letter-spacing:-.03em}
+.vx-meta{margin:0 0 22px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;line-height:1.6}
+.vx-q{margin:0 0 30px;padding:18px 0 0;border-top:1px solid var(--ink);font-family:"Sentinel",Georgia,serif;font-size:24px;line-height:1.2;letter-spacing:-.005em}
+.vx-q cite{display:block;margin-top:12px;font-style:normal;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.vx-s{padding:16px 0 22px;border-top:1px solid var(--ink)}
+.vx-name{margin:0 0 8px;font-weight:400;font-size:28px;line-height:1.05;letter-spacing:-.015em}
+.vx-name span{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--muted);vertical-align:middle;margin-left:6px}
+.vx-bio{margin:0 0 16px;font-size:15px;line-height:1.4}
+.vx-team{margin:0;font-size:17px;line-height:1.35}
+.vx-txt p{font-size:15px;line-height:1.45;margin:0 0 10px}
+.vx .vb-more{margin:0}
+.vx-kw{margin:0;font-size:22px;line-height:1.25;letter-spacing:-.01em;color:var(--muted)}
+.vx-kw span{color:var(--ink)}
+.vx-rooms{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--ink);border-radius:10px;overflow:hidden;margin:6px 0 8px}
+.vx-rooms span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 0;border-left:1px solid var(--ink)}
+.vx-rooms span:first-child{border-left:0}
+.vx-rooms b{font-weight:400;font-size:18px}
+.vx-rooms em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.vx-rooms span.on{background:var(--ink);color:var(--paper)}
+.vx-rooms span.on em{color:var(--paper);opacity:.7}
+.vx-cap{margin:0;font-size:12px;color:var(--muted)}
+.vx-links{display:flex;flex-direction:column;gap:12px}
+.vx-links a{color:var(--ink);font-size:16px;text-decoration:underline;text-underline-offset:3px}
+
+/* content scrolling up fades out under the scan sign instead of running into it */
+.vb > .vb-main.vb-page{-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 40px,#000 70px);mask-image:linear-gradient(to bottom,transparent 0,transparent 40px,#000 70px)}
+/* the work's window floats above the bar again, not attached to it */
+.vb > .vb-wsh,.vb-wpanel{left:10px!important;right:10px!important;bottom:calc(var(--vb-barh,68px) + 12px)!important;border-radius:16px!important;border:1px solid var(--ink)!important}
+/* a touch, not a hover: pressed things darken for a moment */
+.vb button:active,.vb [role=button]:active{opacity:.6}
+.vb-wsh-h > [data-vwcount]{margin-left:auto}
+.vb-wrl .vb-rdot{display:inline-block!important;width:18px!important;height:3px!important;background:var(--accent)!important;flex:none}
+.vb-ov.thumb{top:64px!important}
+.vb-wrl .vb-rdot{margin-right:8px}
+/* the exhibition page, like the site's steps: numbered sections between rules, one typeface, one size for all reading */
+.vy .vy-p{margin:0 0 10px;font-size:16px;line-height:1.4;color:var(--ink);font-family:var(--sans)}
+.vy > .vy-p{margin-bottom:24px}
+.vy-s{border-top:1px solid var(--ink);padding:14px 0 18px}
+.vy-h{margin:0 0 12px;display:grid;grid-template-columns:44px 1fr;font-weight:400;font-size:16px;line-height:1.2;text-transform:uppercase;letter-spacing:.02em}
+.vy-h span{color:var(--ink)}
+.vy-b{padding-left:44px}
+.vy-more{all:unset;cursor:pointer;font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.vy-links a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.vy .vx-rooms em{font-family:var(--sans)!important;font-size:12px;color:inherit;opacity:.6}
+.vy .vx-rooms{margin-top:4px}
+/* the tie to the next stop */
+.vb-go .tie{display:block;margin-top:4px;font-size:13px;line-height:1.3;opacity:.75;text-transform:none;letter-spacing:0}
+.vb-wc .tie{margin:4px 0 8px;font-size:12px;line-height:1.3;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vb-vsw{border-color:transparent!important;background:transparent!important}
+.vb-vsw svg{width:26px!important;height:26px!important}
+.vb-rec{color:var(--ink)}
+.vb-card.rec b{font-size:22px}
+/* the route view, clean: only the artists of the route and the number of each stop */
+.vb-cam svg .ntt,.vb-cam svg .rt-tag,.vb-cam svg .th-w,.vb-cam svg .node.dim .nl{display:none!important}
+.vb-cam svg .nl{font-size:26px!important;letter-spacing:.02em;paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round}
+.vb-cam svg .node.on .nl{font-weight:500}
+.vb-cam svg .node .nl{display:none!important}
+.vb-cam svg .node.rk .nl{display:block!important;fill:var(--ink)!important;opacity:1!important}
+.vb-cam svg .node.rk{opacity:1!important}
+/* the next-stop button: as tall as the other buttons, its small line readable on the black */
+.vb-go{min-height:0!important;padding:11px 22px!important;border-radius:999px!important;gap:2px!important}
+.vb-go .l{color:rgba(242,241,238,.62)!important;font-size:11px!important}
+.vb-go .nm b{font-size:16px!important;font-weight:400}
+.vb-go .tie{color:rgba(242,241,238,.62)}
+/* the switch between constellation and plan: a slider, its own shape, not another round sign */
+.vb-vsl{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;z-index:8;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:96px;height:42px;border-radius:999px;border:1px solid var(--ink);background:var(--paper);display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.vb-vsl .k{position:absolute;top:3px;left:3px;width:44px;height:34px;border-radius:999px;background:var(--ink);transition:left .28s cubic-bezier(.4,0,.2,1)}
+.vb-vsl.pl .k{left:47px}
+.vb-vsl .i{position:relative;display:grid;place-items:center;color:var(--ink);transition:color .28s}
+.vb-vsl:not(.pl) .i.c,.vb-vsl.pl .i.p{color:var(--paper)}
+/* La mostra: the desktop hero (big title, the second half flush right), then the facts in rows as on labiennale.org */
+.vy-hl{margin:8px 0 0;font-weight:400;text-transform:uppercase;font-size:clamp(52px,17vw,80px);line-height:.84;letter-spacing:-.045em}
+.vy-hl span{display:block}.vy-hl .r{text-align:right}
+.vy-tag{margin:22px 0 28px;font-size:22px;line-height:1.06;letter-spacing:-.02em}
+.vy-info{border-top:1px solid var(--ink);margin:0 0 24px}
+.vy-r{display:grid;grid-template-columns:38% 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--soft);font-size:16px;line-height:1.3}
+.vy-r > span:first-child{color:var(--muted)}
+.vy-h2{margin:28px 0 10px;padding-top:12px;border-top:1px solid var(--ink);font-weight:400;font-size:22px;line-height:1.06;letter-spacing:-.02em}
+.vy .vy-txt{margin-bottom:6px}
+.vy-links{display:flex;flex-direction:column;gap:8px;margin:28px 0 8px;padding-top:12px;border-top:1px solid var(--ink)}
+.vy-links a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-size:16px}
+.vy-r > span:first-child{color:var(--ink)}
+.vy .vy-more{display:inline-block;margin:0 0 24px}
+
+/* the slider up in the top row, between scan and filters, about their size; the work's card back at the bottom */
+.vb-vsl{top:calc(20px + env(safe-area-inset-top,0px))!important;bottom:auto!important;width:64px!important;height:32px!important}
+.vb-vsl .k{top:2px!important;left:2px!important;width:30px!important;height:26px!important}
+.vb-vsl.pl .k{left:30px!important}
+.vb-vsl .i svg{width:16px;height:16px}.va-fp.still .va-fcard,.va-fp.still .va-fbg{animation:none!important}
+/* the map's plan is the route's map: the same drawing, no theme words or titles over it */
+.mapsvg.bare .ntt,.mapsvg.bare .th-w,.mapsvg.bare .rt-tag{display:none!important}
+/* the work you picked (or scanned): its connections and the works it is tied to in orange, on every map of the phone */
+.vb .mapsvg .lk.mine path:not(.hit),.vb .mapsvg .hk.mine path:not(.hit),.vb .mapsvg .hk.mine circle.ring{stroke:var(--accent,#FF5A1F)!important;opacity:1}
+.vb .mapsvg .lk.mine,.vb .mapsvg .hk.mine{opacity:1!important}
+.vb .mapsvg .node.nb .xa,.vb .mapsvg .hn.nb path,.vb .mapsvg .node.nb .xa path{stroke:var(--accent,#FF5A1F)!important}
+.vb .mapsvg .node.nb .nl,.vb .mapsvg .hn.nb text{fill:var(--ink)!important;opacity:1}
+.vb .mapsvg .node.nb,.vb .mapsvg .hn.nb{opacity:1!important}
+.vb-wc .rec{margin:4px 0 0;font-size:12px;line-height:1.2;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.vb-wc .rec .vb-rdot{flex:none}
+
+.vb-wc .rec .vb-rdot{display:inline-block;width:14px;height:2px;background:var(--accent);border-radius:1px}
+/* on the phone a picked work never hides the others: every connection stays readable in grey, the picked work's ones in orange */
+.vb .mapsvg.hallx .hk.dim .ln{opacity:.45!important}
+.vb .mapsvg.hallx .hn.dim{opacity:.6!important}
+.vb .va-stage .mapsvg .lk.dim{opacity:.45!important}
+.vb .va-stage .mapsvg .node.dim{opacity:.6!important}
+/* the routes read as things to tap: each its own card, like the work's card, the arrow in a black circle */
+.vb .vb-list{display:flex;flex-direction:column;gap:10px}
+.vb .vb-list .vb-card{border:1px solid var(--ink)!important;border-radius:12px!important;padding:12px 14px 14px!important;background:var(--paper)!important}
+.vb .vb-list .vb-card.rec{border-width:1px!important}
+.vb .vb-list .vb-card > .vb-row:last-child i,.vb .vb-list .vb-card i:last-child{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:16px;line-height:1}
+.vb .vb-list .vb-card:active{opacity:.6}
+/* the work's window reaches up to just under the scan and filter signs */
+.vb > .vb-wpanel{top:calc(64px + env(safe-area-inset-top,0px))!important;height:auto!important}
+/* La mostra: one presentation text, the keywords as a flowing line of words in the title's voice */
+.vy .vy-pres{margin:0 0 8px}
+.vy-kw{margin:0 0 8px;font-size:16px;line-height:1.4;text-wrap:pretty}
+.vy-kw span{white-space:normal}
+.vy-kw span:not(:last-child)::after{content:'*';display:inline-block;margin:0 .32em;transform:translateY(-.12em);font-size:.8em}
+/* La mostra: the black band of the landing, with the visitors' questions, under the title (stops for reduced motion) */
+.vy-tk{margin:22px -16px 0;height:34px;background:var(--ink);color:var(--paper);overflow:hidden;white-space:nowrap;display:flex;align-items:center}
+.vy-tr{display:inline-flex;align-items:center;animation:vyRun 70s linear infinite}
+.vy-sq{display:inline-flex;align-items:center;gap:22px;padding-right:22px;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
+.vy-as{font-size:16px;line-height:1;transform:translateY(2px)}
+@keyframes vyRun{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion: reduce){.vy-tr{animation:none}}
+.vy-tk + .vy-tag{margin-top:22px}
+.vy > .vy-tk:first-child{margin:4px -16px 20px}
+.vy-tk + .vy-hl{margin-top:0}
+/* the diary: a segmented control like the view slider, the works as cards with their image, the saved ones as a photo wall */
+.vd .vd-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:14px 0 20px;padding:3px;border:1px solid var(--ink);border-radius:999px}
+.vd .vd-seg button{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border-radius:999px;font-size:14px;color:var(--ink)}
+.vd .vd-seg button em{font-style:normal;font-size:11px;font-family:var(--mono);opacity:.6}
+.vd .vd-seg button.on{background:var(--ink);color:var(--paper)}
+.vd .vd-seg button.on em{opacity:.75}
+.vd-list{display:flex;flex-direction:column;gap:10px}
+.vd-c{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:start;padding:10px;border:1px solid var(--ink);border-radius:12px}
+.vd-c img,.vd-c .ph{width:64px;height:64px;object-fit:cover;border-radius:6px;background:var(--soft);display:block}
+.vd-c .tx{display:flex;flex-direction:column;gap:3px;min-width:0;padding-top:2px}
+.vd-c b{font-weight:400;font-size:17px;line-height:1.15;text-transform:uppercase;letter-spacing:-.01em}
+.vd-c em{font-style:normal;font-size:13px;color:var(--muted);line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vd-c i{font-style:normal;font-size:14px;line-height:1.35;margin-top:6px;padding-left:10px;border-left:1px solid var(--ink)}
+.vd-c:active,.vd-g:active{opacity:.6}
+.vd-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px}
+.vd-g{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0}
+.vd-g img,.vd-g .ph{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px;background:var(--soft);margin-bottom:6px;display:block}
+.vd-g b{font-weight:400;font-size:15px;line-height:1.15;text-transform:uppercase}
+.vd-g em{font-style:normal;font-size:13px;color:var(--muted);line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vd-sum{margin:10px 0 12px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.vd-empty{margin:8px 0 0;font-size:15px;line-height:1.4;color:var(--muted)}
+.vd-acc{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;padding:12px 12px 12px 14px;border:1px solid var(--ink);border-radius:12px}
+.vd-acc p{margin:0;font-size:14px;line-height:1.3}
+.vd-acc .vb-btn{flex:none}
+.vd .vb-plan,.vd .vb-pl{margin-bottom:4px}
+.vd .vb-acc{border-top:0!important;padding-top:0!important;margin-top:18px}
+/* the next stop: a card like the others (same radius), the name first, what ties the two works after the orange dash of the route, the arrow in a circle */
+.vb-foot .vb-go{position:relative;display:grid!important;grid-template-columns:1fr 44px;grid-template-rows:auto auto auto;column-gap:14px;row-gap:3px!important;align-items:center;padding:14px 14px 14px 18px!important;border-radius:12px!important;min-height:0!important}
+.vb-foot .vb-go .l{grid-column:1;font-family:var(--mono);font-size:11px!important;letter-spacing:.05em;color:rgba(242,241,238,.7)!important}
+.vb-foot .vb-go .nm{grid-column:1}
+.vb-foot .vb-go .nm b{font-size:20px!important;letter-spacing:-.01em}
+.vb-foot .vb-go .tie{grid-column:1;display:flex;align-items:center;gap:8px;margin-top:2px;font-size:14px;color:var(--paper)!important;opacity:1!important}
+.vb-foot .vb-go .tie .vb-rdot{display:inline-block;flex:none;width:14px;height:2px;border-radius:1px;background:var(--accent)}
+.vb-foot .vb-go .ar{grid-column:2;grid-row:1 / span 3;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--paper);color:var(--ink);font-size:18px;line-height:1}
+/* "you are here" and "next stop": the same shape (radius, padding, 56px image), one light, one dark */
+.vb-foot .vb-ncard{border-radius:12px!important;padding:10px!important}
+.vb-foot .vb-go{grid-template-columns:56px 1fr 44px!important;grid-template-rows:auto auto auto;column-gap:14px!important;padding:10px!important;border-radius:12px!important}
+.vb-foot .vb-go .th{grid-column:1;grid-row:1 / span 3;width:56px;height:56px;object-fit:cover;border-radius:6px;background:rgba(242,241,238,.15);display:block}
+.vb-foot .vb-go .l,.vb-foot .vb-go .nm,.vb-foot .vb-go .tie{grid-column:2!important}
+.vb-foot .vb-go .ar{grid-column:3!important}
+.vb-foot .vb-go .nm b{font-size:18px!important}
+.vb-foot .vb-go .tie{font-size:13px!important;margin-top:0}
+.vb-bw .vb-go .th{filter:grayscale(1) contrast(1.5) brightness(1.04)}
+/* who is visiting: the answers as chips, one per line of choices, the chosen one black */
+.vo .vb-sub{margin-bottom:22px}
+.vo-f{display:flex;flex-direction:column;gap:6px;margin:0 0 22px}
+.vo-f span,.vo-l{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);margin:0}
+.vo-f input{all:unset;box-sizing:border-box;width:100%;height:44px;padding:0 14px;border:1px solid var(--ink);border-radius:12px;font-size:16px}
+.vo-q{margin:0 0 20px}
+.vo-ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.vo-ch button{all:unset;cursor:pointer;padding:8px 14px;border:1px solid var(--ink);border-radius:999px;font-size:14px;line-height:1.2}
+.vo-ch button.on{background:var(--ink);color:var(--paper)}
+.vo-go{display:flex;flex-direction:column;align-items:center;gap:14px;margin:28px 0 10px}
+.vo-go .vb-btn{width:100%}
+/* La mostra: the facts without rules between them */
+.vy-info{border-top:0!important;margin-bottom:28px}
+.vy-r{border-bottom:0!important;padding:5px 0!important}
+.vy-tk{height:26px!important}.vy-sq{font-size:12px!important;gap:18px!important;padding-right:18px!important}.vy-as{font-size:14px!important}
+/* Profile: who you are, what you share, the app; switches with a line that says what they do */
+.vp .vp-tx{margin:0 0 14px;font-size:15px;line-height:1.4}
+.vp .vp-h{display:flex;justify-content:space-between;align-items:baseline;margin-top:26px}
+.vp .vp-h .vp-lab{margin:0}
+.vp .vp-h .vb-ul{font-size:14px}
+.vp-info{margin:10px 0 0}
+.vp .vp-lab{margin-top:26px}
+.vp-sw{padding:12px 0!important;align-items:center!important;gap:16px}
+.vp-sw > span{display:flex;flex-direction:column;gap:3px;text-align:left}
+.vp-sw b{font-weight:400;font-size:16px}
+.vp-sw em{font-style:normal;font-size:13px;line-height:1.3;color:var(--muted)}
+.vp .vp-row em{font-style:normal}
+.ab .vb-cta{display:flex;flex-direction:column;align-items:center;gap:14px}
+/* who is visiting, one question at a time: progress on top, the answers as full-width rows like the route cards, the chosen one black */
+.vo-top{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-family:var(--mono);font-size:11px;letter-spacing:.05em}
+.vo-top .vb-ul{font-family:var(--sans);font-size:14px;letter-spacing:0}
+.vo-prog{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:0 0 34px}
+.vo-prog i{height:2px;background:var(--soft)}
+.vo-prog i.on{background:var(--ink)}
+.vo .vo-tx{margin:12px 0 26px;font-size:15px;line-height:1.4}
+.vo h1.vo-q{margin:0 0 22px;font-weight:400;font-size:30px;line-height:1.05;letter-spacing:-.02em}
+.vo-list{display:flex;flex-direction:column;gap:8px}
+.vo-list button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 16px;border:1px solid var(--ink);border-radius:12px;font-size:16px}
+.vo-list button i{width:18px;height:18px;border-radius:50%;border:1px solid var(--ink);flex:none}
+.vo-list button.on{background:var(--ink);color:var(--paper)}
+.vo-list button.on i{border-color:var(--paper);background:var(--paper);box-shadow:inset 0 0 0 4px var(--ink)}
+.vo-go{margin:26px 0 10px!important}
+.vd .vd-seg.two{grid-template-columns:1fr 1fr}
+.vp .vd-seg{margin:18px 0 6px}
+.vp .vp-fill{margin-top:22px;width:100%;border:1px solid var(--ink)!important;border-radius:12px!important;padding:12px 14px 14px!important}
+.vp .vp-fill b{font-size:19px}
+.vp .vp-fill i{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font-style:normal}
+/* who you are, one page: a row per question, the answer on the right (the phone's picker opens on tap) */
+.vo-rows{display:flex;flex-direction:column;margin-top:6px}
+.vo-r{position:relative;display:grid;grid-template-columns:42% 1fr;align-items:center;min-height:54px;border-bottom:1px solid var(--soft);font-size:16px}
+.vo-r > span{color:var(--ink)}
+.vo-r input,.vo-r select{all:unset;box-sizing:border-box;width:100%;height:54px;text-align:right;font-size:16px;color:var(--muted);cursor:pointer}
+.vo-r input{color:var(--ink)}
+.vo-r select{padding-right:18px;text-align-last:right;-webkit-appearance:none;appearance:none}
+.vo-r select.on{color:var(--ink)}
+.vo-r:has(select)::after{content:'';position:absolute;right:2px;top:50%;width:7px;height:7px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.vo .vo-top{justify-content:flex-start}
+.vo-r{grid-template-columns:34% 1fr}
+.vo-r select{line-height:54px;padding-top:0;padding-bottom:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.vo-r input{line-height:54px}
+/* edit profile, the usual way: label above, a box for each field */
+.vo .vo-av{display:flex;justify-content:center;margin:6px 0 22px}
+.vo .vo-av .vp-av{width:84px;height:84px;font-size:32px}
+.vo .vo-f{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.vo .vo-f > span{font-family:var(--sans);font-size:13px;letter-spacing:0;text-transform:none;color:var(--muted)}
+.vo .vo-f input,.vo .vo-f select{all:unset;box-sizing:border-box;width:100%;height:48px;line-height:48px;padding:0 14px;border:1px solid var(--ink);border-radius:12px;font-size:16px;color:var(--ink);background:var(--paper);-webkit-appearance:none;appearance:none}
+.vo .vo-f select{color:var(--muted);padding-right:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vo .vo-f select.on{color:var(--ink)}
+.vo .vo-f:has(select){position:relative}
+.vo .vo-f:has(select)::after{content:'';position:absolute;right:16px;bottom:20px;width:7px;height:7px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);transform:rotate(45deg);pointer-events:none}
+.vo .vo-note{margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
+.vo .vo-go{margin:20px 0 10px!important}
+.vo .vo-f input:focus,.vo .vo-f select:focus{outline:none;box-shadow:inset 0 0 0 1px var(--ink)}.vo .vb-h1.xl{margin-top:8px}
+/* edit profile: back as a plain chevron where the scan sign sits on the other pages */
+.vo-back{all:unset;cursor:pointer;position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:12px;width:44px;height:44px;display:grid;place-items:center;color:var(--ink);z-index:3}
+.vo{padding-top:64px!important}
+.vo .vo-f input.err{box-shadow:inset 0 0 0 1px var(--ink);border-style:dashed}
+.vp .vp-form{padding:0!important;margin-top:18px}
+.vp .vp-form .vo-go{margin-top:8px!important}
+/* "how to read the map": a card to tap, like the routes, the arrow in a black circle */
+.vp-go{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:16px;padding:10px 10px 10px 16px;border:1px solid var(--ink);border-radius:12px;font-size:16px}
+.vp-go i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font-style:normal}
+.vp-go:active{opacity:.6}
+.vp-go + .vb-cta{margin-top:22px}
+/* the curators' route reads at the same size as the others */
+.vb-card.rec b{font-size:inherit!important}
+/* the comment: high in the work's window, a box that asks, so the visitor feels invited to write */
+.vb-note2{margin:22px 0 6px;padding:14px 14px 10px;border:1px solid var(--ink);border-radius:12px}
+.vb-note2 .q{margin:0 0 6px;font-size:19px;line-height:1.15;letter-spacing:-.01em}
+.vb-note2 textarea{all:unset;box-sizing:border-box;display:block;width:100%;min-height:52px;font-size:15px;line-height:1.4;white-space:pre-wrap}
+.vb-note2 textarea::placeholder{color:var(--muted)}
+.vb-note2 .hint{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--soft);font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+/* save the work: a pill with its word, under the title; black once saved */
+.vb-svp{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:12px 0 4px;height:36px;padding:0 16px 0 12px;border:1px solid var(--ink);border-radius:999px;font-size:14px}
+.vb-svp svg{width:16px;height:16px}
+.vb-svp.on{background:var(--ink);color:var(--paper)}
+.vb-svp:active{opacity:.6}
+/* the work's card: a little higher, with dots under it that say it slides to the next work */
+.vb > .vb-wsh{bottom:calc(var(--vb-barh,68px) + 26px)!important;padding-bottom:0!important}
+.vb-wdots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.vb-wdots i{width:5px;height:5px;border-radius:50%;background:var(--ink);opacity:.22;transition:opacity .2s,transform .2s}
+.vb-wdots i.on{opacity:1;transform:scale(1.25)}
+.vb-wdots{margin:8px 0 10px}
+.vb .mapsvg.hallx .hk.dim .ln,.vb .mapsvg.hallx .hk.dim path:not(.hit){opacity:.75!important}.vb .mapsvg.hallx .hk.dim{opacity:1!important}
+/* phone maps: the same line widths as the desktop; the picked work's connections and the route stand out in orange, every other line steps back */
+.vb .vb-stage .mapsvg .lk.mine path:not(.hit),.vb .vb-stage .mapsvg .hk.mine path:not(.hit){opacity:1!important}
+.vb .vb-stage .mapsvg .lk.dim,.vb .vb-stage .mapsvg .hk.dim{opacity:1!important}
+.vb .vb-stage .mapsvg .lk.dim path:not(.hit),.vb .vb-stage .mapsvg .hk.dim path:not(.hit),.vb .mapsvg.hallx .hk.dim .ln{opacity:.28!important}
+.vb .vb-stage .mapsvg.route .lk path:not(.hit){opacity:.28}
+.vb .vb-stage .mapsvg.constellation .lk.mine{opacity:1!important}
+/* the app speaks one typeface: Akzidenz-Grotesk Regular everywhere, labels and maps included (no mono, no bold) */
+.vb{--mono:'Akzidenz-Grotesk Next','Akzidenz-Grotesk Pro','Akzidenz-Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif;--sans:var(--mono)}
+.vb,.vb *,.vb svg text{font-family:'Akzidenz-Grotesk Next','Akzidenz-Grotesk Pro','Akzidenz-Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif!important;font-weight:400!important;font-style:normal}
+.vb b,.vb strong,.vb th,.vb h1,.vb h2,.vb h3{font-weight:400!important}
+/* one scale for the app: labels 11 · small 13 · text 16 · card titles 19 (the same kind of thing is always the same size) */
+.vb .vb-lab,.vb .vb-place,.vb .vp-lab,.vb .vd-sum,.vb .vb-wrl,.vb .vb-wrl *,.vb .vb-list .vb-card em,.vb .vb-list .vb-card .vb-rec,.vb .vb-note2 .hint,.vb .vb-seg.sm button,.vb .vb-ext a,.vb .vb-wc .no,.vb .vb-wc .here{font-size:11px!important;letter-spacing:.04em}
+.vb .vb-list .vb-card b,.vb .vb-list .vb-card.rec b{font-size:19px!important;line-height:1.15}
+.vb .vd-c b{font-size:19px!important}
+.vb .vb-wc .rec,.vb .vb-by,.vb .vb-tot,.vb .vb-cta .vb-ul,.vb .vp .vb-ul{font-size:13px!important}
+.vb .vb-sub,.vb .vb-txt p,.vb .vb-blk p{font-size:16px!important;line-height:1.4}
+.vb .vb-quote p{font-size:18px!important;line-height:1.3}
+.vb .vy-sq{font-size:11px!important}.vb .vp-id b{font-size:19px!important}
+.vd .vd-share{display:flex;justify-content:flex-start;margin-top:18px}
+.vb-wp-h .vb-svp{position:absolute;top:10px;left:16px;margin:0;z-index:3;background:var(--paper)}.vb-wp-h .vb-svp.on{background:var(--ink)}
+.vb-wp-h .vb-svp.ico,.vb-wp-h .vb-svp.ico.on{width:40px;height:40px;padding:0;border:0;background:transparent;color:var(--ink);justify-content:center;top:6px;left:8px}.vb-wp-h .vb-svp.ico svg{width:20px;height:20px}
+/* the card's image runs the full height of the text, from the work's number to the bottom of the button */
+.vb .vb-wc{grid-template-columns:104px 1fr!important;align-items:stretch!important}
+.vb .vb-wc > img{width:100%!important;height:100%!important;min-height:0;align-self:stretch!important;aspect-ratio:auto!important;object-fit:cover}
+.vb .vb-wc .tx{display:flex;flex-direction:column}
+.vb .vb-wc .tx .ac{margin-top:auto}
+/* opening a work: the window unfolds upward out of the card that was tapped (a clip, no layout change, so nothing jumps); the card's content fades as the window's arrives */
+.vb .vb-wpanel.grow{animation:none!important}
+.vb .vb-wpanel.grow.clip{animation:vbUnfold .46s cubic-bezier(.22,1,.36,1) both!important;will-change:clip-path}
+.vb .vb-wpanel.grow.soft{animation:vbSoft .28s ease-out both!important}
+.vb .vb-wpanel.grow .vb-main,.vb .vb-wpanel.grow .vb-wp-h{animation:none!important}
+.vb .vb-wpanel.grow.clip .vb-wp-h,.vb .vb-wpanel.grow.clip .vb-main{animation:vbRise .3s cubic-bezier(.22,1,.36,1) .06s both!important}
+.vb .vb-wpanel.grow.soft .vb-wp-h,.vb .vb-wpanel.grow.soft .vb-main{animation:none!important}
+@keyframes vbUnfold{from{clip-path:inset(var(--gt,60%) var(--gr,0) var(--gb,0) var(--gl,0) round 16px)}to{clip-path:inset(0 0 0 0 round 16px)}}
+@keyframes vbRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes vbSoft{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* the outline travels with the clip, so the edge that unfolds always has its line */
+.vb .vb-wpanel.grow.clip{border-color:transparent!important}
+.vb .vb-wpanel.grow.clip::after{content:'';position:absolute;pointer-events:none;z-index:6;border:1px solid var(--ink);border-radius:16px;top:0;right:0;bottom:0;left:0;animation:vbUnfoldL .46s cubic-bezier(.22,1,.36,1) both}
+@keyframes vbUnfoldL{from{top:var(--gt,60%);right:var(--gr,0);bottom:var(--gb,0);left:var(--gl,0)}to{top:0;right:0;bottom:0;left:0}}
+/* the card names the route at the top, then the work: number, artist, title, and the theme it speaks to (the word its connections share) */
+.vb .vb-wc .tx .kw{margin:6px 0 0;font-size:13px;line-height:1.3;color:var(--ink);opacity:.62;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vb .vb-wc .tx .wt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* a more compact card, so the map gets the room: smaller image and title, a lower button, less air around */
+.vb > .vb-wsh{padding-top:8px!important}
+.vb .vb-wsh-h{padding:0 8px 6px 12px!important}
+.vb .vb-wc{grid-template-columns:84px 1fr!important;gap:10px!important;margin-left:12px!important}
+.vb .vb-wc h3{font-size:17px!important;line-height:1.1!important}
+.vb .vb-wc .tx .wt{font-size:13px!important;-webkit-line-clamp:1!important}
+.vb .vb-wc .tx .kw{margin-top:3px;font-size:12px;-webkit-line-clamp:1}
+.vb .vb-wc .tx .ac{padding-top:10px!important;margin-top:auto!important}
+.vb .vb-wc .vb-btn.sm{min-height:0!important;height:36px!important;padding-top:0!important;padding-bottom:0!important;display:inline-flex;align-items:center;justify-content:center}
+.vb .vb-wc .vb-sv{width:36px!important;height:36px!important}
+.vb .vb-wdots{margin:6px 0 7px!important}
+.vb .vb-wc .no .here{color:var(--ink)!important;opacity:.55}
+/* each card fills the track exactly, so the next one never peeks in at the edge */
+.vb .vb-wtrack{scroll-snap-type:x mandatory}
+.vb .vb-wc{flex:0 0 100%!important;width:100%!important;min-width:100%!important;max-width:100%!important;margin:0!important;padding:0 12px!important;box-sizing:border-box!important;scroll-snap-align:start}
+/* the route is marked by an asterisk, the project's own sign, in ink */
+.vb .vb-wsh-h .vb-rdot{width:11px!important;height:11px!important;background:none!important;border-radius:0!important;position:relative;display:inline-block;flex:none;margin-right:8px;vertical-align:-1px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17' stroke='%230b0b0b' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E")!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
+.vb .vb-wsh-h .vb-wrl{display:inline-flex;align-items:center}
+/* the route is named in its own colour, with no mark beside it */
+.vb .vb-wsh-h .vb-rdot{display:none!important}
+.vb .vb-wsh-h .vb-wrl{color:var(--accent)!important}
+/* the scan screen: its line centred over the frame */
+.vb .vb-scan .vb-sh{text-align:center!important;margin-left:auto!important;margin-right:auto!important;align-self:center}
+/* the saved asterisk: white strokes on the black disc, whatever colour paths take elsewhere */
+/* every round icon button centres its drawing exactly, with no text metrics involved */
+.vb .vb-qr{display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;line-height:0!important}
+.vb .vb-qr svg{display:block;flex:none}
+.mapsvg .rt-l:not(.rt-done):not(.rt-nx):not(.rt-fut){opacity:1}
+.vb .vcf{display:inline-block;line-height:inherit}
+/* the "you are here" of the introduction pulses exactly as it does on the app's map */
+.ia-here .vi-here{fill:none;stroke:var(--accent);stroke-width:1.4}
+.ia-here .vi-here.p.s{animation:viHereS 2.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.ia-here .vi-here.p.s{animation:none;opacity:0}}
+/* round arrow buttons: the drawn arrow sits in the exact centre */
+.vb .vp-go i,.vb .vb-go .ar,.vb .vb-list .vb-card .vb-row > i,.vb .vb-q button{display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;text-indent:0!important;letter-spacing:0!important;line-height:0!important;transform:none!important}
+.vb .vb-arr{display:block;flex:none}
+/* the ticker's asterisk is drawn thin, like the desktop's, and sits on the middle of the capitals */
+.vb .vy-sq{align-items:center!important}
+.vb .vy-as{font-size:0!important;line-height:0!important;transform:none!important;display:inline-flex!important;align-items:center;justify-content:center;width:10px;height:10px;flex:none;align-self:center}
+.vb .vy-as svg{display:block}
+/* the save asterisk, as on the desktop map: an orange ring when not saved, an orange disc once saved; centred on the button beside it */
+.vb svg.vb-sva circle{fill:none!important;stroke:var(--accent)!important}
+.vb svg.vb-sva path{stroke:var(--ink)!important;fill:none!important}
+.vb svg.vb-sva.on circle{fill:var(--accent)!important;stroke:none!important}
+.vb svg.vb-sva.on path{stroke:var(--paper)!important}
+.vb .vb-wc .vb-sv,.vb .vb-wc .vb-sv.on{width:36px!important;height:36px!important;padding:0!important;border:0!important;background:transparent!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;align-self:center;flex:none}
+.vb .vb-wc .vb-sv svg{width:34px!important;height:34px!important;display:block}
+.vb .vb-wc .ac{display:flex!important;align-items:center!important;justify-content:space-between}
+.vb .vb-wp-h .vb-svp.ico svg{width:30px!important;height:30px!important;display:block}
+.vb .vb-wp-h .vb-svp.ico,.vb .vb-wp-h .vb-svp.ico.on{display:flex!important;align-items:center;justify-content:center}
+/* the desktop badge asterisk, in the app: outline orange = not yet, filled orange = done (saved) */
+.vb svg.vb-sva path{fill:none!important;stroke:var(--accent)!important;stroke-width:1.1!important;stroke-linejoin:miter}
+.vb svg.vb-sva.on path{fill:var(--accent)!important;stroke:var(--accent)!important}
+.vb .vb-wc .vb-sv svg{width:26px!important;height:26px!important}
+.vb .vb-wp-h .vb-svp.ico svg{width:24px!important;height:24px!important}
+.vb .vy-as{width:11px!important;height:11px!important}
+.vb .vy-as svg path{fill:var(--accent)!important;stroke:none!important}
+.vb svg.vb-sva:not(.on) path,.vb .vb-sv svg.vb-sva:not(.on) path,.vb .vb-svp svg.vb-sva:not(.on) path{fill:none!important;stroke:var(--accent)!important;stroke-width:1.1!important}
+/* the diary's folders: exhibitions as cards with a cover of their works, collections as three small folders side by side */
+.vb .vd-home .vb-lab{margin:22px 0 10px}
+.vb .vd-fold{display:flex;flex-direction:column;gap:10px}
+.vb .vd-f{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:stretch;padding:10px;border:1px solid var(--ink);border-radius:12px}
+.vb .vd-f.next{cursor:default;border-style:dashed;border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
+.vb .vd-f.next .vd-cov{border:1px dashed color-mix(in srgb,var(--ink) 30%,transparent);background:none}
+.vb .vd-f.next em{font-size:13px;opacity:.55;align-self:center}
+.vb .vd-cov{width:84px;height:84px;border-radius:8px;overflow:hidden;display:grid;gap:2px;background:var(--soft,#e6e4de)}
+.vb .vd-cov.n2{grid-template-columns:1fr 1fr}.vb .vd-cov.n3{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.vb .vd-cov.n3 img:first-child{grid-row:span 2}.vb .vd-cov.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.vb .vd-cov img{width:100%;height:100%;object-fit:cover;display:block;min-height:0}
+.vb .vd-f .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vb .vd-f b{font-size:19px;line-height:1.1;text-transform:uppercase}
+.vb .vd-f em,.vb .vd-f i{font-style:normal;font-size:13px;line-height:1.3}
+.vb .vd-f i{opacity:.62}
+.vb .vd-f small{margin-top:auto;font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.55}
+.vb .vd-mfs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vb .vd-mf{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 10px 10px;border:1px solid var(--ink);border-radius:12px;min-height:92px;position:relative}
+.vb .vd-mf::before{content:'';position:absolute;top:-1px;left:10px;width:34%;height:6px;border:1px solid var(--ink);border-bottom:0;border-radius:6px 6px 0 0;transform:translateY(-5px);background:var(--paper)}
+.vb .vd-mf .ic{display:flex;width:22px;height:22px;align-items:center;justify-content:center}
+.vb .vd-mf .ic svg{width:20px;height:20px}
+.vb .vd-mf b{font-size:13px;line-height:1.2;text-transform:uppercase;letter-spacing:.02em;margin-top:auto}
+.vb .vd-mf em{font-style:normal;font-size:11px;opacity:.6}
+.vb .vd-home .vd-mfs{margin-top:14px}
+.vb .vd-bk{display:inline-flex!important;align-items:center;gap:6px}
+.vb .vd-sub{margin:-4px 0 14px;font-size:13px;opacity:.62}
+/* the profile as a light list, not boxes: each line a label on the left and its answer on the right, a hairline between them; the select opens from the whole line */
+.vo.vp-form{border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent);margin-top:6px}
+.vo .vo-f{display:grid!important;grid-template-columns:auto 1fr;align-items:center;gap:16px;min-height:54px;margin:0!important;padding:0!important;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);position:relative}
+.vo .vo-f > span{font-size:16px!important;color:var(--ink)!important;white-space:nowrap}
+.vo .vo-f input,.vo .vo-f select{height:54px!important;line-height:54px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;text-align:right;text-align-last:right;font-size:16px;box-shadow:none!important}
+.vo .vo-f input::placeholder{color:var(--muted);opacity:1}
+.vo .vo-f select{color:var(--muted);padding-right:20px!important}
+.vo .vo-f select.on{color:var(--ink)}
+.vo .vo-f:has(select)::after{right:2px!important;bottom:auto!important;top:50%;width:6px!important;height:6px!important;margin-top:-5px;opacity:.55}
+.vo .vo-f input:focus,.vo .vo-f select:focus{box-shadow:none!important}
+.vo .vo-f:focus-within{border-bottom-color:var(--ink)}
+.vo .vo-f input.err{border:0!important;box-shadow:none!important}
+.vo .vo-f:has(input.err){border-bottom:1px dashed var(--accent)}
+.vo .vo-go{margin-top:22px}
+/* secondary text in a solid muted colour, never by fading: faded text reads as a lighter weight. One weight everywhere: Regular */
+.vb .vb-wc .no .here,.vb .vd-f.next em,.vb .vd-f i,.vb .vd-f small,.vb .vd-mf em,.vb .vd-sub,.vb .vb-wc .tx .kw,.vb .vb-go .pl,.vb .vb-go .nm i{opacity:1!important;color:var(--muted)!important}
+.vb,.vb *{-webkit-font-smoothing:auto!important;-moz-osx-font-smoothing:auto!important;font-synthesis:none}
+/* every "back" reads as a back: a chevron before the word, and a bigger tap area */
+.vb .vb-back{display:inline-flex!important;align-items:center;gap:7px;padding:10px 12px 10px 0;margin:4px 0 0!important;font-size:12px}
+.vb .vb-back:not(.vd-bk)::before{content:'';flex:none;width:7px;height:7px;border-left:1.4px solid currentColor;border-bottom:1.4px solid currentColor;transform:translateX(2px) rotate(45deg);box-sizing:border-box}
+.vb .vd-bk svg{width:12px;height:12px}
+/* leaving a route: an Exit next to the count, then a small sheet to keep what was done or not */
+.vb .vb-wsr{display:inline-flex;align-items:center;gap:12px}
+.vb .vb-wex{all:unset;cursor:pointer;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:4px 10px;border:1px solid var(--ink);border-radius:999px;line-height:1.2}
+.vb .vb-xq{position:fixed;inset:0;z-index:60;background:rgba(11,11,11,.35);display:flex;align-items:flex-end;justify-content:center;animation:vbSoft .25s ease-out both}
+.vb .vb-xqc{width:100%;max-width:520px;box-sizing:border-box;background:var(--paper);border-radius:18px 18px 0 0;padding:24px 18px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.vb .vb-xqc h2{margin:0;font-size:24px;line-height:1.05;text-transform:uppercase;font-weight:400}
+.vb .vb-xqc p{margin:0 0 8px;font-size:16px;line-height:1.35}
+.vb .vb-xqc .vb-btn{width:100%}
+.vb .vb-askx{all:unset;cursor:pointer;text-align:center;padding:12px 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+/* routes in the Diary, complete or left halfway */
+.vb .vd-rl{margin:18px 0 8px}
+.vb .vd-rs{display:flex;flex-direction:column;gap:8px}
+.vb .vd-r{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--ink);border-radius:12px}
+.vb .vd-r b{font-size:17px;line-height:1.1;text-transform:uppercase}
+.vb .vd-r em{font-style:normal;font-size:13px;color:var(--muted)}
+.vb .vd-rp{display:flex;gap:3px;margin:4px 0 2px}
+.vb .vd-rp i{flex:1;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 15%,transparent)}
+.vb .vd-rp i.on{background:var(--accent)}
+.vb .vd-rn{font-style:normal;font-size:12px;color:var(--muted);line-height:1.35}
+.vb.vb-askroot{position:fixed;inset:0;z-index:1000;display:block;background:none}
+.vb.vb-askroot .vb-xq{position:absolute;inset:0;z-index:1}
+/* the Exit of a route, clearly a button */
+.vb .vb-strip button[data-vrexit]{all:unset;cursor:pointer;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:5px 12px;border:1px solid currentColor;border-radius:999px;line-height:1.2}
+.vo.vp-form{border-top:0!important;margin-top:14px!important}
+/* one line for the whole app: 1px, in ink, as the section rules in Settings */
+.vb .vo .vo-f{border-bottom:1px solid var(--ink)!important}
+.vb .hint{border-color:var(--ink)!important}
+.vb hr{border:0;border-top:1px solid var(--ink)}
+/* the work card, with room to breathe: count on the right, steady gaps between the lines, dots away from the button */
+.vb .vb-wsh-h{display:flex!important;align-items:center;justify-content:space-between;padding:4px 16px 12px 16px!important}
+.vb .vb-wsr{margin-left:auto}
+.vb .vb-wc{padding:0 16px!important;gap:14px!important}
+.vb .vb-wc .tx .no{margin:0 0 6px!important}
+.vb .vb-wc h3{margin:0 0 5px!important}
+.vb .vb-wc .tx .wt{margin:0!important}
+.vb .vb-wc .tx .kw{margin:3px 0 0!important}
+.vb .vb-wc .tx .ac{padding-top:14px!important;gap:12px}
+.vb .vb-wdots{margin:12px 0 10px!important}
+/* settings: more air between the lines and between the groups */
+.vb .vp-lab{margin:30px 0 4px!important;padding-bottom:8px}
+.vb .vp-lab:first-of-type{margin-top:22px!important}
+.vb .vp-grp .vp-sw,.vb .vp-grp .vp-row{padding:14px 0!important;gap:18px}
+.vb .vp-sw span{display:flex;flex-direction:column;gap:4px}
+.vb .vp-sw em{line-height:1.35}
+.vb .vp-go{margin-top:26px!important}
+.vb .vb-cta{margin-top:18px}
+.vb .vd-seg.two{margin-bottom:8px}
+.vb .vd-seg.two{margin-bottom:24px!important}.vb .vd-seg.two ~ .vp-lab:first-of-type,.vb .vd-seg.two + .vp-lab{margin-top:0!important}
+/* the card more compact again, with a wider image */
+.vb .vb-wsh-h{padding:2px 14px 8px 14px!important}
+.vb .vb-wc{grid-template-columns:118px 1fr!important;padding:0 14px!important;gap:12px!important}
+.vb .vb-wc .tx .no{margin:0 0 3px!important}
+.vb .vb-wc h3{margin:0 0 3px!important}
+.vb .vb-wc .tx .kw{margin:1px 0 0!important}
+.vb .vb-wc .tx .ac{padding-top:10px!important;gap:10px}
+.vb .vb-wdots{margin:9px 0 8px!important}
+/* the whole exhibition as a constellation: the hall's clip (made for the plan) must not cut the turned drawing */
+.mapsvg.v3d [clip-path],.mapsvg.constellation [clip-path]{clip-path:none!important}
+/* map lines and signs always at full opacity: what recedes is drawn in a solid grey, so crossings don't darken */
+.vb .mapsvg .lk,.vb .mapsvg .hk,.vb .mapsvg .node,.vb .mapsvg .hn,.vb .mapsvg .xa,
+.vb .mapsvg .lk *,.vb .mapsvg .hk *,.vb .mapsvg .node *:not(.vi-here),.vb .mapsvg .hn *:not(.vi-here),.vb .mapsvg .xa *{opacity:1!important;stroke-opacity:1!important;fill-opacity:1!important}
+.vb .mapsvg .lk:not(.mine) path.ln,.vb .mapsvg .hk.dim path.ln,.vb .mapsvg .hk.dim circle.ln{stroke:color-mix(in srgb,var(--ink) 30%,var(--paper))!important}
+.vb .mapsvg .node.dim .hub,.vb .mapsvg .hn.dim .hub,.vb .mapsvg .node.dim line,.vb .mapsvg .hn.dim line,.vb .mapsvg .node.dim path,.vb .mapsvg .hn.dim path,.vb .mapsvg .xa path.ln{stroke:color-mix(in srgb,var(--ink) 60%,var(--paper))!important}
+.vb .mapsvg .node.dim text,.vb .mapsvg .hn.dim text{fill:color-mix(in srgb,var(--ink) 60%,var(--paper))!important}
+.vb .va-stage .mapsvg .lk.dim,.vb .va-stage .mapsvg .node.dim,.vb .mapsvg.hallx .hk.dim .ln,.vb .mapsvg.hallx .hk.dim path:not(.hit),.vb .vb-stage .mapsvg .lk.dim path:not(.hit),.vb .vb-stage .mapsvg .hk.dim path:not(.hit),.vb .vb-stage .mapsvg .hk.dim circle,.vb .vb-stage .mapsvg.route .lk path:not(.hit),.vb .vb-stage .mapsvg .lk path,.vb .vb-stage .mapsvg .xa,.vb .vb-stage .mapsvg .node.dim *,.vb .vb-stage .mapsvg .hn.dim,.vb .vb-stage .mapsvg .hn.dim *{opacity:1!important}
+.vb .vb-stage .mapsvg .lk.dim path.ln:not(.hit),.vb .vb-stage .mapsvg .lk:not(.mine) path.ln:not(.hit),.vb .vb-stage .mapsvg .hk.dim path.ln:not(.hit),.vb .vb-stage .mapsvg .hk.dim circle.ln{stroke:color-mix(in srgb,var(--ink) 30%,var(--paper))!important}
+.vb .mapsvg [clip-path="url(#hallclip)"]{clip-path:none!important}
+/* introduction: every slide built the same way, drawing of a fixed height, title on two lines, text below, so all start at the same point; the dimming covers the whole screen, header included */
+.vi-intro{top:0!important;bottom:0!important}
+.vi-track{align-items:flex-start!important}
+.vi-slide{display:flex!important;flex-direction:column;justify-content:flex-start!important}
+.vi-slide .vi-pic{flex:none!important;height:150px!important;min-height:150px!important;max-height:150px!important}
+.vi-slide .vi-pic svg{width:100%;height:100%}
+.vi-slide h2{min-height:2.04em!important;display:flex;align-items:flex-start}
+.vi-slide .vi-itx{min-height:6.6em}
+.vb a.vp-go{text-decoration:none;color:inherit}.vb .vp-site{margin-top:10px!important}
+/* the diary reminds a guest, at the top, that it is kept only with an account */
+.vb .vd-gate{display:flex;flex-direction:column;gap:12px;margin:6px 0 18px;padding:14px 16px;border:1px solid var(--ink);border-radius:12px}
+.vb .vd-gate p{margin:0;font-size:15px;line-height:1.35}
+.vb .vd-gate b{font-weight:400}
+.vb .vd-gate .vb-btn{align-self:flex-start;flex:none;width:auto;padding:0 18px;min-height:40px}
+/* the dots of the works sit outside the card, in the gap between the card and the bar below */
+.vb > .vb-wsh{overflow:visible!important;padding-bottom:12px!important}
+.vb > .vb-wsh .vb-wdots{position:absolute!important;left:0;right:0;top:calc(100% + 9px);margin:0!important;display:flex;justify-content:center}

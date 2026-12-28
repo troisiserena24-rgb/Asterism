@@ -92,6 +92,7 @@ window.AST_SIM = {
     ['Arsenale · Sale d’Armi · Spazio 7', 'Philip Aguirre y Otegui'], ['Arsenale · Sale d’Armi · Spazio 8', 'rana elnemr'], ['Arsenale · Sale d’Armi · Spazio 9', 'Uriel Orlow'],
     ['Arsenale · Sale d’Armi · Spazio 10', 'Victoria-Idongesit Udondian'], ['Arsenale · Sale d’Armi · Spazio 11', 'Laurie Anderson'], ['Arsenale · Sale d’Armi · Spazio 13', 'Mmakgabo Mmapula Helen Sebidi'],
     ['Arsenale · Sale d’Armi · Spazio 15', 'Carsten Höller'], ['Arsenale · Sale d’Armi · Spazio 16', 'Wardha Shabbir']];
+  window.AST_GUIDE = GUIDE; // the rooms and their artists, for the visitor's page on the exhibition
   const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+e\s+/g, ' + ');
   // the alberatura writes a few names differently from the guide
   const ALIAS = { 'bonnie devina': 'bonnie devine', 'alice maher + rachel fallon': 'alice maher + rachel fallon' };
@@ -116,6 +117,17 @@ window.AST_SIM = {
       const mates = T.works.filter(o => o.core === w.core && !o.s2 && o.a !== w.a).sort((x, y) => (deg[x.a] || 0) - (deg[y.a] || 0));
       let n = 0; for (const o of mates) { if (n >= 2) break; if (has(w.a, o.a)) { n++; continue; } const s = SHARE[w.core] || ['theme', '', ''];
         out.push([w.a, o.a, s[0], 'affinity', 2, s[1], s[2]]); deg[w.a] = (deg[w.a] || 0) + 1; deg[o.a] = (deg[o.a] || 0) + 1; n++; } });
+    // SIMULATED: the whole Arsenale · Corderie is drawn as one map, so every work there gets at least two connections inside the Corderie
+    // (works of the same core first, then the nearest rooms), not only towards the Giardini
+    const R = w => window.AST_SIM_ROOM(w.a), cor = w => !w.s2 && /Corderie/.test(R(w)), num = w => +((R(w).match(/Sala (\d+)/) || [])[1] || 0), C = T.works.filter(cor), cd = {};
+    const inC = n => C.some(w => w.a === n);
+    [...L, ...out].forEach(l => { if (inC(l[0]) && inC(l[1])) { cd[l[0]] = (cd[l[0]] || 0) + 1; cd[l[1]] = (cd[l[1]] || 0) + 1; } });
+    C.forEach(w => { if ((cd[w.a] || 0) >= 2) return;
+      const mates = C.filter(o => o.a !== w.a && !has(w.a, o.a) && !L.some(l => (l[0] === w.a && l[1] === o.a) || (l[1] === w.a && l[0] === o.a)))
+        .sort((x, y) => ((x.core === w.core ? 0 : 10) + Math.abs(num(x) - num(w)) + (cd[x.a] || 0) * .5) - ((y.core === w.core ? 0 : 10) + Math.abs(num(y) - num(w)) + (cd[y.a] || 0) * .5));
+      for (const o of mates) { if ((cd[w.a] || 0) >= 2) break; const same = o.core === w.core, sh = SHARE[same ? w.core : o.core] || ['theme', '', ''];
+        out.push([w.a, o.a, same ? sh[0] : 'place', 'affinity', same ? 2 : 1, same ? sh[1] : 'Neighbouring rooms of the Corderie', same ? sh[2] : 'Sale vicine delle Corderie']);
+        cd[w.a] = (cd[w.a] || 0) + 1; cd[o.a] = (cd[o.a] || 0) + 1; } });
     return out;
   };
 })();
