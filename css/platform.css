@@ -3857,3 +3857,8 @@ body[data-page="map"] .hx-list{flex:none;margin:8px 24px 72px 238px;display:grid
 body[data-page="map"] .mcanvas .mapsvg{flex:none!important;height:max(420px,calc(100vh - 300px))!important}
 body[data-page="map"] .hx-list{margin-top:0}
 body[data-page="map"] .mcanvas .mapsvg.hallx:not(.roomx){height:clamp(320px,calc((100vw - 280px) / 3),calc(100vh - 300px))!important}
+/* the list stays a quiet key under the map: smaller than the map's own labels would suggest, the map takes the room */
+body[data-page="map"] .mcanvas .mapsvg.hallx:not(.roomx){height:clamp(360px,calc((100vw - 280px) / 2.3),calc(100vh - 260px))!important}
+body[data-page="map"] .hx-list{grid-template-columns:repeat(var(--cols),minmax(0,150px));column-gap:20px;margin-bottom:56px}
+.hx-list .hx-h{font-size:10.5px;margin-bottom:6px;padding-bottom:4px}
+.hx-list li{font-size:11.5px;line-height:1.3;padding:1px 0;grid-template-columns:20px 1fr}
