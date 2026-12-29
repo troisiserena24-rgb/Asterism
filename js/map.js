@@ -965,7 +965,7 @@ window.ASTMAP = (() => {
       const v = b.dataset.mz;      if (v === '0') { ZM.z = 1; ZM.x = 0; ZM.y = 0; zApply(root); } else zTo(root, ZM.z * (v === '+' ? 1.5 : 1 / 1.5));
     }, true);
     root.addEventListener('wheel', e => {
-      if (!e.target.closest('.mcanvas .mapsvg')) return; e.preventDefault();
+      if (!e.target.closest('.mcanvas .mapsvg')) return; if (!e.ctrlKey && !e.metaKey && document.documentElement.scrollHeight > innerHeight + 4) return; e.preventDefault();
       zTo(root, ZM.z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY);
     }, { passive: false });
     root.addEventListener('pointerdown', e => {
