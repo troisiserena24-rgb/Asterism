@@ -393,6 +393,8 @@ window.ASTMAP = (() => {
       // on the phone the connections run straight from work to work, as in the constellation
       const LIN = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], dd = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, cut = Math.min(.45, 9 * ss / dd);
       const CR = CIR[l.id]; let cmid = null, cY = 0;
+      // the same small step all along the line, so the wavy and the double lines stay regular on the curves
+      const even = pts0 => { const st = 1.2 * sc, r2 = [pts0[0]]; let acc = 0; for (let i = 1; i < pts0.length; i++) { let [ax, ay] = pts0[i - 1]; const [bx, by] = pts0[i]; let d = Math.hypot(bx - ax, by - ay); while (acc + d >= st) { const t = (st - acc) / d; ax += (bx - ax) * t; ay += (by - ay) * t; r2.push([ax, ay]); d = Math.hypot(bx - ax, by - ay); acc = 0; } acc += d; } r2.push(pts0[pts0.length - 1]); return r2; };
       const cirPts = () => { const A0 = P[l.a] === p ? CR.pa : CR.pb, B0 = P[l.a] === p ? CR.pb : CR.pa, upS = CR.up ? -1 : 1, edge = CR.up ? ELB.y0 - 4 * sc : ELB.y1 + 4 * sc, y = edge + upS * (14 * sc + CR.k * 7.5 * sc); cY = y;
         const r = Math.min(28 * sc, Math.abs(B0 - A0) / 2, Math.abs(y - p[1]) * .8, Math.abs(y - q[1]) * .8), ya = p[1] + Math.sign(y - p[1]) * 26 * ss, yb = q[1] + Math.sign(y - q[1]) * 26 * ss, out = [], seg = (a, b) => { const m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (3 * sc))); for (let i = 0; i < m; i++) out.push([a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m]); };
         const ease = (a, b) => { const m = 14, h = (b[1] - a[1]) / 2; for (let i = 0; i < m; i++) { const t = i / m, u = 1 - t; out.push([u * u * u * a[0] + 3 * u * u * t * a[0] + 3 * u * t * t * b[0] + t * t * t * b[0], u * u * u * a[1] + 3 * u * u * t * (a[1] + h) + 3 * u * t * t * (b[1] - h) + t * t * t * b[1]]); } }; const arcP = (cx, cy, a0, a1) => { for (let i = 0; i < 12; i++) { const t = a0 + (a1 - a0) * i / 12; out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
@@ -400,7 +402,7 @@ window.ASTMAP = (() => {
         if (PLAN_ARCS) { // the soft arcs of before, each on its own height, so two never lie on top of each other
           const E = edge, C = E + (y - E) / .75; seg([A0, ya], [A0, E]); const na = Math.max(24, Math.round(Math.abs(B0 - A0) / (3 * sc)));
           for (let i = 0; i < na; i++) { const t = i / na, u = 1 - t; out.push([u * u * u * A0 + 3 * u * u * t * A0 + 3 * u * t * t * B0 + t * t * t * B0, u * u * u * E + 3 * u * u * t * C + 3 * u * t * t * C + t * t * t * E]); }
-          seg([B0, E], [B0, yb]); ease([B0, yb], [q[0], q[1]]); out.push([q[0], q[1]]); cmid = [(A0 + B0) / 2, y]; return out; }
+          seg([B0, E], [B0, yb]); ease([B0, yb], [q[0], q[1]]); out.push([q[0], q[1]]); cmid = [(A0 + B0) / 2, y]; return even(out); }
         seg([A0, ya], [A0, y - upS * r]);
         // corner from going up (or down) to going sideways, then the track, then the corner back towards the other work
         if (r > .2) { arcP(A0 + dir * r, y - upS * r, dir > 0 ? Math.PI : 0, dir > 0 ? (upS < 0 ? 1.5 * Math.PI : .5 * Math.PI) : (upS < 0 ? -.5 * Math.PI : .5 * Math.PI)); seg([A0 + dir * r, y], [B0 - dir * r, y]); arcP(B0 - dir * r, y - upS * r, upS < 0 ? -.5 * Math.PI : .5 * Math.PI, dir > 0 ? 0 : (upS < 0 ? -Math.PI : Math.PI)); }
@@ -410,7 +412,7 @@ window.ASTMAP = (() => {
       const nrm = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / dl, (b[0] - a[0]) / dl]; };
       const pl = off => pts.map((pt, i) => { const [nx, ny] = nrm(i), o = off(i); return (i ? 'L' : 'M') + f1(pt[0] + nx * o) + ',' + f1(pt[1] + ny * o); }).join(' ');
       let len = 0; const cum = pts.map((pt, i) => (len += i ? Math.hypot(pt[0] - pts[i - 1][0], pt[1] - pts[i - 1][1]) : 0));
-      const d = cat === 'materia' ? pl(() => 1.1 * ls) + ' ' + pl(() => -1.1 * ls) : cat === 'gesto' ? pl(i => Math.sin(cum[i] / (5 * sc) * Math.PI * 2) * 1.3 * sc * Math.min(1, cum[i] / (6 * sc), (len - cum[i]) / (6 * sc))) : pl(() => 0);
+      const tap = i => Math.min(1, cum[i] / (10 * sc), (len - cum[i]) / (10 * sc)), d = cat === 'materia' ? pl(i => 1.1 * ls * tap(i)) + ' ' + pl(i => -1.1 * ls * tap(i)) : cat === 'gesto' ? pl(i => Math.sin(cum[i] / (5 * sc) * Math.PI * 2) * 1.3 * sc * Math.min(1, cum[i] / (16 * sc), (len - cum[i]) / (16 * sc))) : pl(() => 0);
       if (!o.straight) maxArc = Math.max(maxArc, cmid ? Math.abs(cY - e0) + 10 * sc : Math.abs(ctl - e0) * .75 + 10 * sc);
       const [mx, my] = o.straight ? LIN(.5) : cmid || B3(.5), sgn = l.type === 'contrast' ? [-1.4, 1.4].map(o => `<path class="ln" stroke-width="${f1(.8 * ss * swk)}" d="M${f1(mx + o * ss)},${f1(my - 3.4 * ss)} L${f1(mx + o * ss)},${f1(my + 3.4 * ss)}"/>`).join('') : `<circle class="ln ring" cx="${f1(mx)}" cy="${f1(my)}" r="${f1(2.6 * ss)}" stroke-width="${f1(.8 * ss * swk)}"/>`;
       const r2 = !!(byArtist(l.a) && byArtist(l.b)), on = lit(l), dim = (focus || fl) && !on, tip = `<title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title>`;
