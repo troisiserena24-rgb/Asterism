@@ -3835,3 +3835,6 @@ input[type=date],input[type=datetime-local],input[type=month]{color-scheme:light
 /* the same in the app: the open work orange with its ring, the works it reaches in ink */
 .vb .mapsvg .node.nb .xa,.vb .mapsvg .hn.nb path,.vb .mapsvg .node.nb .xa path,.vb .mapsvg .hn.nb .xa .ln{stroke:var(--ink)!important}
 .vb .mapsvg .node.nb .xa circle,.vb .mapsvg .hn.nb .xa circle{fill:var(--ink)!important}
+/* the selected work: a still orange ring and one that pulses, as for the scanned work in the app */
+.mapsvg .on > .fp{fill:none!important;stroke:var(--accent)!important;stroke-width:1.2px;vector-effect:non-scaling-stroke;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:viHereS 2.2s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.mapsvg .on > .fp{animation:none;opacity:0}}

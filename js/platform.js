@@ -2683,7 +2683,9 @@ function vbCapFix() { const c = vbCapFix.c || (vbCapFix.c = document.createEleme
   const root = document.querySelector('.vb'); if (root) root.querySelectorAll('.vy-sq > span:not(.vy-as)').forEach(x => { const m = met(getComputedStyle(x)); x.style.display = 'inline-block'; x.style.transform = m ? `translateY(${(m.h / 2 - (m.a - m.d) / 2).toFixed(2)}px)` : ''; });
 }
 // the site redraws parts of its pages by itself (the map, the panels): the labels are centred again after each change
-(() => { let t = 0; const run = () => { t = 0; try { vbCapFix(); } catch (x) {} };
+// on the site's maps the selected work pulses like the work you have scanned in the app: a ring that widens and fades
+function mapPulse() { document.querySelectorAll('.mapsvg .on > .hub').forEach(h => { if (h.closest('.vb') || (h.nextElementSibling && h.nextElementSibling.classList.contains('fp'))) return; const c = h.cloneNode(false); c.setAttribute('class', 'fp'); h.after(c); }); }
+(() => { let t = 0; const run = () => { t = 0; try { vbCapFix(); } catch (x) {} try { mapPulse(); } catch (x) {} };
   const mo = new MutationObserver(() => { if (!t) t = requestAnimationFrame(run); });
   const go = () => { mo.observe(document.body, { childList: true, subtree: true }); run(); };
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
