@@ -3825,11 +3825,6 @@ input[type=date],input[type=datetime-local],input[type=month]{color-scheme:light
 .vb .vb-card .vb-row > em:first-child{white-space:nowrap;flex:none}.vb .vb-card .vb-row > em + em{text-align:right;min-width:0}
 .mapsvg .hx-idx .hx-bg{fill:var(--paper,#F2F1EE);stroke:none}
 /* a work selected on the map: it alone is orange, with a ring around it; the works it reaches stay in ink, only the connections are orange */
-.mapsvg.hsel .hs.nb,.mapsvg.hsel .hx.hs:not(.on){--ink:var(--ink-base,#0B0B0B);--muted:var(--muted-base,#7A5C45)}
-.mapsvg.hsel .hs.nb text,.mapsvg.hsel .hs.nb tspan,.mapsvg.hsel .hx.hs:not(.on) text,.mapsvg.hsel .hx.hs:not(.on) tspan:not(.hx-n){fill:#0B0B0B}
-.mapsvg.hsel .hx.hs:not(.on) .hx-n{fill:var(--muted,#7A5C45)}
-.mapsvg.hsel .hs.nb .ln,.mapsvg.hsel .hs.nb .ar,.mapsvg.hsel .hs.nb .xa path,.mapsvg.hsel .hs.nb .xa line{stroke:#0B0B0B!important}
-.mapsvg.hsel .hs.nb .xa circle{fill:#0B0B0B}
 .mapsvg .hn.on > .hub,.mapsvg .node.on > .hub{fill:none!important;stroke:var(--accent)!important;stroke-width:1.2px;vector-effect:non-scaling-stroke}
 .mapsvg.hsel .on.hs text{font-weight:500}
 /* the same in the app: the open work orange with its ring, the works it reaches in ink */
@@ -3870,3 +3865,4 @@ body[data-page="map"] .mwrap.pon .hx-list{margin-right:404px}
 /* map page, plan: zoom controls at the top right of the drawing, the list ends just above the bottom bar */
 body[data-page="map"] .mzoom{top:16px;bottom:auto}
 body[data-page="map"] .hx-list{margin-bottom:16px}
+.hx-list li.nb,.hx-list li.nb .hx-n{color:var(--accent)}
