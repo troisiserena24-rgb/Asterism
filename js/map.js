@@ -392,8 +392,8 @@ window.ASTMAP = (() => {
       const LIN = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], dd = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, cut = Math.min(.45, 9 * ss / dd);
       const CR = CIR[l.id]; let cmid = null, cY = 0;
       const cirPts = () => { const A0 = P[l.a] === p ? CR.pa : CR.pb, B0 = P[l.a] === p ? CR.pb : CR.pa, upS = CR.up ? -1 : 1, edge = CR.up ? ELB.y0 - 4 * sc : ELB.y1 + 4 * sc, y = edge + upS * (14 * sc + CR.k * 7.5 * sc); cY = y;
-        const r = Math.min(4 * sc, Math.abs(B0 - A0) / 2), ya = p[1] + Math.sign(y - p[1]) * 9 * ss, yb = q[1] + Math.sign(y - q[1]) * 9 * ss, out = [], seg = (a, b) => { const m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (3 * sc))); for (let i = 0; i < m; i++) out.push([a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m]); };
-        const arcP = (cx, cy, a0, a1) => { for (let i = 0; i < 6; i++) { const t = a0 + (a1 - a0) * i / 6; out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
+        const r = Math.min(28 * sc, Math.abs(B0 - A0) / 2, Math.abs(y - p[1]) * .8, Math.abs(y - q[1]) * .8), ya = p[1] + Math.sign(y - p[1]) * 9 * ss, yb = q[1] + Math.sign(y - q[1]) * 9 * ss, out = [], seg = (a, b) => { const m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (3 * sc))); for (let i = 0; i < m; i++) out.push([a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m]); };
+        const arcP = (cx, cy, a0, a1) => { for (let i = 0; i < 12; i++) { const t = a0 + (a1 - a0) * i / 12; out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
         const dir = Math.sign(B0 - A0) || 1; seg([A0, ya], [A0, y - upS * r]);
         // corner from going up (or down) to going sideways, then the track, then the corner back towards the other work
         if (r > .2) { arcP(A0 + dir * r, y - upS * r, dir > 0 ? Math.PI : 0, dir > 0 ? (upS < 0 ? 1.5 * Math.PI : .5 * Math.PI) : (upS < 0 ? -.5 * Math.PI : .5 * Math.PI)); seg([A0 + dir * r, y], [B0 - dir * r, y]); arcP(B0 - dir * r, y - upS * r, upS < 0 ? -.5 * Math.PI : .5 * Math.PI, dir > 0 ? 0 : (upS < 0 ? -Math.PI : Math.PI)); }
