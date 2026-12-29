@@ -370,6 +370,16 @@ window.ASTMAP = (() => {
     // what they share is the shape of the line (theme single, material double, gesture wavy, context dashed), the relation is the sign at its top
     let maxArc = 0; const PAIR = {}; // two works joined more than once (theme and material, say): each arc a little higher, so they do not sit on top of each other
     const ls = o.ls || sc; // the weight of the lines: the hall keeps them thin, so many connections stay readable
+    // like the traces of a circuit: every connection has its own track over or under the hall and its own way out of each work,
+    // so two lines never run on top of each other (they may only cross); the shorter connections run nearer the hall
+    const CIR = {}; if (!o.straight) { const sideOf = l => { const [a, b] = [P[l.a], P[l.b]], hsh = [...String(l.id)].reduce((x, c) => (x * 31 + c.charCodeAt(0)) % 9973, 7); return a[1] < ELB.y && b[1] < ELB.y ? 1 : a[1] > ELB.y && b[1] > ELB.y ? 0 : hsh % 2 === 0 ? 1 : 0; };
+      const GAP = 8 * sc;
+      [1, 0].forEach(up => { const ls2 = L.filter(l => P[l.a] && P[l.b] && sideOf(l) === up).map(l => { const x0 = Math.min(P[l.a][0], P[l.b][0]), x1 = Math.max(P[l.a][0], P[l.b][0]); return { l, x0, x1 }; }).sort((u, v) => (u.x1 - u.x0) - (v.x1 - v.x0) || u.x0 - v.x0);
+        const lanes = []; ls2.forEach(it => { let k = 0; while (lanes[k] && lanes[k].some(o2 => !(it.x1 + GAP < o2.x0 || it.x0 - GAP > o2.x1))) k++; (lanes[k] = lanes[k] || []).push(it); CIR[it.l.id] = { up, k }; });
+        // the ways out of each work: towards the left the inner tracks leave first, towards the right the outer ones, so nothing crosses at the work
+        const at = {}; ls2.forEach(it => [it.l.a, it.l.b].forEach(n => (at[n] = at[n] || []).push(it)));
+        Object.entries(at).forEach(([n, its]) => { const x = P[n][0], left = its.filter(it => (it.l.a === n ? P[it.l.b] : P[it.l.a])[0] < x).sort((u, v) => CIR[u.l.id].k - CIR[v.l.id].k), right = its.filter(it => !left.includes(it)).sort((u, v) => CIR[v.l.id].k - CIR[u.l.id].k), ord = [...left, ...right], pp = 6 * sc;
+          ord.forEach((it, i) => { const c = CIR[it.l.id]; c[n === it.l.a ? 'pa' : 'pb'] = x + (i - (ord.length - 1) / 2) * pp; }); }); }); }
     [...L].sort((x, y) => (lit(x) ? 1 : 0) - (lit(y) ? 1 : 0)).forEach(l => { let [p, q] = [P[l.a], P[l.b]]; if (p[0] > q[0]) [p, q] = [q, p];
       const hsh = [...String(l.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), up = p[1] < ELB.y && q[1] < ELB.y ? true : p[1] > ELB.y && q[1] > ELB.y ? false : hsh % 2 === 0, sg = up ? -1 : 1;
       const pk = [l.a, l.b].sort().join('|'), dup = PAIR[pk] = (PAIR[pk] || 0) + 1;
@@ -380,15 +390,24 @@ window.ASTMAP = (() => {
       const na = Math.max(24, Math.round(dx / (3 * sc))), arc = Array.from({ length: na + 1 }, (_, i) => B3(i / na));
       // on the phone the connections run straight from work to work, as in the constellation
       const LIN = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], dd = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, cut = Math.min(.45, 9 * ss / dd);
-      const NS = Math.max(8, Math.round(dd / (3 * sc))), pts = o.straight ? Array.from({ length: NS + 1 }, (_, i) => LIN(cut + (1 - 2 * cut) * i / NS)) : [...stub([p[0], p[1] + Math.sign(e0 - p[1]) * 9 * ss], [p[0], e0]), ...arc, ...stub([q[0], e0], [q[0], q[1] + Math.sign(e0 - q[1]) * 9 * ss]).slice(1), [q[0], q[1] + Math.sign(e0 - q[1]) * 9 * ss]], n = pts.length - 1, cat = l.cat ? c4(l) : l.c4 || '';
+      const CR = CIR[l.id]; let cmid = null, cY = 0;
+      const cirPts = () => { const A0 = P[l.a] === p ? CR.pa : CR.pb, B0 = P[l.a] === p ? CR.pb : CR.pa, upS = CR.up ? -1 : 1, edge = CR.up ? ELB.y0 - 4 * sc : ELB.y1 + 4 * sc, y = edge + upS * (14 * sc + CR.k * 7.5 * sc); cY = y;
+        const r = Math.min(4 * sc, Math.abs(B0 - A0) / 2), ya = p[1] + Math.sign(y - p[1]) * 9 * ss, yb = q[1] + Math.sign(y - q[1]) * 9 * ss, out = [], seg = (a, b) => { const m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (3 * sc))); for (let i = 0; i < m; i++) out.push([a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m]); };
+        const arcP = (cx, cy, a0, a1) => { for (let i = 0; i < 6; i++) { const t = a0 + (a1 - a0) * i / 6; out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
+        const dir = Math.sign(B0 - A0) || 1; seg([A0, ya], [A0, y - upS * r]);
+        // corner from going up (or down) to going sideways, then the track, then the corner back towards the other work
+        if (r > .2) { arcP(A0 + dir * r, y - upS * r, dir > 0 ? Math.PI : 0, dir > 0 ? (upS < 0 ? 1.5 * Math.PI : .5 * Math.PI) : (upS < 0 ? -.5 * Math.PI : .5 * Math.PI)); seg([A0 + dir * r, y], [B0 - dir * r, y]); arcP(B0 - dir * r, y - upS * r, upS < 0 ? -.5 * Math.PI : .5 * Math.PI, dir > 0 ? 0 : (upS < 0 ? -Math.PI : Math.PI)); }
+        else seg([A0, y], [B0, y]);
+        seg([B0, y - upS * r], [B0, yb]); out.push([B0, yb]); cmid = [(A0 + B0) / 2, y]; return out; };
+      const NS = Math.max(8, Math.round(dd / (3 * sc))), pts = !o.straight && CR && CR.pa != null && CR.pb != null ? cirPts() : o.straight ? Array.from({ length: NS + 1 }, (_, i) => LIN(cut + (1 - 2 * cut) * i / NS)) : [...stub([p[0], p[1] + Math.sign(e0 - p[1]) * 9 * ss], [p[0], e0]), ...arc, ...stub([q[0], e0], [q[0], q[1] + Math.sign(e0 - q[1]) * 9 * ss]).slice(1), [q[0], q[1] + Math.sign(e0 - q[1]) * 9 * ss]], n = pts.length - 1, cat = l.cat ? c4(l) : l.c4 || '';
       const nrm = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / dl, (b[0] - a[0]) / dl]; };
       const pl = off => pts.map((pt, i) => { const [nx, ny] = nrm(i), o = off(i); return (i ? 'L' : 'M') + f1(pt[0] + nx * o) + ',' + f1(pt[1] + ny * o); }).join(' ');
       let len = 0; const cum = pts.map((pt, i) => (len += i ? Math.hypot(pt[0] - pts[i - 1][0], pt[1] - pts[i - 1][1]) : 0));
       const d = cat === 'materia' ? pl(() => 1.1 * ls) + ' ' + pl(() => -1.1 * ls) : cat === 'gesto' ? pl(i => Math.sin(cum[i] / (5 * sc) * Math.PI * 2) * 1.3 * sc * Math.min(1, cum[i] / (6 * sc), (len - cum[i]) / (6 * sc))) : pl(() => 0);
-      if (!o.straight) maxArc = Math.max(maxArc, Math.abs(ctl - e0) * .75 + 10 * sc);
-      const [mx, my] = o.straight ? LIN(.5) : B3(.5), sgn = l.type === 'contrast' ? [-1.4, 1.4].map(o => `<path class="ln" stroke-width="${f1(.8 * ss * swk)}" d="M${f1(mx + o * ss)},${f1(my - 3.4 * ss)} L${f1(mx + o * ss)},${f1(my + 3.4 * ss)}"/>`).join('') : `<circle class="ln ring" cx="${f1(mx)}" cy="${f1(my)}" r="${f1(2.6 * ss)}" stroke-width="${f1(.8 * ss * swk)}"/>`;
+      if (!o.straight) maxArc = Math.max(maxArc, cmid ? Math.abs(cY - e0) + 10 * sc : Math.abs(ctl - e0) * .75 + 10 * sc);
+      const [mx, my] = o.straight ? LIN(.5) : cmid || B3(.5), sgn = l.type === 'contrast' ? [-1.4, 1.4].map(o => `<path class="ln" stroke-width="${f1(.8 * ss * swk)}" d="M${f1(mx + o * ss)},${f1(my - 3.4 * ss)} L${f1(mx + o * ss)},${f1(my + 3.4 * ss)}"/>`).join('') : `<circle class="ln ring" cx="${f1(mx)}" cy="${f1(my)}" r="${f1(2.6 * ss)}" stroke-width="${f1(.8 * ss * swk)}"/>`;
       const r2 = !!(byArtist(l.a) && byArtist(l.b)), on = lit(l), dim = (focus || fl) && !on, tip = `<title>${esc(l.a)} — ${esc(l.b)} · ${esc(lc(l, 'content'))}</title>`;
-      arcs += `<g class="hk${on ? ' on' : ''}${focus && (l.a === focus || l.b === focus) ? ' mine' : ''}${dim ? ' dim' : ''}"${LC(l)}><path class="ln main${cat ? ' c-' + cat : ''}" stroke-width="${f1(1.1 * ls * swk)}" d="${d}"/>${o.straight ? '' : sgn}<path class="hit" data-link="${l.id}" d="${pl(() => 0)}" fill="none" stroke-width="${f1(9 * ss)}">${tip}</path></g>`; });
+      arcs += `<g class="hk${on ? ' on' : ''}${focus && (l.a === focus || l.b === focus) ? ' mine' : ''}${dim ? ' dim' : ''}"${LC(l)}><path class="ln main${cat ? ' c-' + cat : ''}" stroke-width="${f1(1.1 * ls * swk)}" d="${d}"/>${o.straight || !(l.sample || markOn(l.type)) ? '' : sgn}<path class="hit" data-link="${l.id}" d="${pl(() => 0)}" fill="none" stroke-width="${f1(9 * ss)}">${tip}</path></g>`; });
     minY = Math.min(minY, ELB.y0 - maxArc);
     names.forEach(n => { const [x, y] = P[n], inR = !!byArtist(n), on = focus === n, mine = L.some(l => (l.a === n || l.b === n) && lit(l)), dim = (focus || fl) && !on && !mine;
       // the work as in the room's plan: an asterisk with one ray for each of its connections, its number beside it, towards the middle of the hall
@@ -411,7 +430,7 @@ window.ASTMAP = (() => {
     if (o.noIdx) { idx = ''; maxY = ELB.y1 + 10 * sc; minY = top - 4 * sc; } // on the phone's route the plan alone, as large as the screen allows: the connections are in the constellation
     const vx0 = PX0 - 10 * sc, vw2 = PXW + 20 * sc, vy0 = minY - 10 * sc, vh2 = maxY + 20 * sc - vy0;
     const clip = `<defs><clipPath id="hallclip"><rect x="${f1(vx0)}" y="${f1(ELB.y0 - 20 * sc)}" width="${f1(vw2)}" height="${f1(ELB.y1 - ELB.y0 + 44 * sc)}"/></clipPath></defs><g class="hall" clip-path="url(#hallclip)">${bg}</g>`;
-    return `<svg class="mapsvg allx hallx${o.room ? ' roomx' : ''}" viewBox="${f1(vx0)} ${f1(vy0)} ${f1(vw2)} ${f1(vh2)}" role="img" aria-label="${X('Map of Arsenale · Corderie', 'Mappa di Arsenale · Corderie')}">${clip}${rv || arcs}${dots}${idx}</svg>`;
+    return `<svg class="mapsvg allx hallx${o.room ? ' roomx' : ''}" viewBox="${f1(vx0)} ${f1(vy0)} ${f1(vw2)} ${f1(vh2)}" role="img" aria-label="${X('Map of Arsenale · Corderie', 'Mappa di Arsenale · Corderie')}">${clip}${rv || arcs}${dots}${idx ? `<g class="hx-idx">${idx}</g>` : ''}</svg>`;
   }
   // the whole exhibition as a constellation: each core is a small ring of works, the rings sit on a large ellipse (the 3D view starts from the same drawing)
   function allConst(T, names, W2 = 1400, H2 = 900) {
@@ -866,6 +885,11 @@ window.ASTMAP = (() => {
     // the view never leaves the drawing: at the start everything is in the frame, zoomed in you move only within it
     ZM.x = Math.min(Math.max(ZM.x, 0), bw - w); ZM.y = Math.min(Math.max(ZM.y, 0), bh - h);
     s.setAttribute('viewBox', `${bx + ZM.x} ${by + ZM.y} ${w} ${h}`);
+    // the list of works under the plan stays as it is: only the map zooms
+    const ix = s.querySelector('.hx-idx'); if (ix) { const vx = bx + ZM.x, vy = by + ZM.y, z = ZM.z;
+      ix.setAttribute('transform', z === 1 && !ZM.x && !ZM.y ? '' : `translate(${(vx - bx / z).toFixed(2)},${(vy - by / z).toFixed(2)}) scale(${(1 / z).toFixed(5)})`);
+      let bg = ix.querySelector('.hx-bg'); if (!bg) { try { const bb = ix.getBBox(); bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); bg.setAttribute('class', 'hx-bg'); const pd = 14; bg.setAttribute('x', bb.x - pd); bg.setAttribute('y', bb.y - pd); bg.setAttribute('width', bb.width + 2 * pd); bg.setAttribute('height', bb.height + 2 * pd); ix.prepend(bg); } catch (x) {} }
+      if (bg) bg.style.display = z === 1 ? 'none' : ''; }
     const c = root.querySelector('.mcanvas'); c.classList.toggle('zoomed', true);
     const o = root.querySelector('.mzoom [data-mz="0"]'); if (o) o.disabled = ZM.z === 1 && !ZM.x && !ZM.y;
   }

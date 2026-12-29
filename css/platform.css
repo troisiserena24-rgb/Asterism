@@ -3815,3 +3815,12 @@ input[type=date],input[type=datetime-local],input[type=month]{color-scheme:light
 .vb .vx-fd>span{font-size:13px;text-transform:uppercase;letter-spacing:.02em;color:var(--muted)}
 .vb .vx-fd input{all:unset;box-sizing:border-box;height:48px;padding:0 16px;border:1px solid var(--ink);border-radius:12px;font-size:16px;background:var(--paper);color:var(--ink);width:100%}
 .vb .vx-fd input::placeholder{color:var(--muted)}
+/* labels centred by measure (vbCapFix): one box per label, no other nudges on top */
+.vcf{display:inline-block;line-height:inherit}
+:is(button.btn, a.btn, .btn, .madd, .mzoom button, .segs button, .chip, .sty-opt, .txt-btn, .ac-tabs button, .next, .prev, .dd-btn, .pv-tab, .ac-plus) > span.vcf{top:0}
+/* Share the diary: a full-width button like the others in the app, with its icon */
+.vb .vd-share{display:block!important}
+.vb .vd-share .vd-sh{width:100%;display:flex;align-items:center;justify-content:center;gap:10px}
+.vb .vd-share .vd-sh svg{width:20px;height:20px;flex:none}
+.vb .vb-card .vb-row > em:first-child{white-space:nowrap;flex:none}.vb .vb-card .vb-row > em + em{text-align:right;min-width:0}
+.mapsvg .hx-idx .hx-bg{fill:var(--paper,#F2F1EE);stroke:none}

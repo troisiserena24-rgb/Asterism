@@ -1702,7 +1702,7 @@ function vbRoutes() { const from = VS.from || (VS.sel && viInRoom(VS.sel) ? VS.s
     <div class="vb-sug" hidden></div>
     ${VS.q ? `<div class="vb-qon"><span>${X('Routes on', 'Percorsi su')} «${esc(VS.q)}»</span><button class="vb-ul" data-vqclear>${X('Show all routes', 'Mostra tutti i percorsi')}</button></div>` : ''}
     ${mine && mine.list.length < 2 ? `<p class="vb-empty">${esc(mine.desc)}</p>` : ''}
-    <div class="vb-list">${(VS.q ? gs.filter(g => g.k.startsWith('q:')) : gs).map(g => { const n = g.list.length - 1; return `<button class="vb-card${g.k === '' || g.k === 'cur' ? ' rec' : ''}" data-vrk2="${esc(g.k)}"><span class="vb-row"><em>${esc(g.kind)}${g.k === '' || g.k === 'cur' ? ` · <span class="vb-rec">${X('Recommended', 'Consigliato')}</span>` : ''}</em><em>${g.cur ? `${X('stop', 'tappa')} ${g.cur.i} ${X('of', 'di')} ${g.cur.n}` : `${n} ${n === 1 ? X('work', 'opera') : X('works', 'opere')}`} · ${X('in this room', 'in questa sala')}</em></span><span class="vb-row"><b>${esc(g.lab)}</b><i aria-hidden="true">${VB_ARR}</i></span></button>`; }).join('')}</div></div>${vbBar()}`; }
+    <div class="vb-list">${(VS.q ? gs.filter(g => g.k.startsWith('q:')) : gs).map(g => { const n = g.list.length - 1; return `<button class="vb-card${g.k === '' || g.k === 'cur' ? ' rec' : ''}" data-vrk2="${esc(g.k)}"><span class="vb-row"><em>${esc(g.kind)}${g.k === '' || g.k === 'cur' ? ` · <span class="vb-rec">${X('Recommended', 'Consigliato')}</span>` : ''}</em><em>${g.cur ? `${X('stop', 'tappa')} ${g.cur.i} ${X('of', 'di')} ${g.cur.n}` : `${n} ${n === 1 ? X('work', 'opera') : X('works', 'opere')} · ${X('in this room', 'in questa sala')}`}</em></span><span class="vb-row"><b>${esc(g.lab)}</b><i aria-hidden="true">${VB_ARR}</i></span></button>`; }).join('')}</div></div>${vbBar()}`; }
 
 function vbRouteDetail() { const from = VS.from || VS.sel || VS.home, g = vbGroups(from).find(x => x.k === VS.rk2); if (!g) { VS.rk2 = null; return vbRoutes(); }
   const stops = g.list.slice(1), plan = false;
@@ -1829,7 +1829,7 @@ function vbDiary() { const d = vbDLoad().filter(x => vbW(x.n)), RS = vbRSaved(),
   return `${head}${d.length ? `${vbPlanOf(d.map(x => x.n))}<p class="vd-sum">${d.length} ${d.length === 1 ? X('work', 'opera') : X('works', 'opere')}${rN ? ` · ${rN} ${rN === 1 ? X('route', 'percorso') : X('routes', 'percorsi')}` : ''} · ${X('today', 'oggi')}</p>
       ${RS.length ? `<p class="vb-lab vd-rl">${X('Your routes', 'I tuoi percorsi')}</p><div class="vd-rs">${RS.map(r => `<div class="vd-r"><b>${esc(r.lab)}</b><em>${r.list.length < r.total ? X(`${r.list.length} of ${r.total} stops · left halfway`, `${r.list.length} tappe su ${r.total} · interrotto`) : X(`${r.total} stops · complete`, `${r.total} tappe · completo`)}</em><span class="vd-rp">${Array.from({ length: r.total }, (_, k) => `<i class="${k < r.list.length ? 'on' : ''}"></i>`).join('')}</span><i class="vd-rn">${r.list.map(esc).join(' · ')}</i></div>`).join('')}</div><p class="vb-lab vd-rl">${X('Works seen', 'Opere viste')}</p>` : ''}
       <div class="vd-list">${d.map((x, i) => card(x.n, `${i + 1} · ${vbTag(x.n)}${x.how === 'added' ? ` · ${X('added by you', 'aggiunta da te')}` : ''}`, '')).join('')}</div>
-      ${A ? `<section class="vb-acc vd-share"><button class="vb-svp vd-sh" data-vlink><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 2.5v10M6.5 6 10 2.5 13.5 6M5.5 9H4v8.5h12V9h-1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>${X('Share', 'Condividi')}</span></button></section>` : `<section class="vb-acc vb-dact"><button class="vb-btn" data-vsave>${X('Save the diary', 'Salva il diario')}</button></section>`}`
+      ${A ? `<section class="vb-acc vd-share"><button class="vb-btn ghost vd-sh" data-vlink><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 2.5v10M6.5 6 10 2.5 13.5 6M5.5 9H4v8.5h12V9h-1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>${X('Share', 'Condividi')}</span></button></section>` : `<section class="vb-acc vb-dact"><button class="vb-btn" data-vsave>${X('Save the diary', 'Salva il diario')}</button></section>`}`
     : `<p class="vd-empty">${X('It fills as you go: the stops of the routes you choose, and the works you scan and add.', 'Si riempie mentre visiti: le tappe dei percorsi che scegli e le opere che scansioni e aggiungi.')}</p>`}</div>${vbBar()}`; }
 /* after the account: a few questions on who is visiting (all optional). The curators see the answers only together, never one person's */
 const VB_ONB = () => [ // the same questions for any exhibition, in any place
@@ -2664,19 +2664,30 @@ window.vbCapFix = vbCapFix; if (document.fonts) document.fonts.ready.then(() => 
 function vbSliderPos() { const v = document.querySelector('.vb'), c = document.querySelector('.vb > .vb-wsh'); if (v) v.style.setProperty('--vb-cardh', (c ? c.offsetHeight : 0) + 'px'); }
 function vbRouteMarks() { vbSliderPos(); const R = VS.ract; if (!R) return; const k = [R.list[R.i], R.list[R.i + 1]];
   document.querySelectorAll('.vb-cam svg .node').forEach(n => n.classList.toggle('rk', k.includes(n.dataset.node))); }
-function vbCapFix() { const c = vbCapFix.c || (vbCapFix.c = document.createElement('canvas').getContext('2d'));
-  // how far the capitals' middle sits from the middle of the line, in the font actually in use (Safari and Chrome read the metrics differently)
-  const dyOf = e => { const cs = getComputedStyle(e); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const m = c.measureText('H');
-    return m.fontBoundingBoxAscent == null ? 0 : m.actualBoundingBoxAscent / 2 - (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2; };
-  const root = document.querySelector('.vb'); if (!root) return;
-  // every label inside a button or pill: its text is set in its own span and moved, so the pill itself never changes size or place
-  root.querySelectorAll('button, a.vb-btn, .vb-btn, .vb-svp, .vb-go .ar, .vp-go i, .vp-fill i').forEach(b => { if (b.closest('.vb-wc') && b.matches('.vb-wc')) return; if (b.offsetHeight > 72) return;
+function vbCapFix() { const c = vbCapFix.c || (vbCapFix.c = document.createElement('canvas').getContext('2d')), FM = vbCapFix.m || (vbCapFix.m = {});
+  // the font's own metrics, read once per font: ascent, descent and the height of the capitals
+  const met = cs => { const f = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; if (FM[f]) return FM[f]; c.font = f; const m = c.measureText('H');
+    return (FM[f] = m.fontBoundingBoxAscent == null ? null : { a: m.fontBoundingBoxAscent, d: m.fontBoundingBoxDescent, h: m.actualBoundingBoxAscent }); };
+  // every one-line label in a button or pill, on the site and in the app: its text sits in its own span, moved so that the middle of its capitals
+  // falls exactly on the middle of the button, whatever the padding, the font or the browser
+  const SEL = 'button, a.btn, a.next, a.vb-btn, .vb-btn, .vb-svp, .sty-opt, .chip, .dl-ck, .txt-btn, .ex-dt, .ac-tabs a, .pv-tab';
+  document.querySelectorAll(SEL).forEach(b => { if (b.offsetHeight === 0 || b.offsetHeight > 72 || b.matches('.sty-opt.tile, .sty-opt.big, .sty-opt.fam, .sty-tp, .vb-wc, .wt-r, .sec-row, .dl-ft') || b.querySelector('img, canvas, input, select, textarea')) return;
     [...b.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) { const sp = document.createElement('span'); sp.className = 'vcf'; sp.textContent = n.textContent; b.replaceChild(sp, n); } });
-    b.style.paddingTop = b.style.paddingBottom = ''; const L = [...b.children].filter(x => x.classList.contains('vcf') || (x.matches('span, em, b, i, small') && !x.children.length && x.textContent.trim()));
-    L.forEach(x => { x.classList.add('vcf'); x.style.transform = `translateY(${dyOf(x).toFixed(2)}px)`; }); });
+    const L = [...b.children].filter(x => x.classList.contains('vcf') || (x.matches('span, em, b, small') && !x.children.length && x.textContent.trim()));
+    if (!L.length) return; const br = b.getBoundingClientRect(), bs = getComputedStyle(b), mid = br.top + (parseFloat(bs.borderTopWidth) || 0) + (br.height - (parseFloat(bs.borderTopWidth) || 0) - (parseFloat(bs.borderBottomWidth) || 0)) / 2;
+    L.forEach(x => { x.classList.add('vcf'); x.style.transform = ''; const cs = getComputedStyle(x), m = met(cs); if (!m) return; const r = x.getBoundingClientRect(); if (!r.height) return;
+      const lh = parseFloat(cs.lineHeight) || (m.a + m.d); if (r.height > lh * 1.6) return; // a label on two lines stays as it is
+      const base = cs.display === 'inline' ? r.top + m.a : r.top + (r.height - (m.a + m.d)) / 2 + m.a, dy = mid - (base - m.h / 2);
+      if (Math.abs(dy) > .25 && Math.abs(dy) < 8) x.style.transform = `translateY(${dy.toFixed(2)}px)`; }); });
   // the ticker's words, so their capitals line up with the drawn asterisk between them
-  root.querySelectorAll('.vy-sq > span:not(.vy-as)').forEach(x => { x.style.display = 'inline-block'; x.style.transform = `translateY(${dyOf(x).toFixed(2)}px)`; });
+  const root = document.querySelector('.vb'); if (root) root.querySelectorAll('.vy-sq > span:not(.vy-as)').forEach(x => { const m = met(getComputedStyle(x)); x.style.display = 'inline-block'; x.style.transform = m ? `translateY(${(m.h / 2 - (m.a - m.d) / 2).toFixed(2)}px)` : ''; });
 }
+// the site redraws parts of its pages by itself (the map, the panels): the labels are centred again after each change
+(() => { let t = 0; const run = () => { t = 0; try { vbCapFix(); } catch (x) {} };
+  const mo = new MutationObserver(() => { if (!t) t = requestAnimationFrame(run); });
+  const go = () => { mo.observe(document.body, { childList: true, subtree: true }); run(); };
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+  window.addEventListener('resize', () => { if (!t) t = requestAnimationFrame(run); }); })();
 function render() {
   applyCats();
   if (PAGE === 'visit') { const m = document.querySelector('main.content'); if (VI_SHELL()) { m.innerHTML = viShell(); return; } m.innerHTML = VISIT(); document.querySelectorAll('.vb-askroot').forEach(x => x.remove()); if (VS.rxq) document.body.insertAdjacentHTML('beforeend', `<div class="vb vb-askroot">${vbExitAsk()}</div>`); m.classList.toggle('vb-bw', (STY().img || 'bw') === 'bw'); vbCapFix(); vbInd(); vbRouteMarks(); vbSliderPos(); VB3 = ''; viFit(); viHere(); pzApply(); vbTrackTo(); viLoad(); return; }

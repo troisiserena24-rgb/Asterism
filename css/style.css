@@ -388,3 +388,4 @@ a.ex-go{text-decoration:none}
 .ast-sep svg path{fill:var(--accent);stroke:none}
 .seq{align-items:center}
 input[type=date]::-webkit-calendar-picker-indicator{filter:brightness(0);opacity:1}
+.vcf{display:inline-block;line-height:inherit}
