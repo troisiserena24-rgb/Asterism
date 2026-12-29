@@ -3853,3 +3853,7 @@ body[data-page="map"] .hx-list{flex:none;margin:8px 24px 72px 238px;display:grid
 .hx-list li.dim{color:color-mix(in srgb,var(--ink) 35%,var(--paper))}
 .hx-list li.dim .hx-n{color:color-mix(in srgb,var(--muted) 45%,var(--paper))}
 .hx-list li.on,.hx-list li.on .hx-n{color:var(--accent)}
+/* the map keeps the whole height of the screen; the list of works follows under it (scroll to read it) */
+body[data-page="map"] .mcanvas .mapsvg{flex:none!important;height:max(420px,calc(100vh - 300px))!important}
+body[data-page="map"] .hx-list{margin-top:0}
+body[data-page="map"] .mcanvas .mapsvg.hallx:not(.roomx){height:clamp(320px,calc((100vw - 280px) / 3),calc(100vh - 300px))!important}
