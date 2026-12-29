@@ -3839,7 +3839,6 @@ input[type=date],input[type=datetime-local],input[type=month]{color-scheme:light
 .mapsvg .on > .fp{fill:none!important;stroke:var(--accent)!important;stroke-width:1.2px;vector-effect:non-scaling-stroke;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:viHereS 2.2s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.mapsvg .on > .fp{animation:none;opacity:0}}
 body[data-page="map"] .mcanvas{border-top:0!important}
-body[data-page="map"] .mtool1{border-bottom:0!important}
 /* 05 Map: the list of works under the plan, as text with one size and one grid in every view (room or whole hall) */
 body[data-page="map"] .mcanvas{display:flex;flex-direction:column}
 body[data-page="map"] .mcanvas .mapsvg{flex:1 1 auto;min-height:0;height:auto!important}
@@ -3862,3 +3861,9 @@ body[data-page="map"] .mcanvas .mapsvg.hallx:not(.roomx){height:clamp(360px,calc
 body[data-page="map"] .hx-list{grid-template-columns:repeat(var(--cols),minmax(0,150px));column-gap:20px;margin-bottom:56px}
 .hx-list .hx-h{font-size:10.5px;margin-bottom:6px;padding-bottom:4px}
 .hx-list li{font-size:11.5px;line-height:1.3;padding:1px 0;grid-template-columns:20px 1fr}
+/* the page grows with the list of works and scrolls, so the list is never hidden under the bar at the bottom */
+body[data-page="map"] .mapapp{height:auto!important;min-height:0!important;padding-bottom:88px}
+body[data-page="map"] .mwrap{height:auto!important}
+body[data-page="map"] .mcanvas{height:auto!important;overflow:visible!important}
+body[data-page="map"] .mcanvas .mapsvg{overflow:hidden!important}
+body[data-page="map"] .mwrap.pon .hx-list{margin-right:404px}

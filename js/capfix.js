@@ -11,7 +11,7 @@ function vbCapFix() { const c = vbCapFix.c || (vbCapFix.c = document.createEleme
     [...b.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) { const sp = document.createElement('span'); sp.className = 'vcf'; sp.textContent = n.textContent; b.replaceChild(sp, n); } });
     const L = [...b.children].filter(x => x.classList.contains('vcf') || (x.matches('span, em, b, small') && !x.children.length && x.textContent.trim()));
     if (!L.length) return; const br = b.getBoundingClientRect(), bs = getComputedStyle(b), mid = br.top + (parseFloat(bs.borderTopWidth) || 0) + (br.height - (parseFloat(bs.borderTopWidth) || 0) - (parseFloat(bs.borderBottomWidth) || 0)) / 2;
-    L.forEach(x => { x.classList.add('vcf'); x.style.transform = ''; const cs = getComputedStyle(x), m = met(cs); if (!m) return; const r = x.getBoundingClientRect(); if (!r.height) return;
+    L.forEach(x => { x.classList.add('vcf'); x.style.transform = ''; if (!/[\p{L}\p{N}]/u.test(x.textContent)) return; const cs = getComputedStyle(x), m = met(cs); if (!m) return; const r = x.getBoundingClientRect(); if (!r.height) return;
       const lh = parseFloat(cs.lineHeight) || (m.a + m.d); if (r.height > lh * 1.6) return; // a label on two lines stays as it is
       const base = cs.display === 'inline' ? r.top + m.a : r.top + (r.height - (m.a + m.d)) / 2 + m.a, dy = mid - (base - m.h / 2);
       if (Math.abs(dy) > .25 && Math.abs(dy) < 8) x.style.transform = `translateY(${dy.toFixed(2)}px)`; }); });
