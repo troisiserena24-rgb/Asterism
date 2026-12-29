@@ -3867,3 +3867,6 @@ body[data-page="map"] .mwrap{height:auto!important}
 body[data-page="map"] .mcanvas{height:auto!important;overflow:visible!important}
 body[data-page="map"] .mcanvas .mapsvg{overflow:hidden!important}
 body[data-page="map"] .mwrap.pon .hx-list{margin-right:404px}
+/* map page, plan: zoom controls at the top right of the drawing, the list ends just above the bottom bar */
+body[data-page="map"] .mzoom{top:16px;bottom:auto}
+body[data-page="map"] .hx-list{margin-bottom:16px}
