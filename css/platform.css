@@ -3838,3 +3838,18 @@ input[type=date],input[type=datetime-local],input[type=month]{color-scheme:light
 /* the selected work: a still orange ring and one that pulses, as for the scanned work in the app */
 .mapsvg .on > .fp{fill:none!important;stroke:var(--accent)!important;stroke-width:1.2px;vector-effect:non-scaling-stroke;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:viHereS 2.2s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.mapsvg .on > .fp{animation:none;opacity:0}}
+body[data-page="map"] .mcanvas{border-top:0!important}
+body[data-page="map"] .mtool1{border-bottom:0!important}
+/* 05 Map: the list of works under the plan, as text with one size and one grid in every view (room or whole hall) */
+body[data-page="map"] .mcanvas{display:flex;flex-direction:column}
+body[data-page="map"] .mcanvas .mapsvg{flex:1 1 auto;min-height:0;height:auto!important}
+body[data-page="map"] .hx-list{flex:none;margin:8px 24px 72px 238px;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,190px));justify-content:center;column-gap:24px;row-gap:20px}
+.hx-list .hx-h{margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--ink);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.hx-list .hx-col:not(:first-child) .hx-h:empty{border-bottom-color:var(--ink)}
+.hx-list .hx-h:empty::before{content:'\00a0'}
+.hx-list ul{list-style:none;margin:0;padding:0}
+.hx-list li{display:grid;grid-template-columns:24px 1fr;font-size:13px;line-height:1.35;padding:2px 0;cursor:pointer;color:var(--ink)}
+.hx-list .hx-n{color:var(--muted)}
+.hx-list li.dim{color:color-mix(in srgb,var(--ink) 35%,var(--paper))}
+.hx-list li.dim .hx-n{color:color-mix(in srgb,var(--muted) 45%,var(--paper))}
+.hx-list li.on,.hx-list li.on .hx-n{color:var(--accent)}
